@@ -123,6 +123,10 @@
   #panelBody input{width:100%;background:#101418;border:1px solid #2a3644;color:#e8eef5;border-radius:9px;
       padding:10px;font-size:14px;font-family:inherit}
 
+  /* ===== DSOKY-38 ===== */
+  #bar button.nav .lb{display:block;font-size:8px;line-height:1;margin-top:1px;font-weight:600;color:#9fb0c4}
+  #bar button.nav.on .lb{color:#fff}
+
 </style>
 </head>
 <body>
@@ -134,14 +138,15 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-37</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-38</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
-  <button id="btnUndo" class="nav" title="رجوع خطوة">↶</button>
-  <button id="btnRedo" class="nav" title="تقدّم خطوة">↷</button>
+  <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
+  <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
   <button id="btnSample"><svg viewBox="0 0 24 24"><path d="M12 3.4l2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.6-5 2.6 1-5.6-4.1-4 5.6-.8z"/></svg><span>مثال</span></button>
   <label for="fileDxf"><svg viewBox="0 0 24 24"><path d="M6.5 3h6.5l4.5 4.5V21h-11z"/><path d="M13 3v4.5h4.5"/><path d="M12 11.5v6M9 14.5h6"/></svg><span>أضف رسمة</span></label><input type="file" id="fileDxf">
   <label for="filePts"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="1.7"/><circle cx="15.5" cy="7" r="1.7"/><circle cx="9.5" cy="17" r="1.7"/><circle cx="17" cy="15" r="1.7"/></svg><span>نقاط</span></label><input type="file" id="filePts">
   <button id="btnMeasure"><svg viewBox="0 0 24 24"><path d="M5 3.2v5.6M19 3.2v5.6"/><path d="M5 6h14"/><path d="M8.2 4.2 5.6 6l2.6 1.8M15.8 4.2 18.4 6l-2.6 1.8"/><rect x="4" y="13" width="16" height="6.2" rx="1"/><path d="M7 13v2.6M10 13v3.6M13 13v2.6M16 13v3.6"/></svg><span>قياس</span></button>
+  <button id="btnSurf"><svg viewBox="0 0 24 24"><path d="M2.5 17.5 9 9l5 4.5 7-8"/><path d="M2.5 20.5h19"/></svg><span>سطح</span></button>
   <button id="btnSnap"><svg viewBox="0 0 24 24"><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg><span>التقاط</span></button>
   <button id="btnLayers"><svg viewBox="0 0 24 24"><path d="M12 3l9 4.8-9 4.8-9-4.8z"/><path d="M3.6 12.4 12 16.9l8.4-4.5"/><path d="M3.6 16.4 12 20.9l8.4-4.5"/></svg><span>طبقات</span></button>
   <button id="btnCollect"><svg viewBox="0 0 24 24"><circle cx="5" cy="7" r="1.3"/><circle cx="5" cy="12" r="1.3"/><circle cx="5" cy="17" r="1.3"/><path d="M9 7h10M9 12h10M9 17h10"/></svg><span>تجميع</span></button>
@@ -746,6 +751,20 @@ function draw(){
     ctx.strokeRect(q[0]-6.5,q[1]-6.5,13,13);
     ctx.restore();
   }
+  if(contours && contours.length){
+    ctx.save(); ctx.strokeStyle='#4dd2ff'; ctx.lineWidth=1; ctx.beginPath();
+    for(let ci=0;ci<contours.length;ci++){
+      const sg2=contours[ci];
+      const A=toScreen(sg2[0][0],sg2[0][1]), B=toScreen(sg2[1][0],sg2[1][1]);
+      ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]);
+    }
+    ctx.stroke(); ctx.restore();
+  }
+  if(profLine){
+    const A2=toScreen(profLine[0][0],profLine[0][1]), B2=toScreen(profLine[1][0],profLine[1][1]);
+    ctx.save(); ctx.strokeStyle='#4dd2ff'; ctx.lineWidth=2; ctx.setLineDash([8,5]);
+    ctx.beginPath(); ctx.moveTo(A2[0],A2[1]); ctx.lineTo(B2[0],B2[1]); ctx.stroke(); ctx.restore();
+  }
   if(snapHit){
     const q=toScreen(snapHit[0],snapHit[1]);
     ctx.save(); ctx.strokeStyle='#ff9f1a'; ctx.lineWidth=2;
@@ -778,7 +797,7 @@ let dragging=false,lastX=0,lastY=0,moved=false;
 cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;
   loupeOn=true; showLoupe(e.clientX,e.clientY);});
 let pick=null;
-function needsPoint(){ return shift.active || collecting || measuring; }
+function needsPoint(){ return shift.active || collecting || measuring || !!profPick; }
 function showPickBar(v){ const b=document.getElementById('pickbar'); if(b) b.style.display = v?'flex':'none'; }
 function clearPick(){ pick=null; snapHit=null; showPickBar(false); }
 
@@ -818,6 +837,12 @@ cv.addEventListener('pointerup',e=>{
 
 function commitPoint(p){
   snap();
+  if(profPick){
+    profPick.push(p);
+    if(profPick.length===1){ toast('دوس على النقطة التانية'); draw(); return; }
+    var pa=profPick[0], pb=profPick[1]; profPick=null; profLine=[pa,pb];
+    surfacePanel(); drawProfile(pa,pb); toast('المقطع جاهز'); draw(); return;
+  }
   if(shift.active){
     if(!shift.d1){
       shift.d1=p; document.getElementById('shiftMsg').textContent='اضغط على النقطة التانية على الضلع'; showShiftPts();
@@ -958,7 +983,7 @@ function loadSample(record){
     sh.push({kind:'point',p:q,layer:'POINTS'});
     pts.push({x:q[0],y:q[1],z:0,name:i+1});
   });
-  shapes=sh; points=pts; layers=new Map(); collected=[]; measurePts=[]; buckets=null; snapIdx=null;
+  shapes=sh; points=pts; layers=new Map(); collected=[]; measurePts=[]; buckets=null; snapIdx=null; surface=null; contours=null; profLine=null;
   shift={active:false,d1:null,d2:null,dir:null,results:[]};
   document.getElementById('btnShift').classList.remove('on');
   document.getElementById('shift').classList.remove('open');
@@ -1094,7 +1119,7 @@ document.getElementById('filePts').addEventListener('change',ev=>{
   const rd=new FileReader();
   rd.onload=()=>{
     snap();
-    points=parsePoints(rd.result);
+    points=parsePoints(rd.result); surface=null; contours=null; profLine=null;
     info.textContent=(shapes.length?shapes.length+' عنصر · ':'')+points.length+' نقطة';
     fit();
   };
@@ -1169,6 +1194,7 @@ function morePanel(){
   openPanel('المزيد',
     '<div class="card"><button class="primary" data-act="goLib">📁 رسوماتي</button>'
    +'<button data-act="goNote">📝 ملاحظات الموقع</button>'
+   +'<button data-act="goSurface">⛰ السطح والمناسيب</button>'
    +'<button data-act="goProp">🔍 خصائص العناصر</button>'
    +'<button data-act="goFind">🔎 بحث في الرسمة</button>'
    +'<button data-act="goExp">⤓ تصدير</button></div>'
@@ -1488,6 +1514,205 @@ function redoStep(){
   refreshInfo(); draw(); toast('رجعت قدام خطوة');
 }
 
+/* ================= DSOKY-38 : surface (points / cut-fill / profile / contours) ================= */
+var surface=null, contours=null, profPick=null, profLine=null;
+
+function surfacePts(){
+  var out=[];
+  for(var i=0;i<points.length;i++){ var p=points[i]; if(isFinite(p.x)&&isFinite(p.y)&&isFinite(p.z)) out.push(p); }
+  return out;
+}
+function convexHull(ps){
+  if(ps.length<3) return null;
+  var a=ps.slice().sort(function(p,q){ return p.x===q.x ? p.y-q.y : p.x-q.x; });
+  function cross(o,p,q){ return (p.x-o.x)*(q.y-o.y)-(p.y-o.y)*(q.x-o.x); }
+  var lower=[],i;
+  for(i=0;i<a.length;i++){ while(lower.length>=2 && cross(lower[lower.length-2],lower[lower.length-1],a[i])<=0) lower.pop(); lower.push(a[i]); }
+  var upper=[];
+  for(i=a.length-1;i>=0;i--){ while(upper.length>=2 && cross(upper[upper.length-2],upper[upper.length-1],a[i])<=0) upper.pop(); upper.push(a[i]); }
+  lower.pop(); upper.pop();
+  return lower.concat(upper);
+}
+function inHull(h,x,y){
+  if(!h||h.length<3) return false;
+  var inside=false;
+  for(var i=0,j=h.length-1;i<h.length;j=i++){
+    var xi=h[i].x, yi=h[i].y, xj=h[j].x, yj=h[j].y;
+    if(((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi)+xi)) inside=!inside;
+  }
+  return inside;
+}
+function buildSurface(){
+  var ps=surfacePts();
+  if(ps.length<3) return null;
+  var step=Math.max(1, Math.ceil(ps.length/900));
+  var use=[]; for(var i=0;i<ps.length;i+=step) use.push(ps[i]);
+  var minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity,minZ=Infinity,maxZ=-Infinity;
+  use.forEach(function(p){
+    if(p.x<minX)minX=p.x; if(p.x>maxX)maxX=p.x;
+    if(p.y<minY)minY=p.y; if(p.y>maxY)maxY=p.y;
+    if(p.z<minZ)minZ=p.z; if(p.z>maxZ)maxZ=p.z;
+  });
+  var nx=70, ny=70;
+  var dx=(maxX-minX)/nx || 1, dy=(maxY-minY)/ny || 1;
+  var hull=convexHull(use);
+  var z=new Float64Array(nx*ny);
+  for(var j=0;j<ny;j++){
+    for(var ii=0;ii<nx;ii++){
+      var x=minX+(ii+0.5)*dx, y=minY+(j+0.5)*dy;
+      if(!inHull(hull,x,y)){ z[j*nx+ii]=NaN; continue; }
+      var num=0, den=0, exact=null;
+      for(var k=0;k<use.length;k++){
+        var p=use[k], ddx=p.x-x, ddy=p.y-y, d2=ddx*ddx+ddy*ddy;
+        if(d2<1e-14){ exact=p.z; break; }
+        var w=1/(d2*d2);
+        num+=w*p.z; den+=w;
+      }
+      z[j*nx+ii] = exact!==null ? exact : (den? num/den : NaN);
+    }
+  }
+  surface={nx:nx,ny:ny,minX:minX,minY:minY,dx:dx,dy:dy,z:z,minZ:minZ,maxZ:maxZ,count:use.length,hull:hull};
+  return surface;
+}
+function surfaceValueAt(x,y){
+  var sg=surface||buildSurface(); if(!sg) return NaN;
+  var ii=Math.floor((x-sg.minX)/sg.dx), j=Math.floor((y-sg.minY)/sg.dy);
+  if(ii<0||j<0||ii>=sg.nx||j>=sg.ny) return NaN;
+  return sg.z[j*sg.nx+ii];
+}
+function cutFill(designZ){
+  var sg=surface||buildSurface(); if(!sg) return null;
+  var cellA=sg.dx*sg.dy, cut=0, fill=0, n=0;
+  for(var i=0;i<sg.z.length;i++){
+    var z=sg.z[i]; if(!isFinite(z)) continue;
+    var dz=designZ-z;
+    if(dz>0) fill+=dz*cellA; else cut+=(-dz)*cellA;
+    n++;
+  }
+  var k=Math.pow(unitM,3);
+  return {cut:cut*k, fill:fill*k, net:(fill-cut)*k, area:n*cellA*unitM*unitM, cells:n};
+}
+function makeContours(interval){
+  var sg=surface||buildSurface(); if(!sg) return null;
+  var out=[];
+  var lo=sg.minZ, hi=sg.maxZ;
+  if(!(interval>0)) interval=Math.max(0.05, Math.round((hi-lo)/10*100)/100);
+  var lvl, ii, jj, nx=sg.nx, ny=sg.ny;
+  for(lvl=Math.ceil(lo/interval)*interval; lvl<hi; lvl+=interval){
+    for(jj=0;jj<ny-1;jj++){
+      for(ii=0;ii<nx-1;ii++){
+        var z00=sg.z[jj*nx+ii], z10=sg.z[jj*nx+ii+1], z01=sg.z[(jj+1)*nx+ii], z11=sg.z[(jj+1)*nx+ii+1];
+        if(!isFinite(z00)||!isFinite(z10)||!isFinite(z01)||!isFinite(z11)) continue;
+        var x0=sg.minX+ii*sg.dx, y0=sg.minY+jj*sg.dy, x1=x0+sg.dx, y1=y0+sg.dy;
+        var seg=[];
+        function edge(za,zb,xa,ya,xb,yb){
+          if((za<lvl&&zb<lvl)||(za>lvl&&zb>lvl)) return;
+          if(za===zb) return;
+          var t=(lvl-za)/(zb-za);
+          seg.push([xa+(xb-xa)*t, ya+(yb-ya)*t]);
+        }
+        edge(z00,z10,x0,y0,x1,y0);
+        edge(z10,z11,x1,y0,x1,y1);
+        edge(z11,z01,x1,y1,x0,y1);
+        edge(z01,z00,x0,y1,x0,y0);
+        if(seg.length>=2){ out.push([seg[0],seg[1],lvl]); if(seg.length>=4) out.push([seg[2],seg[3],lvl]); }
+      }
+    }
+  }
+  contours=out;
+  return {lines:out, interval:interval, lo:lo, hi:hi};
+}
+function surfacePanel(){
+  var ps=surfacePts();
+  var h='<div class="card"><div class="small ar">النقاط اللي فيها منسوب: '+ps.length+'</div>'
+    +(ps.length<3?'<div class="small ar">محتاج 3 نقاط على الأقل فيها منسوب. استورد ملف نقاط فيه رقم النقطة و X و Y و Z.</div>':'')
+    +'</div>';
+  if(ps.length>=3){
+    h+='<div class="card"><div class="small ar">حساب الحفر والردم</div>'
+      +'<input id="dzIn" placeholder="منسوب التصميم" inputmode="decimal">'
+      +'<button class="primary" data-act="doCutFill">احسب</button>'
+      +'<div id="cfOut" class="small ar"></div></div>';
+    h+='<div class="card"><div class="small ar">المقطع الطولي</div>'
+      +'<button data-act="doProfile">اختار نقطتين على الرسمة</button>'
+      +'<div id="profBox"></div></div>';
+    h+='<div class="card"><div class="small ar">خطوط الكنتور</div>'
+      +'<input id="ciIn" placeholder="المسافة بين الكنتور (اختياري)" inputmode="decimal">'
+      +'<div class="row"><button data-act="doContour">ارسم</button><button class="danger" data-act="clearContour">مسح</button></div>'
+      +'<div id="ctOut" class="small ar"></div></div>';
+  }
+  openPanel('السطح والمناسيب',h);
+  var dz=document.getElementById('dzIn');
+  if(dz && ps.length>=3){ var mz=0; ps.forEach(function(p){mz+=p.z;}); dz.value=(mz/ps.length).toFixed(3); }
+}
+function fmtVol(v){
+  if(!isFinite(v)) return '-';
+  var a=Math.abs(v);
+  if(a===0) return '0';
+  if(a>=1000) return Math.round(v).toLocaleString('en-US');
+  if(a>=1) return v.toFixed(2);
+  if(a>=0.01) return v.toFixed(4);
+  return v.toExponential(2);
+}
+function doCutFill(){
+  var inp=document.getElementById('dzIn'); var out=document.getElementById('cfOut');
+  if(!inp||!out) return;
+  var dz=parseFloat(inp.value);
+  if(!isFinite(dz)){ out.textContent='اكتب منسوب التصميم الأول'; return; }
+  out.textContent='بحسب...';
+  setTimeout(function(){
+    var r=cutFill(dz);
+    if(!r){ out.textContent='محتاج نقاط فيها منسوب'; return; }
+    var un=unitLabel(), kk=Math.pow(unitM,3);
+    out.innerHTML='الحفر: '+fmtVol(r.cut)+' م³<br>الردم: '+fmtVol(r.fill)+' م³<br>الصافي: '+fmtVol(r.net)+' م³<br>المساحة: '+fmtVol(r.area)+' م²'
+      + (unitM!==1 ? ('<br><span style="color:#ffd166">لو الأرقام غريبة، غيّر الوحدة لـ "م" من شريط القياس</span>') : '');
+  },40);
+}
+function drawProfile(a,b){
+  var sg=surface||buildSurface(); if(!sg) return;
+  var N=160, xs=[], zs=[], L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  for(var i=0;i<=N;i++){
+    var t=i/N, x=a[0]+(b[0]-a[0])*t, y=a[1]+(b[1]-a[1])*t;
+    xs.push(t*L); zs.push(surfaceValueAt(x,y));
+  }
+  var box=document.getElementById('profBox'); if(!box) return;
+  box.innerHTML='<canvas id="profCv" width="680" height="360" style="width:100%;height:180px;background:#0b0f14;border-radius:8px"></canvas>';
+  var cv2=document.getElementById('profCv'); if(!cv2) return;
+  var g=cv2.getContext('2d');
+  var minZ=Infinity,maxZ=-Infinity;
+  zs.forEach(function(z){ if(isFinite(z)){ if(z<minZ)minZ=z; if(z>maxZ)maxZ=z; } });
+  if(!isFinite(minZ)){ box.innerHTML='<div class="small ar">مفيش مناسيب على الخط ده</div>'; return; }
+  var pad=30, W=cv2.width, H=cv2.height;
+  var dz=Math.max(maxZ-minZ, 0.001);
+  g.clearRect(0,0,W,H);
+  g.strokeStyle='#2a3644'; g.lineWidth=1;
+  g.strokeRect(pad,pad*0.5,W-pad*1.5,H-pad*1.5);
+  g.beginPath();
+  var started=false;
+  for(var i2=0;i2<zs.length;i2++){
+    if(!isFinite(zs[i2])) continue;
+    var px=pad+(xs[i2]/L)*(W-pad*1.8);
+    var py=H-pad*1.2-((zs[i2]-minZ)/dz)*(H-pad*1.9);
+    if(!started){ g.moveTo(px,py); started=true; } else g.lineTo(px,py);
+  }
+  g.strokeStyle='#4dd2ff'; g.lineWidth=2; g.stroke();
+  g.fillStyle='#9fb0c4'; g.font='16px system-ui,sans-serif';
+  g.fillText(maxZ.toFixed(2), 4, pad*0.9);
+  g.fillText(minZ.toFixed(2), 4, H-pad);
+  g.fillText('0', pad, H-6);
+  g.fillText(L.toFixed(2)+' '+unitLabel(), W-140, H-6);
+}
+function doContour(){
+  var inp=document.getElementById('ciIn'), out=document.getElementById('ctOut');
+  var iv=inp? parseFloat(inp.value) : NaN;
+  if(out) out.textContent='برسم...';
+  setTimeout(function(){
+    var r=makeContours(isFinite(iv)?iv:0);
+    if(!r){ if(out) out.textContent='محتاج نقاط فيها منسوب'; return; }
+    if(out) out.innerHTML='خطوط بفرق '+r.interval.toFixed(2)+'<br>من '+r.lo.toFixed(2)+' لـ '+r.hi.toFixed(2)+'<br>عدد القطع: '+r.lines.length;
+    closePanel(); draw(); toast('اترسمت خطوط الكنتور');
+  },40);
+}
+
 /* ---------- panel clicks ---------- */
 document.getElementById('panelBody').addEventListener('click',function(e){
   var b=e.target.closest('[data-act]'); if(!b) return;
@@ -1495,6 +1720,11 @@ document.getElementById('panelBody').addEventListener('click',function(e){
   if(act==='goLib') return libPanel();
   if(act==='goNote') return notePanel();
   if(act==='goExp') return expPanel();
+  if(act==='goSurface') return surfacePanel();
+  if(act==='doCutFill') return doCutFill();
+  if(act==='doProfile'){ profPick=[]; closePanel(); toast('دوس على أول نقطة'); draw(); return; }
+  if(act==='doContour') return doContour();
+  if(act==='clearContour'){ contours=null; draw(); toast('اتمسحت'); return; }
   if(act==='goProp'){ propArm=true; propMark=null; closePanel(); toast('دوس على أي عنصر في الرسمة'); draw(); return; }
   if(act==='goFind') return findPanel();
   if(act==='findGo') return doFind();
@@ -1562,6 +1792,7 @@ document.querySelector('#meas .row').addEventListener('click',function(e){
 });
 
 document.getElementById('btnRedo').addEventListener('click',redoStep);
+document.getElementById('btnSurf').addEventListener('click',function(){ exitTools(); surfacePanel(); });
 document.getElementById('btnSnap').addEventListener('click',function(e){
   snapOn=!snapOn; this.classList.toggle('on',snapOn); snapHit=null;
   toast(snapOn?'الالتقاط شغال':'الالتقاط مقفول'); draw();
