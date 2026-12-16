@@ -244,6 +244,7 @@ function buildShapes(parsed) {
     if (shapes.length >= LIMIT) return;
     if (inherit && sh.layer === "0") sh.layer = inherit;
     if (sh.col === undefined) sh.col = (CUR_CI != null) ? aciHex(CUR_CI) : (layerColor[sh.layer] || DEFCOL);
+    if (sh.kind === 'text') sh.h = (sh.h || 2.5) * sc(M);
     const k = sh.kind;
     if (k === "line" || k === "poly") sh.pts = sh.pts.map(p => ap(M, p[0], p[1]));
     else if (k === "circle" || k === "arc") {
@@ -259,6 +260,7 @@ function buildShapes(parsed) {
     const fr = stack.pop(); M = fr[1]; inherit = fr[2]; depth = fr[3];
     for (const e of fr[0]) {
     const d = e.d, layer = layerOf(d);
+    if (d[60] && String(d[60][0]).trim() === '1') { skipped['invisible']=(skipped['invisible']||0)+1; continue; }
     const ciRaw = num(d[62],0);
     CUR_CI = (!isNaN(ciRaw) && ciRaw > 0 && ciRaw !== 256) ? ciRaw : null;
     if (e.type === 'LINE') {
@@ -287,7 +289,8 @@ function buildShapes(parsed) {
     } else if (e.type === 'TEXT' || e.type === 'MTEXT') {
       const x=num(d[10],0), y=num(d[20],0);
       const t=(d[1]&&d[1][0])?d[1][0].replace(/\\[A-Za-z][^;]*;/g,'').trim():'';
-      if (!isNaN(x)&&!isNaN(y)&&t) emit({kind:'text',p:[x,y],t,layer});
+      const th=num(d[40],0);
+      if (!isNaN(x)&&!isNaN(y)&&t) emit({kind:'text',p:[x,y],t,layer,h:(isNaN(th)||th<=0)?2.5:th});
     } else if (e.type === 'DIMENSION') {
       const nm = (d[2] && d[2][0]) ? d[2][0].trim() : '';
       const blk = nm ? blocks[nm] : null;
@@ -332,7 +335,8 @@ function buildShapes(parsed) {
     } else if (e.type === 'ATTRIB') {
       const x=num(d[10],0), y=num(d[20],0);
       const t=(d[1]&&d[1][0])?d[1][0].trim():'';
-      if (!isNaN(x) && !isNaN(y) && t) emit({kind:'text',p:[x,y],t:t.slice(0,60),layer});
+      const th=num(d[40],0);
+      if (!isNaN(x) && !isNaN(y) && t) emit({kind:'text',p:[x,y],t:t.slice(0,60),layer,h:(isNaN(th)||th<=0)?2.5:th});
     } else if (e.type === 'INSERT') {
       const nm = (d[2] && d[2][0]) ? d[2][0].trim() : '';
       const blk = nm ? blocks[nm] : null;
@@ -577,7 +581,10 @@ function draw(){
       const p=toScreen(s.p[0],s.p[1]);
       ctx.fillStyle='#ffd166'; ctx.fillRect(p[0]-1.6,p[1]-1.6,3.2,3.2);
     } else if(s.kind==='text' && showText){
+      const th=(s.h||2.5)*view.scale;
+      if(th<5.5) continue;
       const p=toScreen(s.p[0],s.p[1]);
+      ctx.font=Math.min(30,Math.max(6,th)).toFixed(1)+'px system-ui,sans-serif';
       ctx.fillStyle=s.col||'#8fa2b8'; ctx.fillText(s.t,p[0],p[1]);
     }
   }
@@ -682,6 +689,7 @@ function showPickBar(v){ const b=document.getElementById('pickbar'); if(b) b.sty
 function clearPick(){ pick=null; showPickBar(false); }
 
 cv.addEventListener('pointermove',e=>{
+  if(pinch) return;
   if(!dragging) return;
   if(pick && needsPoint()){
     const rr=cv.getBoundingClientRect();
@@ -786,7 +794,7 @@ cv.addEventListener('wheel',e=>{
 let pinch=null;
 cv.addEventListener('touchstart',e=>{
   if(e.touches.length===2){
-    loupeOn=false; hideLoupe();
+    dragging=false; loupeOn=false; hideLoupe();
     const rr=cv.getBoundingClientRect();
     pinch={d:Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY),
            s:view.scale,
