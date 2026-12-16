@@ -189,7 +189,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-48</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-49</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -1728,7 +1728,7 @@ document.getElementById('btnDraw').addEventListener('click',function(e){
 });
 function drawCmd(m){
   if(m==='line'||m==='poly'||m==='circle'||m==='rect'||m==='move'||m==='copy'||m==='rot'||m==='mir'||m==='off'||m==='text'||m==='dim'||m==='arc'||m==='poly2'||m==='scale'||m==='trim'||m==='ext'||m==='fil'||m==='prop'||m==='num'||m==='blk'||m==='expl'||m==='del'){
-    drawing.tool=m; drawing.pts=[]; drawing.target=null; drawing.base=null; drawing.grp=[]; if(m==='num'){ drawing.numCount=0; drawing.numRows=[]; }
+    drawing.tool=m; drawing.pts=[]; drawing.target=null; drawing.base=null; drawing.grp=[]; if(m==='num'){ drawing.numCount=0; drawing.numRows=[]; drawing.numFirst=null; }
     var bs=document.querySelectorAll('#draw button[data-draw],#cadTools button[data-draw]');
     for(var i=0;i<bs.length;i++){
       if(bs[i].dataset.draw==='done'||bs[i].dataset.draw==='clear') continue;
@@ -2271,7 +2271,9 @@ function addNumber(p){
   mutateShapes(function(){ shapes.push(lbl); drawn.push(lbl); });
   saveDrawn();
   drawing.numRows=(drawing.numRows||[]);
-  drawing.numRows.push(k+')   X= '+p[0].toFixed(3)+'    Y= '+p[1].toFixed(3));
+  if(k===1) drawing.numFirst=[p[0],p[1]];
+  var d0=drawing.numFirst?Math.hypot(p[0]-drawing.numFirst[0], p[1]-drawing.numFirst[1]):0;
+  drawing.numRows.push(k+')   X= '+p[0].toFixed(3)+'    Y= '+p[1].toFixed(3)+'    dist= '+d0.toFixed(3));
   document.getElementById('drawMsg').textContent='اترقم '+k+' — دوس على القويم اللي بعده';
   draw();
 }
