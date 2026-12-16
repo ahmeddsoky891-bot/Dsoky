@@ -80,6 +80,14 @@
   #toast{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);background:#2f6fd0;color:#fff;
          padding:8px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .2s;z-index:30;pointer-events:none}
   #toast.show{opacity:1}
+  #numpanel{position:fixed;bottom:60px;left:0;right:0;background:#18202aee;border-top:1px solid #2a3644;
+       padding:8px 10px;display:none;z-index:23}
+  #numpanel.open{display:block}
+  #numMsg{font-size:13px;color:#ffd166;margin-bottom:6px}
+  #numpanel .row{display:flex;gap:6px;margin-top:6px}
+  #numpanel button{flex:1;background:#2a3644;border:0;color:#e8eef5;border-radius:8px;padding:9px;font-size:13px}
+  #numpanel button.primary{background:#2f6fd0}
+  #numpanel button.danger{background:#3a2733;color:#ff9aa2}
   /* ===== DSOKY-43 : CAD page ===== */
   body.cadmode #bar{display:none}
   body.cadmode #draw{display:none!important}
@@ -189,7 +197,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-49</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-51</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -203,6 +211,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
   <button id="btnCollect"><svg viewBox="0 0 24 24"><circle cx="5" cy="7" r="1.3"/><circle cx="5" cy="12" r="1.3"/><circle cx="5" cy="17" r="1.3"/><path d="M9 7h10M9 12h10M9 17h10"/></svg><span>تجميع</span></button>
   <button id="btnShift"><svg viewBox="0 0 24 24"><path d="M6 17.5V5M6 17.5h12.5"/><path d="M4.2 7.2 6 5l1.8 2.2M15.8 15.7 18.5 17.5l-2.7 1.8"/><path d="M9.5 8.6h4.5" stroke-dasharray="1.6 1.6"/><circle cx="17.4" cy="6.2" r="3.1"/><path d="M16 4.9 17.4 7.6 18.8 4.9"/><rect x="5.5" y="19.4" width="13" height="2.6" rx=".5"/></svg><span>تعديل ثابتة</span></button>
   <button id="btnCad"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><circle cx="7" cy="14.5" r="1.4"/><circle cx="12" cy="14.5" r="1.4"/><path d="M7 14.5 12 14.5 15.5 17"/></svg><span>كاد</span></button>
+  <button id="btnNum"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5.4l1.2-.7V8"/><path d="M3.4 11.4h2.2l-2.2 3h2.4"/><path d="M3.6 16.6h2.4v1.5H3.9h2.1v1.5H3.6"/></svg><span>الترقيم</span></button>
   <button id="btnDraw"><svg viewBox="0 0 24 24"><path d="M4 20l1.6-4.4L16.4 4.8a1.7 1.7 0 0 1 2.4 0l.4.4a1.7 1.7 0 0 1 0 2.4L8.4 18.4z"/><path d="M14.6 6.6l2.8 2.8"/></svg><span>رسم</span></button>
   <button id="btnFit"><svg viewBox="0 0 24 24"><path d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5"/></svg><span>ملاءمة</span></button>
 <button id="btnMore"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg><span>المزيد</span></button>
@@ -281,6 +290,13 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
     <button data-cad2="pts">نقاط</button>
     <button data-cad2="fit">ملاءمة</button>
     <button data-cad2="layers">طبقات</button>
+  </div>
+</div>
+<div id="numpanel">
+  <div id="numMsg">دوس على القوائم اللي عايز ترقمها</div>
+  <div class="row">
+    <button id="numDone" class="primary">تم</button>
+    <button id="numClear" class="danger">مسح الأرقام</button>
   </div>
 </div>
 <div id="txtbox">
@@ -1009,8 +1025,18 @@ function commitPoint(p){
   }
   if(drawing.active){
     coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
-    if(drawing.tool==='num'){
+    if(drawing.tool==='numonly'){
       addNumber([p[0],p[1]]);
+      var nm=document.getElementById('numMsg');
+      if(nm) nm.textContent='اترقم '+drawing.numCount+' — كمّل أو دوس تم';
+      draw(); return;
+    }
+    if(drawing.tool==='num'){
+      var prevP=drawing.numLast||null;
+      addNumber([p[0],p[1]]);
+      if(prevP) makeDim(prevP,[p[0],p[1]]);
+      drawing.numLast=[p[0],p[1]];
+      updateDrawPanel(); draw();
       return;
     }
     if(drawing.tool==='blk'){
@@ -1728,7 +1754,7 @@ document.getElementById('btnDraw').addEventListener('click',function(e){
 });
 function drawCmd(m){
   if(m==='line'||m==='poly'||m==='circle'||m==='rect'||m==='move'||m==='copy'||m==='rot'||m==='mir'||m==='off'||m==='text'||m==='dim'||m==='arc'||m==='poly2'||m==='scale'||m==='trim'||m==='ext'||m==='fil'||m==='prop'||m==='num'||m==='blk'||m==='expl'||m==='del'){
-    drawing.tool=m; drawing.pts=[]; drawing.target=null; drawing.base=null; drawing.grp=[]; if(m==='num'){ drawing.numCount=0; drawing.numRows=[]; drawing.numFirst=null; }
+    drawing.tool=m; drawing.pts=[]; drawing.target=null; drawing.base=null; drawing.grp=[]; if(m==='num'){ drawing.numCount=0; drawing.numRows=[]; drawing.numFirst=null; drawing.numLast=null; }
     var bs=document.querySelectorAll('#draw button[data-draw],#cadTools button[data-draw]');
     for(var i=0;i<bs.length;i++){
       if(bs[i].dataset.draw==='done'||bs[i].dataset.draw==='clear') continue;
@@ -1886,6 +1912,41 @@ document.getElementById('txtCancel').addEventListener('click',function(){
 });
 document.getElementById('txtIn').addEventListener('keydown',function(ev){
   if(ev.key==='Enter'){ ev.preventDefault(); document.getElementById('txtOk').click(); }
+});
+document.getElementById('btnNum').addEventListener('click',function(){
+  var on=!document.getElementById('numpanel').classList.contains('open');
+  if(on){
+    shift.active=false; measuring=false; collecting=false;
+    document.getElementById('btnShift').classList.remove('on');
+    document.getElementById('btnMeasure').classList.remove('on');
+    document.getElementById('btnCollect').classList.remove('on');
+    document.getElementById('shift').classList.remove('open');
+    document.getElementById('collect').classList.remove('open');
+    document.getElementById('draw').classList.remove('open');
+    drawing.active=true; drawing.tool='numonly';
+    drawing.numCount=0; drawing.numRows=[]; drawing.numFirst=null; drawing.numLast=null; drawing.numShapes=[];
+    document.getElementById('numMsg').textContent='دوس على القوائم اللي عايز ترقمها';
+  } else {
+    drawing.active=false; drawing.tool='line';
+  }
+  document.getElementById('numpanel').classList.toggle('open',on);
+  document.getElementById('btnNum').classList.toggle('on',on);
+  draw();
+});
+document.getElementById('numDone').addEventListener('click',function(){ showNumbers(); });
+document.getElementById('numClear').addEventListener('click',function(){
+  var arr=drawing.numShapes||[];
+  if(!arr.length){ toast('مفيش أرقام'); return; }
+  mutateShapes(function(){
+    for(var i=0;i<arr.length;i++){
+      var idx=shapes.indexOf(arr[i]); if(idx>=0) shapes.splice(idx,1);
+      var j=drawn.indexOf(arr[i]); if(j>=0) drawn.splice(j,1);
+    }
+  });
+  saveDrawn();
+  drawing.numShapes=[]; drawing.numCount=0; drawing.numRows=[]; drawing.numFirst=null;
+  document.getElementById('numMsg').textContent='دوس على القوائم اللي عايز ترقمها';
+  draw();
 });
 function showText(t){
   document.getElementById('ovText').value=t;
@@ -2269,6 +2330,8 @@ function addNumber(p){
   var lbl={kind:'text',p:[p[0]+hh*0.6, p[1]+hh*1.1], t:String(k), h:hh,
            layer:'رسم', col:'#ffd166', dr:true, b:[p[0],p[1],p[0],p[1]]};
   mutateShapes(function(){ shapes.push(lbl); drawn.push(lbl); });
+  drawing.numShapes=(drawing.numShapes||[]);
+  drawing.numShapes.push(lbl);
   saveDrawn();
   drawing.numRows=(drawing.numRows||[]);
   if(k===1) drawing.numFirst=[p[0],p[1]];
