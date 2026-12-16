@@ -36,7 +36,10 @@
   #bar .sp{flex:1}
   input[type=file]{display:none}
   canvas{position:absolute;top:52px;left:0;width:100%;height:calc(100% - 52px);touch-action:none}
-  #readout{position:fixed;bottom:0;left:0;right:0;background:#18202a;border-top:1px solid #2a3644;
+  #pickbar{position:fixed;left:0;right:0;bottom:54px;display:none;gap:6px;padding:6px 8px;z-index:25;justify-content:center}
+#pickbar button{flex:1;max-width:180px;background:#1f7a3f;color:#eafff0;border:0;border-radius:10px;padding:9px 10px;font-size:13px;font-weight:600}
+#pickbar #pickCancel{background:#3a4552;color:#dfe7ef}
+#readout{position:fixed;bottom:0;left:0;right:0;background:#18202a;border-top:1px solid #2a3644;
            padding:10px;display:flex;gap:8px;align-items:center;z-index:20;font-size:14px}
   #readout input{flex:1;background:#101418;border:1px solid #2a3644;color:#7fd1ff;border-radius:8px;
            padding:9px;font-size:14px;font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:left}
@@ -103,6 +106,10 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
 <div id="readout">
   <input id="coord" readonly placeholder="اضغط على الرسمة">
   <button id="btnCopy">نسخ</button>
+</div>
+<div id="pickbar">
+  <button id="pickOk">✔ تأكيد النقطة</button>
+  <button id="pickCancel">✕ إلغاء</button>
 </div>
 <div id="collect">
   <div id="collectHead"><span id="collectCount">0 نقطة</span></div>
@@ -619,6 +626,19 @@ function draw(){
       ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
     }
   }
+
+  if(pick){
+    const q=toScreen(pick[0],pick[1]);
+    ctx.save();
+    ctx.strokeStyle='rgba(255,255,255,0.62)'; ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(0,q[1]); ctx.lineTo(w,q[1]);
+    ctx.moveTo(q[0],0); ctx.lineTo(q[0],h);
+    ctx.stroke();
+    ctx.strokeStyle='#ff4d6d'; ctx.lineWidth=1.4;
+    ctx.strokeRect(q[0]-6.5,q[1]-6.5,13,13);
+    ctx.restore();
+  }
 }
 
 function showLayerPanel(){
@@ -640,8 +660,20 @@ function showLayerPanel(){
 let dragging=false,lastX=0,lastY=0,moved=false;
 cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;
   loupeOn=true; showLoupe(e.clientX,e.clientY);});
+let pick=null;
+function needsPoint(){ return shift.active || collecting || measuring; }
+function showPickBar(v){ const b=document.getElementById('pickbar'); if(b) b.style.display = v?'flex':'none'; }
+function clearPick(){ pick=null; showPickBar(false); }
+
 cv.addEventListener('pointermove',e=>{
   if(!dragging) return;
+  if(pick && needsPoint()){
+    const rr=cv.getBoundingClientRect();
+    pick=toWorld(e.clientX-rr.left, e.clientY-rr.top);
+    coord.value='X= '+pick[0].toFixed(3)+'   Y= '+pick[1].toFixed(3);
+    if(loupeOn) showLoupe(e.clientX,e.clientY);
+    draw(); return;
+  }
   const dx=e.clientX-lastX, dy=e.clientY-lastY;
   if(Math.abs(dx)+Math.abs(dy)>3) moved=true;
   view.ox+=dx; view.oy+=dy; lastX=e.clientX; lastY=e.clientY; draw();
@@ -652,6 +684,15 @@ cv.addEventListener('pointerup',e=>{
   if(moved) return;
   const r=cv.getBoundingClientRect();
   const p=toWorld(e.clientX-r.left,e.clientY-r.top);
+  pick=[p[0],p[1]];
+  showPickBar(needsPoint());
+  coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
+  draw();
+  if(needsPoint()) return;
+  return;
+});
+
+function commitPoint(p){
   if(shift.active){
     if(!shift.d1){
       shift.d1=p; document.getElementById('shiftMsg').textContent='اضغط على النقطة التانية على الضلع'; showShiftPts();
@@ -698,7 +739,7 @@ cv.addEventListener('pointerup',e=>{
   } else {
     coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
   }
-});
+}
 
 cv.addEventListener('pointercancel',()=>{dragging=false;loupeOn=false;hideLoupe();});
 cv.addEventListener('pointerleave',()=>{loupeOn=false;hideLoupe();});
@@ -762,8 +803,14 @@ cv.addEventListener('touchend',e=>{
   dtTap=now; dtX=t.clientX; dtY=t.clientY;
 });
 
+document.getElementById('pickOk').addEventListener('click',()=>{
+  if(!pick) return;
+  const p=pick; clearPick(); commitPoint(p); draw();
+});
+document.getElementById('pickCancel').addEventListener('click',()=>{ clearPick(); draw(); });
+
 document.getElementById('btnMeasure').addEventListener('click',e=>{
-  measuring=!measuring; measurePts=[]; e.target.classList.toggle('on',measuring);
+  measuring=!measuring; measurePts=[]; clearPick(); e.target.classList.toggle('on',measuring);
   if(measuring){ shift.active=false; collecting=false;
     document.getElementById('btnShift').classList.remove('on');
     document.getElementById('btnCollect').classList.remove('on');
@@ -806,7 +853,7 @@ document.getElementById('btnSample').addEventListener('click',()=>loadSample(tru
 document.getElementById('btnHome').addEventListener('click',()=>{ history=[]; loadSample(false); toast('رجعت للبداية'); });
 document.getElementById('btnUndo').addEventListener('click',undoStep);
 document.getElementById('btnCollect').addEventListener('click',e=>{
-  collecting=!collecting; measuring=false;
+  collecting=!collecting; measuring=false; clearPick();
   shift.active=false; document.getElementById('btnShift').classList.remove('on');
   document.getElementById('shift').classList.remove('open');
   document.getElementById('btnMeasure').classList.remove('on');
@@ -817,6 +864,7 @@ document.getElementById('btnCollect').addEventListener('click',e=>{
   measurePts=[]; draw();
 });
 document.getElementById('btnShift').addEventListener('click',e=>{
+  clearPick();
   shift={active:!shift.active,d1:null,d2:null,dir:null,results:[]};
   collecting=false; measuring=false;
   document.getElementById('btnCollect').classList.remove('on');
