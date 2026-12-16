@@ -189,7 +189,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-45</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-46</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -265,6 +265,13 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
     <button data-draw="off">إزاحة موازية</button>
     <button data-draw="text">نص</button>
     <button data-draw="dim">بعد</button>
+    <button data-draw="arc">قوس</button>
+    <button data-draw="poly2">مضلع</button>
+    <button data-draw="scale">تكبير</button>
+    <button data-draw="trim">قص</button>
+    <button data-draw="ext">تمديد</button>
+    <button data-draw="fil">فيليه</button>
+    <button data-draw="prop">خصائص</button>
     <button data-draw="del">مسح عنصر</button>
     <button data-draw="done">تم</button>
     <button data-draw="clear" class="danger">مسح الكل</button>
@@ -999,6 +1006,122 @@ function commitPoint(p){
   }
   if(drawing.active){
     coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
+    if(drawing.tool==='prop'){
+      var hp=hitShape(p[0],p[1], 18/view.scale);
+      propPanel(hp||null);
+      return;
+    }
+    if(drawing.tool==='arc'){
+      drawing.pts.push([p[0],p[1]]);
+      if(drawing.pts.length>=3){
+        var ar=mkArc3(drawing.pts[0],drawing.pts[1],drawing.pts[2]);
+        if(ar){ mutateShapes(function(){ shapes.push(ar); drawn.push(ar); }); saveDrawn(); }
+        else toast('النقط على استقامة واحدة');
+        drawing.pts=[];
+        document.getElementById('drawMsg').textContent='دوس على أول نقطة في القوس';
+      } else {
+        document.getElementById('drawMsg').textContent='دوس على النقطة '+(drawing.pts.length+1)+' في القوس';
+      }
+      updateDrawPanel(); draw(); return;
+    }
+    if(drawing.tool==='poly2'){
+      drawing.pts.push([p[0],p[1]]);
+      if(drawing.pts.length>=2){
+        var cen=drawing.pts[0], edg=drawing.pts[1];
+        drawing.pts=[];
+        askNum('عدد أضلاع المضلع', 6, function(n){
+          var k=Math.max(3, Math.round(n));
+          var pg=mkPolygon(cen,edg,k);
+          mutateShapes(function(){ shapes.push(pg); drawn.push(pg); });
+          saveDrawn(); draw();
+        });
+        draw(); return;
+      }
+      document.getElementById('drawMsg').textContent='دوس على نقطة على الدايرة';
+      draw(); return;
+    }
+    if(drawing.tool==='scale'){
+      if(!drawing.target){
+        var hs=hitShape(p[0],p[1], 18/view.scale);
+        if(!hs){ toast('مفيش عنصر هنا، قرّب منه'); return; }
+        drawing.target=hs;
+        document.getElementById('drawMsg').textContent='دوس على نقطة الأساس';
+        draw(); return;
+      }
+      if(!drawing.base){
+        drawing.base=[p[0],p[1]];
+        var stg=drawing.target, sbx=drawing.base[0], sby=drawing.base[1];
+        askNum('معامل التكبير (2 = الضعف، 0.5 = النص)', 2, function(f){
+          if(!f||f<=0){ toast('معامل غلط'); return; }
+          mutateShapes(function(){
+            var i=shapes.indexOf(stg); var c=cloneShape(stg); c.dr=true;
+            scaleShape(c, sbx, sby, f);
+            if(i>=0) shapes[i]=c;
+            var j=drawn.indexOf(stg); if(j>=0) drawn[j]=c;
+          });
+          saveDrawn(); drawing.target=null; drawing.base=null; draw();
+        });
+        return;
+      }
+    }
+    if(drawing.tool==='trim'||drawing.tool==='ext'){
+      if(!drawing.target){
+        var ht=hitShape(p[0],p[1], 18/view.scale);
+        if(!ht||ht.kind!=='line'){ toast('دوس على خط'); return; }
+        drawing.target=ht; drawing.base=[p[0],p[1]];
+        document.getElementById('drawMsg').textContent = drawing.tool==='trim'?'دوس على الخط القاطع':'دوس على الخط اللي عايز تمدد له';
+        draw(); return;
+      }
+      var cutS=hitShapeExcept(p[0],p[1], 18/view.scale, drawing.target);
+      if(!cutS||cutS.kind!=='line'){ toast('دوس على خط تاني'); return; }
+      var EA=lineEnds(drawing.target), EC=lineEnds(cutS);
+      var ip=segInter(EA[0],EA[1],EC[0],EC[1], drawing.tool==='ext');
+      if(!ip){ toast('الخطين مش بيتقاطعوا'); return; }
+      var tp=drawing.base;
+      var e0=Math.hypot(EA[0][0]-tp[0],EA[0][1]-tp[1]), e1=Math.hypot(EA[1][0]-tp[0],EA[1][1]-tp[1]);
+      var nseg;
+      if(drawing.tool==='trim'){ nseg = e0>e1 ? [ip,EA[0]] : [ip,EA[1]]; }
+      else { nseg = e0<e1 ? [ip,EA[1]] : [EA[0],ip]; }
+      var ttg=drawing.target;
+      mutateShapes(function(){
+        var i=shapes.indexOf(ttg);
+        var nl=mkLine(nseg[0],nseg[1],ttg.col);
+        if(i>=0) shapes[i]=nl;
+        var j=drawn.indexOf(ttg); if(j>=0) drawn[j]=nl;
+      });
+      saveDrawn(); drawing.target=null; drawing.base=null;
+      document.getElementById('drawMsg').textContent='تم. دوس على خط تاني';
+      updateDrawPanel(); draw(); return;
+    }
+    if(drawing.tool==='fil'){
+      if(!drawing.target){
+        var hf=hitShape(p[0],p[1], 18/view.scale);
+        if(!hf||hf.kind!=='line'){ toast('دوس على خط'); return; }
+        drawing.target=hf;
+        document.getElementById('drawMsg').textContent='دوس على الخط التاني';
+        draw(); return;
+      }
+      var l2=hitShapeExcept(p[0],p[1], 18/view.scale, drawing.target);
+      if(!l2||l2.kind!=='line'){ toast('دوس على خط تاني'); return; }
+      var L1=drawing.target;
+      askNum('نصف قطر الفيليه', 0.2, function(rad){
+        var res=mkFillet(L1,l2,rad);
+        if(!res){ toast('مش عارف يعمل فيليه هنا'); return; }
+        mutateShapes(function(){
+          var i=shapes.indexOf(L1);
+          var n1=mkLine(res.n1[0],res.n1[1],L1.col);
+          if(i>=0) shapes[i]=n1;
+          var j=drawn.indexOf(L1); if(j>=0) drawn[j]=n1;
+          var i2=shapes.indexOf(l2);
+          var n2=mkLine(res.n2[0],res.n2[1],l2.col);
+          if(i2>=0) shapes[i2]=n2;
+          var j2=drawn.indexOf(l2); if(j2>=0) drawn[j2]=n2;
+          shapes.push(res.arc); drawn.push(res.arc);
+        });
+        saveDrawn(); draw();
+      });
+      drawing.target=null; draw(); return;
+    }
     if(drawing.tool==='text'){
       drawing.base=[p[0],p[1]];
       var tb=document.getElementById('txtbox');
@@ -1409,6 +1532,89 @@ function mutateShapes(fn){
   fn();
   buckets=null; snapIdx=null;
 }
+/* ================= DSOKY-46 : extra CAD commands ================= */
+function gNorm(a){ while(a<0)a+=2*Math.PI; while(a>=2*Math.PI)a-=2*Math.PI; return a; }
+function circleFrom3(p1,p2,p3){
+  var ax=p1[0],ay=p1[1],bx=p2[0],by=p2[1],cx=p3[0],cy=p3[1];
+  var d=2*(ax*(by-cy)+bx*(cy-ay)+cx*(ay-by));
+  if(Math.abs(d)<1e-12) return null;
+  var ux=((ax*ax+ay*ay)*(by-cy)+(bx*bx+by*by)*(cy-ay)+(cx*cx+cy*cy)*(ay-by))/d;
+  var uy=((ax*ax+ay*ay)*(cx-bx)+(bx*bx+by*by)*(ax-cx)+(cx*cx+cy*cy)*(bx-ax))/d;
+  return [ux,uy,Math.hypot(ax-ux, ay-uy)];
+}
+function segInter(a1,a2,b1,b2,inf){
+  var dx=a2[0]-a1[0], dy=a2[1]-a1[1];
+  var ex=b2[0]-b1[0], ey=b2[1]-b1[1];
+  var den=dx*ey-dy*ex;
+  if(Math.abs(den)<1e-14) return null;
+  var t=((b1[0]-a1[0])*ey-(b1[1]-a1[1])*ex)/den;
+  var u=((b1[0]-a1[0])*dy-(b1[1]-a1[1])*dx)/den;
+  if(!inf){ if(t<-1e-9||t>1+1e-9||u<-1e-9||u>1+1e-9) return null; }
+  return [a1[0]+dx*t, a1[1]+dy*t];
+}
+function lineEnds(s){ return [s.pts[0], s.pts[s.pts.length-1]]; }
+function mkLine(a,b,col){
+  return {kind:'line',pts:[a,b],layer:'رسم',col:col||'#6ee7a0',dr:true,b:bboxOf([a,b])};
+}
+function mkArc3(p1,p2,p3){
+  var r3=circleFrom3(p1,p2,p3);
+  if(!r3) return null;
+  var cx=r3[0], cy=r3[1], rr=r3[2];
+  var t1=Math.atan2(p1[1]-cy,p1[0]-cx), t2=Math.atan2(p2[1]-cy,p2[0]-cx), t3=Math.atan2(p3[1]-cy,p3[0]-cx);
+  var sweep=gNorm(t1-t3), mid=gNorm(t1-t2);
+  if(mid>sweep){ var tt=t1; t1=t3; t3=tt; }
+  return {kind:'arc',c:[cx,cy],r:rr,a1:t3,a2:t1,layer:'رسم',col:'#6ee7a0',dr:true,
+          b:[cx-rr,cy-rr,cx+rr,cy+rr]};
+}
+function mkPolygon(center,edge,n){
+  var pts=[], r=Math.hypot(edge[0]-center[0], edge[1]-center[1]);
+  var a0=Math.atan2(edge[1]-center[1], edge[0]-center[0]);
+  for(var i=0;i<n;i++){
+    var a=a0+i*2*Math.PI/n;
+    pts.push([center[0]+r*Math.cos(a), center[1]+r*Math.sin(a)]);
+  }
+  return {kind:'poly',pts:pts,closed:true,layer:'رسم',col:'#6ee7a0',dr:true,b:bboxOf(pts)};
+}
+function scaleShape(s,bx,by,f){
+  function sc(p){ return [bx+(p[0]-bx)*f, by+(p[1]-by)*f]; }
+  if(s.pts) for(var i=0;i<s.pts.length;i++) s.pts[i]=sc(s.pts[i]);
+  if(s.c) s.c=sc(s.c);
+  if(s.p) s.p=sc(s.p);
+  if(s.kind==='circle'||s.kind==='arc'){ s.r=s.r*Math.abs(f); s.b=[s.c[0]-s.r,s.c[1]-s.r,s.c[0]+s.r,s.c[1]+s.r]; }
+  else if(s.pts) s.b=bboxOf(s.pts);
+}
+function mkFillet(l1,l2,rad){
+  var A=lineEnds(l1), B=lineEnds(l2);
+  var P=segInter(A[0],A[1],B[0],B[1],true);
+  if(!P) return null;
+  var dA1=Math.hypot(A[0][0]-P[0],A[0][1]-P[1]), dA2=Math.hypot(A[1][0]-P[0],A[1][1]-P[1]);
+  var far1 = dA1>=dA2 ? A[0] : A[1];
+  var dB1=Math.hypot(B[0][0]-P[0],B[0][1]-P[1]), dB2=Math.hypot(B[1][0]-P[0],B[1][1]-P[1]);
+  var far2 = dB1>=dB2 ? B[0] : B[1];
+  var u1x=far1[0]-P[0], u1y=far1[1]-P[1], n1=Math.hypot(u1x,u1y);
+  var u2x=far2[0]-P[0], u2y=far2[1]-P[1], n2=Math.hypot(u2x,u2y);
+  if(n1<1e-12||n2<1e-12) return null;
+  u1x/=n1; u1y/=n1; u2x/=n2; u2y/=n2;
+  var cosang=u1x*u2x+u1y*u2y;
+  if(cosang>0.999999 || cosang<-0.999999) return null;
+  var ang=Math.acos(Math.max(-1,Math.min(1,cosang)));
+  var t=rad/Math.tan(ang/2);
+  var T1=[P[0]+u1x*t, P[1]+u1y*t], T2=[P[0]+u2x*t, P[1]+u2y*t];
+  var bx=u1x+u2x, by=u1y+u2y, bn=Math.hypot(bx,by);
+  if(bn<1e-12) return null;
+  bx/=bn; by/=bn;
+  var cd=rad/Math.sin(ang/2);
+  var C=[P[0]+bx*cd, P[1]+by*cd];
+  var a1=Math.atan2(T1[1]-C[1], T1[0]-C[0]);
+  var a2=Math.atan2(T2[1]-C[1], T2[0]-C[0]);
+  if(gNorm(a1-a2)>Math.PI){ var tm=a1; a1=a2; a2=tm; }
+  return {
+    n1:[T1,far1], n2:[T2,far2],
+    arc:{kind:'arc',c:C,r:rad,a1:a1,a2:a2,layer:'رسم',col:'#6ee7a0',dr:true,
+         b:[C[0]-rad,C[1]-rad,C[0]+rad,C[1]+rad]}
+  };
+}
+
 function bboxOf(pts){
   var x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   for(var i=0;i<pts.length;i++){ var p=pts[i];
@@ -1509,7 +1715,7 @@ document.getElementById('btnDraw').addEventListener('click',function(e){
   updateDrawPanel(); draw();
 });
 function drawCmd(m){
-  if(m==='line'||m==='poly'||m==='circle'||m==='rect'||m==='move'||m==='copy'||m==='rot'||m==='mir'||m==='off'||m==='text'||m==='dim'||m==='del'){
+  if(m==='line'||m==='poly'||m==='circle'||m==='rect'||m==='move'||m==='copy'||m==='rot'||m==='mir'||m==='off'||m==='text'||m==='dim'||m==='arc'||m==='poly2'||m==='scale'||m==='trim'||m==='ext'||m==='fil'||m==='prop'||m==='del'){
     drawing.tool=m; drawing.pts=[]; drawing.target=null; drawing.base=null;
     var bs=document.querySelectorAll('#draw button[data-draw],#cadTools button[data-draw]');
     for(var i=0;i<bs.length;i++){
@@ -1524,6 +1730,13 @@ function drawCmd(m){
       : m==='off' ? 'دوس على العنصر اللي عايز تعمل منه نسخة موازية'
       : m==='text' ? 'دوس على المكان اللي عايز تكتب فيه'
       : m==='dim' ? 'دوس على أول نقطة للبعد'
+      : m==='arc' ? 'دوس على أول نقطة في القوس'
+      : m==='poly2' ? 'دوس على مركز المضلع'
+      : m==='scale' ? 'دوس على العنصر اللي عايز تكبّره'
+      : m==='trim' ? 'دوس على الجزء اللي عايز تقصه'
+      : m==='ext' ? 'دوس على الخط اللي عايز تمدده'
+      : m==='fil' ? 'دوس على أول خط'
+      : m==='prop' ? 'دوس على العنصر عشان تشوف خصائصه'
       : m==='del' ? 'دوس على العنصر اللي عايز تمسحه'
       : m==='circle' ? 'دوس على المركز وبعدها نقطة على الدايرة'
       : m==='rect' ? 'دوس على أول ركن وآخر ركن'
@@ -1610,9 +1823,22 @@ document.getElementById('cad').addEventListener('click',function(ev){
     points=[]; snapIdx=null; buckets=null; updateCadMsg(); draw(); return;
   }
 });
+var numCb=null;
+function askNum(title, def, cb){
+  numCb=cb;
+  document.getElementById('txtMsg').textContent=title;
+  var ti=document.getElementById('txtIn');
+  ti.value=(def==null?'':String(def));
+  ti.setAttribute('inputmode','decimal');
+  document.getElementById('txtbox').classList.add('open');
+  setTimeout(function(){ ti.focus(); ti.select(); },60);
+}
 document.getElementById('txtOk').addEventListener('click',function(){
   var v=document.getElementById('txtIn').value.trim();
   document.getElementById('txtbox').classList.remove('open');
+  if(numCb){ var cb=numCb; numCb=null; var nn=parseFloat(v);
+    if(!isFinite(nn)){ toast('رقم غلط'); return; }
+    cb(nn); return; }
   if(!v){ document.getElementById('drawMsg').textContent='مفيش نص'; return; }
   if(drawing.base){
     makeText(drawing.base, v, 12/view.scale);
@@ -1623,6 +1849,7 @@ document.getElementById('txtOk').addEventListener('click',function(){
 });
 document.getElementById('txtCancel').addEventListener('click',function(){
   document.getElementById('txtbox').classList.remove('open');
+  numCb=null;
   drawing.base=null;
   document.getElementById('drawMsg').textContent='اتلغى';
 });
@@ -2004,6 +2231,16 @@ function hitShape(px,py,tol){
   return best;
 }
 
+function hitShapeExcept(px,py,tol,ex){
+  var best=null,bd=tol;
+  for(var i=0;i<shapes.length;i++){
+    var s=shapes[i];
+    if(s===ex) continue;
+    var d=shapeDist(s,px,py);
+    if(d<bd){ bd=d; best=s; }
+  }
+  return best;
+}
 function shapeLen(s){
   if(s.kind==='line' && s.pts) return Math.hypot(s.pts[1][0]-s.pts[0][0], s.pts[1][1]-s.pts[0][1]);
   if(s.kind==='poly' && s.pts){
