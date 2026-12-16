@@ -197,7 +197,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-54</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-55</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -1704,7 +1704,7 @@ function makeDim(p1,p2,offPx){
   var nx=-dy/L, ny=dx/L, off=(offPx||16)/view.scale;
   var q1=[p1[0]+nx*off, p1[1]+ny*off], q2=[p2[0]+nx*off, p2[1]+ny*off];
   var mid=[(q1[0]+q2[0])/2,(q1[1]+q2[1])/2];
-  var hh=13/view.scale;
+  var hh=16/view.scale;
   mutateShapes(function(){
     var segs=[[q1,q2],[p1,q1],[p2,q2]];
     for(var i=0;i<segs.length;i++){
@@ -2364,8 +2364,8 @@ function hitShape(px,py,tol){
 function addNumber(p){
   drawing.numCount=(drawing.numCount||0)+1;
   var k=drawing.numCount;
-  var hh=11/view.scale;
-  var lbl={kind:'text',p:[p[0]+hh*0.6, p[1]+hh*1.1], t:String(k), h:hh,
+  var hh=22/view.scale;
+  var lbl={kind:'text',p:[p[0]+hh*0.5, p[1]+hh*0.9], t:String(k), h:hh,
            layer:'رسم', col:'#ffd166', dr:true, b:[p[0],p[1],p[0],p[1]]};
   mutateShapes(function(){ shapes.push(lbl); drawn.push(lbl); });
   drawing.numShapes=(drawing.numShapes||[]);
