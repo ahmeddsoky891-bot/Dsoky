@@ -873,8 +873,9 @@ function commitPoint(p){
       const vecs={out:[uy,-ux], in:[-uy,ux], right:[ux,uy], left:[-ux,-uy]};
       const vv=vecs[shift.dir];
       const col=colAt(p[0],p[1],22/view.scale);
-      const snapped=(snapHit && Math.abs(snapHit[0]-p[0])<1e-12 && Math.abs(snapHit[1]-p[1])<1e-12);
-      const base=(snapped || !(col&&col.pt)) ? p : col.pt;
+      const ref=(col&&col.pt)?col.pt:p;
+      const tt=(ref[0]-shift.d1[0])*ux+(ref[1]-shift.d1[1])*uy;
+      const base=[shift.d1[0]+ux*tt, shift.d1[1]+uy*tt];
       const dup=shift.results.some(function(r){return Math.abs(r.from[0]-base[0])<1e-9 && Math.abs(r.from[1]-base[1])<1e-9;});
       if(dup){ toast('القايم ده متسجل خلاص'); return; }
       const np=[base[0]+vv[0]*v, base[1]+vv[1]*v];
