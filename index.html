@@ -197,7 +197,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-55</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-59</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -816,11 +816,32 @@ function draw(){
       const p=toScreen(s.p[0],s.p[1]);
       ctx.fillStyle='#ffd166'; ctx.fillRect(p[0]-1.6,p[1]-1.6,3.2,3.2);
     } else if(s.kind==='text' && (showText || s.dr)){
-      const th=(s.h||2.5)*view.scale;
-      if(th<5.5 && !s.dr) continue;
       const p=toScreen(s.p[0],s.p[1]);
-      ctx.font=Math.min(30,Math.max(6,th)).toFixed(1)+'px system-ui,sans-serif';
-      ctx.fillStyle=s.col||'#8fa2b8'; ctx.fillText(s.t,p[0],p[1]);
+      let th, tx, ty;
+      if(s.dr){
+        th=Math.max(18,Math.min(52,(s.h||0.4)*view.scale));
+        ctx.font='700 '+th.toFixed(1)+'px system-ui,sans-serif';
+        ctx.fillStyle=s.col||'#ffe066';
+        if(typeof s.rot==='number'){
+          var a=s.rot;
+          if(a>Math.PI/2) a-=Math.PI;
+          if(a<-Math.PI/2) a+=Math.PI;
+          ctx.save(); ctx.translate(p[0],p[1]); ctx.rotate(a);
+          ctx.textAlign='center'; ctx.textBaseline='bottom';
+          ctx.fillText(s.t,0,-th*0.18);
+          ctx.restore(); ctx.textAlign='start'; ctx.textBaseline='alphabetic';
+        } else {
+          ctx.fillText(s.t, p[0]+th*0.55, p[1]-th*0.35);
+        }
+        continue;
+      } else {
+        th=(s.h||2.5)*view.scale;
+        if(th<5.5) continue;
+        tx=p[0]; ty=p[1];
+      }
+      ctx.font=Math.min(90,Math.max(6,th)).toFixed(1)+'px system-ui,sans-serif';
+      ctx.fillStyle=s.col||'#8fa2b8';
+      ctx.fillText(s.t,tx,ty);
     }
   }
 
@@ -1030,7 +1051,7 @@ function commitPoint(p){
       addNumber([p[0],p[1]]);
       if(baseP){
         var kk=drawing.numCount;
-        var offPx=Math.min(120, 16+(kk-2)*7);
+        var offPx=Math.min(160, 18+(kk-2)*15);
         makeDim(baseP,[p[0],p[1]], offPx);
       }
       var nm=document.getElementById('numMsg');
@@ -1704,7 +1725,7 @@ function makeDim(p1,p2,offPx){
   var nx=-dy/L, ny=dx/L, off=(offPx||16)/view.scale;
   var q1=[p1[0]+nx*off, p1[1]+ny*off], q2=[p2[0]+nx*off, p2[1]+ny*off];
   var mid=[(q1[0]+q2[0])/2,(q1[1]+q2[1])/2];
-  var hh=16/view.scale;
+  var hh=22/view.scale;
   mutateShapes(function(){
     var segs=[[q1,q2],[p1,q1],[p2,q2]];
     for(var i=0;i<segs.length;i++){
@@ -1712,7 +1733,8 @@ function makeDim(p1,p2,offPx){
       shapes.push({kind:'line',pts:[a,b],layer:'رسم',col:'#ffd166',dr:true,b:bboxOf([a,b])});
       drawn.push(shapes[shapes.length-1]);
     }
-    var tx={kind:'text',p:[mid[0],mid[1]],t:L.toFixed(3),h:hh,layer:'رسم',col:'#ffd166',dr:true,
+    var ang=Math.atan2(dy,dx);
+    var tx={kind:'text',p:[mid[0],mid[1]],t:L.toFixed(3),h:hh,layer:'رسم',col:'#ffd166',dr:true,rot:ang,
             b:[mid[0],mid[1],mid[0],mid[1]]};
     shapes.push(tx); drawn.push(tx);
   });
@@ -2365,8 +2387,8 @@ function addNumber(p){
   drawing.numCount=(drawing.numCount||0)+1;
   var k=drawing.numCount;
   var hh=22/view.scale;
-  var lbl={kind:'text',p:[p[0]+hh*0.5, p[1]+hh*0.9], t:String(k), h:hh,
-           layer:'رسم', col:'#ffd166', dr:true, b:[p[0],p[1],p[0],p[1]]};
+  var lbl={kind:'text',p:[p[0],p[1]], t:String(k), h:hh,
+           layer:'رسم', col:'#ffe066', dr:true, b:[p[0],p[1],p[0],p[1]]};
   mutateShapes(function(){ shapes.push(lbl); drawn.push(lbl); });
   drawing.numShapes=(drawing.numShapes||[]);
   drawing.numShapes.push(lbl);
