@@ -197,7 +197,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-59</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-60</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -719,6 +719,7 @@ function fit(){
   view.fitScale=s;
   view.ox=w/2-((bounds.minX+bounds.maxX)/2)*s;
   view.oy=h/2+((bounds.minY+bounds.maxY)/2)*s;
+  labelH=Math.max(0.06, Math.min(8, Math.hypot(bounds.maxX-bounds.minX, bounds.maxY-bounds.minY)*0.0075));
   draw();
 }
 function toScreen(x,y){return [x*view.scale+view.ox,-y*view.scale+view.oy];}
@@ -819,7 +820,9 @@ function draw(){
       const p=toScreen(s.p[0],s.p[1]);
       let th, tx, ty;
       if(s.dr){
-        th=Math.max(18,Math.min(52,(s.h||0.4)*view.scale));
+        th=labelH*view.scale;
+        if(th<3.2) continue;
+        if(th>240) th=240;
         ctx.font='700 '+th.toFixed(1)+'px system-ui,sans-serif';
         ctx.fillStyle=s.col||'#ffe066';
         if(typeof s.rot==='number'){
@@ -1734,8 +1737,9 @@ function makeDim(p1,p2,offPx){
       drawn.push(shapes[shapes.length-1]);
     }
     var ang=Math.atan2(dy,dx);
-    var tx={kind:'text',p:[mid[0],mid[1]],t:L.toFixed(3),h:hh,layer:'رسم',col:'#ffd166',dr:true,rot:ang,
-            b:[mid[0],mid[1],mid[0],mid[1]]};
+    var lx=mid[0]+nx*labelH*0.95, ly=mid[1]+ny*labelH*0.95;
+    var tx={kind:'text',p:[lx,ly],t:L.toFixed(3),h:hh,layer:'رسم',col:'#00e676',dr:true,rot:ang,
+            b:[lx,ly,lx,ly]};
     shapes.push(tx); drawn.push(tx);
   });
   saveDrawn();
@@ -2289,6 +2293,7 @@ function notesTxt(list){
 
 /* ================= DSOKY-37 : snap / properties / find / redo ================= */
 var snapOn=true, snapIdx=null, snapHit=null, propMark=null, propArm=false;
+var labelH=0.5;
 var redoStack=[];
 
 function buildSnapIdx(){
@@ -2386,9 +2391,10 @@ function hitShape(px,py,tol){
 function addNumber(p){
   drawing.numCount=(drawing.numCount||0)+1;
   var k=drawing.numCount;
-  var hh=22/view.scale;
-  var lbl={kind:'text',p:[p[0],p[1]], t:String(k), h:hh,
-           layer:'رسم', col:'#ffe066', dr:true, b:[p[0],p[1],p[0],p[1]]};
+  var hh=labelH;
+  var lp=[p[0]+labelH*0.85, p[1]+labelH*0.55];
+  var lbl={kind:'text',p:lp, t:String(k), h:hh,
+           layer:'رسم', col:'#ffe066', dr:true, b:[lp[0],lp[1],lp[0],lp[1]]};
   mutateShapes(function(){ shapes.push(lbl); drawn.push(lbl); });
   drawing.numShapes=(drawing.numShapes||[]);
   drawing.numShapes.push(lbl);
