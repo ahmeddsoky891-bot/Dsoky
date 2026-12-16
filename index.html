@@ -189,7 +189,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-47</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-48</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -272,6 +272,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
     <button data-draw="ext">تمديد</button>
     <button data-draw="fil">فيليه</button>
     <button data-draw="prop">خصائص</button>
+    <button data-draw="num">ترقيم</button>
     <button data-draw="blk">بلوك</button>
     <button data-draw="expl">تفكيك</button>
     <button data-draw="del">مسح عنصر</button>
@@ -1008,6 +1009,10 @@ function commitPoint(p){
   }
   if(drawing.active){
     coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
+    if(drawing.tool==='num'){
+      addNumber([p[0],p[1]]);
+      return;
+    }
     if(drawing.tool==='blk'){
       var hb=hitShape(p[0],p[1], 18/view.scale);
       if(!hb){ toast('مفيش عنصر هنا'); return; }
@@ -1722,8 +1727,8 @@ document.getElementById('btnDraw').addEventListener('click',function(e){
   updateDrawPanel(); draw();
 });
 function drawCmd(m){
-  if(m==='line'||m==='poly'||m==='circle'||m==='rect'||m==='move'||m==='copy'||m==='rot'||m==='mir'||m==='off'||m==='text'||m==='dim'||m==='arc'||m==='poly2'||m==='scale'||m==='trim'||m==='ext'||m==='fil'||m==='prop'||m==='blk'||m==='expl'||m==='del'){
-    drawing.tool=m; drawing.pts=[]; drawing.target=null; drawing.base=null; drawing.grp=[];
+  if(m==='line'||m==='poly'||m==='circle'||m==='rect'||m==='move'||m==='copy'||m==='rot'||m==='mir'||m==='off'||m==='text'||m==='dim'||m==='arc'||m==='poly2'||m==='scale'||m==='trim'||m==='ext'||m==='fil'||m==='prop'||m==='num'||m==='blk'||m==='expl'||m==='del'){
+    drawing.tool=m; drawing.pts=[]; drawing.target=null; drawing.base=null; drawing.grp=[]; if(m==='num'){ drawing.numCount=0; drawing.numRows=[]; }
     var bs=document.querySelectorAll('#draw button[data-draw],#cadTools button[data-draw]');
     for(var i=0;i<bs.length;i++){
       if(bs[i].dataset.draw==='done'||bs[i].dataset.draw==='clear') continue;
@@ -1744,6 +1749,7 @@ function drawCmd(m){
       : m==='ext' ? 'دوس على الخط اللي عايز تمدده'
       : m==='fil' ? 'دوس على أول خط'
       : m==='prop' ? 'دوس على العنصر عشان تشوف خصائصه'
+      : m==='num' ? 'دوس على كل قويم بالترتيب، والرقم هيزيد لوحده'
       : m==='blk' ? 'دوس على العناصر اللي عايز تجمعها في بلوك، وبعدها تم'
       : m==='expl' ? 'دوس على البلوك اللي عايز تفككه'
       : m==='del' ? 'دوس على العنصر اللي عايز تمسحه'
@@ -1753,6 +1759,7 @@ function drawCmd(m){
     updateDrawPanel(); draw(); return;
   }
   if(m==='done'){
+    if(drawing.tool==='num'){ showNumbers(); return; }
     if(drawing.tool==='blk'){
       if(drawing.grp.length<2){ toast('اختار عنصرين على الأقل'); return; }
       var gid='g'+Date.now()+Math.floor(Math.random()*1000);
@@ -2255,6 +2262,24 @@ function hitShape(px,py,tol){
   return best;
 }
 
+function addNumber(p){
+  drawing.numCount=(drawing.numCount||0)+1;
+  var k=drawing.numCount;
+  var hh=11/view.scale;
+  var lbl={kind:'text',p:[p[0]+hh*0.6, p[1]+hh*1.1], t:String(k), h:hh,
+           layer:'رسم', col:'#ffd166', dr:true, b:[p[0],p[1],p[0],p[1]]};
+  mutateShapes(function(){ shapes.push(lbl); drawn.push(lbl); });
+  saveDrawn();
+  drawing.numRows=(drawing.numRows||[]);
+  drawing.numRows.push(k+')   X= '+p[0].toFixed(3)+'    Y= '+p[1].toFixed(3));
+  document.getElementById('drawMsg').textContent='اترقم '+k+' — دوس على القويم اللي بعده';
+  draw();
+}
+function showNumbers(){
+  var rows=drawing.numRows||[];
+  if(!rows.length){ toast('مفيش قوائم مرقمة'); return; }
+  showText('ترقيم القوائم — '+rows.length+' قويم\n\n'+rows.join('\n'));
+}
 function groupOf(s){
   if(!s || !s.g) return [s];
   var a=[];
