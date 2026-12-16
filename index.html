@@ -197,7 +197,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-51</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-53</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -1026,7 +1026,13 @@ function commitPoint(p){
   if(drawing.active){
     coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
     if(drawing.tool==='numonly'){
+      var baseP=drawing.numFirst||null;
       addNumber([p[0],p[1]]);
+      if(baseP){
+        var kk=drawing.numCount;
+        var offPx=Math.min(120, 16+(kk-2)*7);
+        makeDim(baseP,[p[0],p[1]], offPx);
+      }
       var nm=document.getElementById('numMsg');
       if(nm) nm.textContent='اترقم '+drawing.numCount+' — كمّل أو دوس تم';
       draw(); return;
@@ -1542,7 +1548,15 @@ document.getElementById('shift').addEventListener('click',async ev=>{
 });
 function drawnKey(){ return 'dsoky_drawn_'+(currentName||'default'); }
 function saveDrawn(){
-  try{ localStorage.setItem(drawnKey(), JSON.stringify(drawn.map(function(s){return {p:s.pts,c:!!s.closed};}))); }catch(_){}
+  try{
+    var out=drawn.map(function(s){
+      return {k:s.kind, pts:s.pts||null, c:s.c||null, r:(s.r==null?null:s.r),
+              a1:(s.a1==null?null:s.a1), a2:(s.a2==null?null:s.a2),
+              p:s.p||null, t:(s.t==null?null:s.t), h:(s.h==null?null:s.h),
+              col:s.col||null, closed:!!s.closed, g:s.g||null};
+    });
+    localStorage.setItem(drawnKey(), JSON.stringify(out));
+  }catch(_){}
 }
 function drawnShape(pts,closed){
   var x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
@@ -1561,8 +1575,26 @@ function loadDrawn(){
   drawn=[];
   try{
     var a=JSON.parse(localStorage.getItem(drawnKey())||'[]');
-    for(var i=0;i<a.length;i++){ if(a[i]&&a[i].p&&a[i].p.length>1) addDrawn(a[i].p, a[i].c, false); }
+    for(var i=0;i<a.length;i++){
+      var o=a[i]; if(!o||!o.k) continue;
+      var sh={kind:o.k, col:o.col||'#6ee7a0', closed:!!o.closed, dr:true, layer:'رسم'};
+      if(o.pts) sh.pts=o.pts;
+      if(o.c) sh.c=o.c;
+      if(o.r!=null) sh.r=o.r;
+      if(o.a1!=null) sh.a1=o.a1;
+      if(o.a2!=null) sh.a2=o.a2;
+      if(o.p) sh.p=o.p;
+      if(o.t!=null) sh.t=o.t;
+      if(o.h!=null) sh.h=o.h;
+      if(o.g) sh.g=o.g;
+      if(sh.pts) sh.b=bboxOf(sh.pts);
+      else if(sh.c && sh.r!=null) sh.b=[sh.c[0]-sh.r, sh.c[1]-sh.r, sh.c[0]+sh.r, sh.c[1]+sh.r];
+      else if(sh.p) sh.b=[sh.p[0],sh.p[1],sh.p[0],sh.p[1]];
+      else sh.b=[0,0,0,0];
+      shapes.push(sh); drawn.push(sh);
+    }
   }catch(_){}
+  buckets=null; snapIdx=null;
   updateDrawPanel();
 }
 function mutateShapes(fn){
@@ -1666,10 +1698,10 @@ function makeText(pt,str,hh,col){
   mutateShapes(function(){ shapes.push(sh); drawn.push(sh); });
   saveDrawn();
 }
-function makeDim(p1,p2){
+function makeDim(p1,p2,offPx){
   var dx=p2[0]-p1[0], dy=p2[1]-p1[1], L=Math.hypot(dx,dy);
   if(L<1e-9) return;
-  var nx=-dy/L, ny=dx/L, off=16/view.scale;
+  var nx=-dy/L, ny=dx/L, off=(offPx||16)/view.scale;
   var q1=[p1[0]+nx*off, p1[1]+ny*off], q2=[p2[0]+nx*off, p2[1]+ny*off];
   var mid=[(q1[0]+q2[0])/2,(q1[1]+q2[1])/2];
   var hh=13/view.scale;
