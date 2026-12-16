@@ -137,12 +137,19 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
 //PARSER_START
 function parseDXF(text) {
   const lines = text.split(/\r\n|\r|\n/);
-  const out = { entities: [], blocks: {}, skipped: {} };
+  const out = { entities: [], blocks: {}, skipped: {}, layers: {} };
   let i = 0, section = null, cur = null, poly = null, curBlock = null;
   const keep = e => {
     if (!e) return;
     if (section === "BLOCKS" && curBlock) curBlock.ents.push(e);
     else if (section === "ENTITIES") out.entities.push(e);
+    else if (section === "TABLES" && e.type === "LAYER") {
+      const nm = e.d[2] && e.d[2][0];
+      if (nm) out.layers[nm.trim()] = {
+        aci: e.d[62] ? parseInt(e.d[62][0], 10) : 7,
+        tc:  e.d[420] ? parseInt(e.d[420][0], 10) : null
+      };
+    }
   };
   while (i < lines.length - 1) {
     const code = parseInt(lines[i].trim(), 10);
@@ -179,8 +186,39 @@ function parseDXF(text) {
 
 }
 
+function hslHex(h,s,l){
+  s/=100; l/=100;
+  const k=n=>((n+h/30)%12+12)%12, a=s*Math.min(l,1-l);
+  const f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));
+  const to=x=>('0'+Math.round(255*Math.max(0,Math.min(1,x))).toString(16)).slice(-2);
+  return '#'+to(f(0))+to(f(8))+to(f(4));
+}
+function rgbHex(v){
+  if(v==null||isNaN(v)) return null;
+  return '#'+('00000'+ (v>>>0).toString(16)).slice(-6);
+}
+const ACI_SOLID=['#ff0000','#ffff00','#00ff00','#00ffff','#0000ff','#ff00ff','#ffffff','#808080','#c0c0c0'];
+const ACI_SHADE=[[50,100],[38,100],[62,100],[26,100],[74,100],[86,80],[46,62],[60,62],[74,55],[30,62]];
+function aciHex(i){
+  i=parseInt(i,10);
+  if(!i||isNaN(i)) return '#e8eef5';
+  if(i===7) return '#e8eef5';
+  if(i>=250) return '#9aa2aa';
+  if(i<=9) return ACI_SOLID[i-1]||'#e8eef5';
+  const h=Math.floor((i-10)/10), sh=(i-10)%10;
+  const p=ACI_SHADE[sh]||[50,100];
+  return hslHex((h*15)%360, p[1], p[0]);
+}
+
 function buildShapes(parsed) {
   const shapes = [], skipped = {}, fills = [];
+  const layerColor = {};
+  for (const nm in (parsed.layers||{})) {
+    const L = parsed.layers[nm];
+    layerColor[nm] = (L.tc != null) ? (rgbHex(L.tc) || aciHex(L.aci)) : aciHex(L.aci);
+  }
+  const DEFCOL = '#7fd1ff';
+  let CUR_CI = null;
   const LIMIT = 250000, MAXDEPTH = 8;
   const num = (arr, idx) => (arr && arr[idx] !== undefined) ? parseFloat(arr[idx]) : NaN;
   const layerOf = d => ((d[8] && d[8][0]) ? d[8][0].trim() : "0");
@@ -198,6 +236,7 @@ function buildShapes(parsed) {
   function emit(sh) {
     if (shapes.length >= LIMIT) return;
     if (inherit && sh.layer === "0") sh.layer = inherit;
+    if (sh.col === undefined) sh.col = (CUR_CI != null) ? aciHex(CUR_CI) : (layerColor[sh.layer] || DEFCOL);
     const k = sh.kind;
     if (k === "line" || k === "poly") sh.pts = sh.pts.map(p => ap(M, p[0], p[1]));
     else if (k === "circle" || k === "arc") {
@@ -213,6 +252,8 @@ function buildShapes(parsed) {
     const fr = stack.pop(); M = fr[1]; inherit = fr[2]; depth = fr[3];
     for (const e of fr[0]) {
     const d = e.d, layer = layerOf(d);
+    const ciRaw = num(d[62],0);
+    CUR_CI = (!isNaN(ciRaw) && ciRaw > 0 && ciRaw !== 256) ? ciRaw : null;
     if (e.type === 'LINE') {
       const x1=num(d[10],0), y1=num(d[20],0), x2=num(d[11],0), y2=num(d[21],0);
       if (![x1,y1,x2,y2].some(isNaN)) emit({kind:'line',pts:[[x1,y1],[x2,y2]],layer});
@@ -251,12 +292,13 @@ function buildShapes(parsed) {
       for (let q=0;q<n;q++) pts.push([parseFloat(xs[q]),parseFloat(ys[q])]);
       if (pts.length>1) emit({kind:'poly',pts,closed:false,layer});
     } else if (e.type === 'SOLID' || e.type === 'TRACE' || e.type === '3DFACE') {
-      const pts=[];
-      const pr=[[10,20],[11,21],[12,22],[13,23]];
-      for (const g of pr) {
-        const x=num(d[g[0]],0), y=num(d[g[1]],0);
-        if (!isNaN(x) && !isNaN(y)) pts.push([x,y]);
-      }
+      const p1=[num(d[10],0),num(d[20],0)], p2=[num(d[11],0),num(d[21],0)];
+      const p3=[num(d[12],0),num(d[22],0)], p4=[num(d[13],0),num(d[23],0)];
+      let pts=[];
+      const ok=q=>!isNaN(q[0])&&!isNaN(q[1]);
+      if (ok(p1)&&ok(p2)&&ok(p3)&&ok(p4)) pts=[p1,p2,p4,p3];   // DXF solids run 1,2,4,3
+      else if (ok(p1)&&ok(p2)&&ok(p3)) pts=[p1,p2,p3];
+      else if (ok(p1)&&ok(p2)&&ok(p4)) pts=[p1,p2,p4];
       if (pts.length>2) emit({kind:'poly',pts,closed:true,layer,fill:true});
     } else if (e.type === 'ELLIPSE') {
       const cx=num(d[10],0), cy=num(d[20],0), mx=num(d[11],0), my=num(d[21],0);
@@ -369,7 +411,7 @@ function refreshInfo(){
 function undoStep(){
   if(!history.length){ toast('مفيش خطوة ترجعها'); return; }
   const o=history.pop();
-  shapes=o.s||[]; points=o.p||[]; view=o.v||{scale:1,ox:0,oy:0};
+  shapes=o.s||[]; points=o.p||[]; view=o.v||{scale:1,ox:0,oy:0}; buckets=null;
   layers=new Map(o.l||[]); collected=o.c||[];
   measurePts=[]; shift={active:false,d1:null,d2:null,dir:null,results:[]};
   document.getElementById('shift').classList.remove('open');
@@ -428,6 +470,7 @@ function fit(){
   const dw=Math.max(bounds.maxX-bounds.minX,1e-9), dh=Math.max(bounds.maxY-bounds.minY,1e-9);
   const s=Math.min(w/dw,h/dh)*0.9;
   view.scale=s;
+  view.fitScale=s;
   view.ox=w/2-((bounds.minX+bounds.maxX)/2)*s;
   view.oy=h/2+((bounds.minY+bounds.maxY)/2)*s;
   draw();
@@ -461,6 +504,16 @@ function showLoupe(clientX,clientY){
 }
 function hideLoupe(){ loupeEl.style.display='none'; }
 
+let buckets=null;
+function buildBuckets(){
+  const m=new Map();
+  for(const s of shapes){
+    const c=s.col||'#7fd1ff';
+    let a=m.get(c); if(!a){a=[];m.set(c,a);} a.push(s);
+  }
+  buckets=m;
+}
+
 function draw(){
   const w=cv.clientWidth,h=cv.clientHeight;
   ctx.clearRect(0,0,w,h); ctx.lineWidth=1; ctx.direction='ltr'; ctx.textAlign='left';
@@ -472,37 +525,42 @@ function draw(){
   const big=shapes.length>40000;
   const hidden=layers.size>0;
   const showText=(!big)||view.scale>0.05;
-  if(fills.length){
-    ctx.fillStyle='rgba(127,209,255,0.13)'; ctx.beginPath();
-    for(const f of fills){
-      if(hidden && !visible(f.layer)) continue;
-      const fb=f.b;
-      if(fb && (fb[2]<vx0||fb[0]>vx1||fb[3]<vy0||fb[1]>vy1)) continue;
-      const f0=toScreen(f.pts[0][0],f.pts[0][1]); ctx.moveTo(f0[0],f0[1]);
-      for(let k=1;k<f.pts.length;k++){const p=toScreen(f.pts[k][0],f.pts[k][1]);ctx.lineTo(p[0],p[1]);}
-      ctx.closePath();
-    }
-    ctx.fill();
-  }
-  ctx.strokeStyle='#7fd1ff'; ctx.beginPath();
-  for(const s of shapes){
-    if(hidden && !visible(s.layer)) continue;
-    const b=s.b;
-    if(b && (b[2]<vx0||b[0]>vx1||b[3]<vy0||b[1]>vy1)) continue;
-    if(s.kind==='line'||s.kind==='poly'){
+  if(!buckets) buildBuckets();
+  const cull = (b) => b && (b[2]<vx0||b[0]>vx1||b[3]<vy0||b[1]>vy1);
+  for(const [col, arr] of buckets){
+    // filled solids / hatch islands in their own colour
+    let anyFill=false;
+    ctx.globalAlpha=0.38; ctx.fillStyle=col; ctx.beginPath();
+    for(const s of arr){
+      if(!s.fill || s.kind!=='poly') continue;
+      if(hidden && !visible(s.layer)) continue;
+      if(cull(s.b)) continue;
       const p0=toScreen(s.pts[0][0],s.pts[0][1]); ctx.moveTo(p0[0],p0[1]);
       for(let k=1;k<s.pts.length;k++){const p=toScreen(s.pts[k][0],s.pts[k][1]);ctx.lineTo(p[0],p[1]);}
-      if(s.closed) ctx.closePath();
-    } else if(s.kind==='circle'){
-      const c=toScreen(s.c[0],s.c[1]), r=Math.max(0.6,s.r*view.scale);
-      ctx.moveTo(c[0]+r,c[1]); ctx.arc(c[0],c[1],r,0,Math.PI*2);
-    } else if(s.kind==='arc'){
-      const c=toScreen(s.c[0],s.c[1]), r=Math.max(0.6,s.r*view.scale);
-      ctx.moveTo(c[0]+r*Math.cos(-s.a2),c[1]+r*Math.sin(-s.a2));
-      ctx.arc(c[0],c[1],r,-s.a2,-s.a1);
+      ctx.closePath(); anyFill=true;
     }
+    if(anyFill) ctx.fill();
+    ctx.globalAlpha=1;
+
+    ctx.strokeStyle=col; ctx.beginPath();
+    for(const s of arr){
+      if(hidden && !visible(s.layer)) continue;
+      if(cull(s.b)) continue;
+      if(s.kind==='line'||s.kind==='poly'){
+        const p0=toScreen(s.pts[0][0],s.pts[0][1]); ctx.moveTo(p0[0],p0[1]);
+        for(let k=1;k<s.pts.length;k++){const p=toScreen(s.pts[k][0],s.pts[k][1]);ctx.lineTo(p[0],p[1]);}
+        if(s.closed) ctx.closePath();
+      } else if(s.kind==='circle'){
+        const c=toScreen(s.c[0],s.c[1]), r=Math.max(0.6,s.r*view.scale);
+        ctx.moveTo(c[0]+r,c[1]); ctx.arc(c[0],c[1],r,0,Math.PI*2);
+      } else if(s.kind==='arc'){
+        const c=toScreen(s.c[0],s.c[1]), r=Math.max(0.6,s.r*view.scale);
+        ctx.moveTo(c[0]+r*Math.cos(-s.a2),c[1]+r*Math.sin(-s.a2));
+        ctx.arc(c[0],c[1],r,-s.a2,-s.a1);
+      }
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
   ctx.font='11px system-ui,sans-serif';
   for(const s of shapes){
     if(hidden && !visible(s.layer)) continue;
@@ -513,7 +571,7 @@ function draw(){
       ctx.fillStyle='#ffd166'; ctx.fillRect(p[0]-1.6,p[1]-1.6,3.2,3.2);
     } else if(s.kind==='text' && showText){
       const p=toScreen(s.p[0],s.p[1]);
-      ctx.fillStyle='#8fa2b8'; ctx.fillText(s.t,p[0],p[1]);
+      ctx.fillStyle=s.col||'#8fa2b8'; ctx.fillText(s.t,p[0],p[1]);
     }
   }
 
@@ -648,8 +706,13 @@ cv.addEventListener('pointerleave',()=>{loupeOn=false;hideLoupe();});
 function zoomAt(mx,my,f){
   if(!isFinite(f)||f<=0) return;
   const before=toWorld(mx,my);
-  const ns=view.scale*f;
-  if(!isFinite(ns)||ns<1e-6||ns>1e8) return;
+  let ns=view.scale*f;
+  if(!isFinite(ns)||ns<=0) return;
+  const base=(view.fitScale&&view.fitScale>0)?view.fitScale:view.scale;
+  const lo=base*0.05, hi=base*300;
+  if(ns<lo) ns=lo;
+  if(ns>hi) ns=hi;
+  if(Math.abs(ns-view.scale)/view.scale < 1e-6) return;
   view.scale=ns;
   const after=toWorld(mx,my);
   view.ox+=(after[0]-before[0])*view.scale;
@@ -683,6 +746,21 @@ cv.addEventListener('touchmove',e=>{
   }
 },{passive:false});
 cv.addEventListener('touchend',()=>{pinch=null;});
+['gesturestart','gesturechange','gestureend'].forEach(function(n){
+  document.addEventListener(n,function(e){e.preventDefault();},{passive:false});
+});
+let dtTap=0,dtX=0,dtY=0;
+cv.addEventListener('touchend',e=>{
+  if(e.touches.length||e.changedTouches.length!==1) return;
+  const t=e.changedTouches[0], now=Date.now();
+  if(now-dtTap<320 && Math.abs(t.clientX-dtX)<30 && Math.abs(t.clientY-dtY)<30){
+    const r=cv.getBoundingClientRect();
+    const base=(view.fitScale&&view.fitScale>0)?view.fitScale:1;
+    if(view.scale>base*3) fit(); else zoomAt(t.clientX-r.left, t.clientY-r.top, 2.2);
+    dtTap=0; return;
+  }
+  dtTap=now; dtX=t.clientX; dtY=t.clientY;
+});
 
 document.getElementById('btnMeasure').addEventListener('click',e=>{
   measuring=!measuring; measurePts=[]; e.target.classList.toggle('on',measuring);
@@ -712,7 +790,7 @@ function loadSample(record){
     sh.push({kind:'point',p:q,layer:'POINTS'});
     pts.push({x:q[0],y:q[1],z:0,name:i+1});
   });
-  shapes=sh; points=pts; layers=new Map(); collected=[]; measurePts=[];
+  shapes=sh; points=pts; layers=new Map(); collected=[]; measurePts=[]; buckets=null;
   shift={active:false,d1:null,d2:null,dir:null,results:[]};
   document.getElementById('btnShift').classList.remove('on');
   document.getElementById('shift').classList.remove('open');
@@ -812,7 +890,7 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
       try{
         const parsed=parseDXF(rd.result);
         const built=buildShapes(parsed);
-        shapes=built.shapes; fills=built.fills||[]; layers=new Map(); collected=[]; measurePts=[];
+        shapes=built.shapes; fills=built.fills||[]; layers=new Map(); collected=[]; measurePts=[]; buckets=null;
         info.textContent=shapes.length+" عنصر";
         toast("اتحمّلت "+shapes.length+" عنصر");
         fit(); draw();
