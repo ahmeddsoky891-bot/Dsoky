@@ -197,7 +197,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-53</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-54</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -1817,7 +1817,7 @@ function drawCmd(m){
     updateDrawPanel(); draw(); return;
   }
   if(m==='done'){
-    if(drawing.tool==='num'){ showNumbers(); return; }
+    if(drawing.tool==='num'){ toast('الأرقام والمسافات اتكتبت على الرسمة'); drawing.pts=[]; draw(); return; }
     if(drawing.tool==='blk'){
       if(drawing.grp.length<2){ toast('اختار عنصرين على الأقل'); return; }
       var gid='g'+Date.now()+Math.floor(Math.random()*1000);
@@ -1965,7 +1965,13 @@ document.getElementById('btnNum').addEventListener('click',function(){
   document.getElementById('btnNum').classList.toggle('on',on);
   draw();
 });
-document.getElementById('numDone').addEventListener('click',function(){ showNumbers(); });
+document.getElementById('numDone').addEventListener('click',function(){
+  document.getElementById('numpanel').classList.remove('open');
+  document.getElementById('btnNum').classList.remove('on');
+  drawing.active=false; drawing.tool='line';
+  toast('الأرقام والمسافات اتكتبت على الرسمة');
+  draw();
+});
 document.getElementById('numClear').addEventListener('click',function(){
   var arr=drawing.numShapes||[];
   if(!arr.length){ toast('مفيش أرقام'); return; }
