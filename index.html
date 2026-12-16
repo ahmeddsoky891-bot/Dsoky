@@ -47,7 +47,8 @@
            padding:9px;font-size:14px;font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:left}
   #readout button{background:#2f6fd0;border:0;color:#fff;border-radius:8px;padding:10px 14px;font-size:14px}
   #shiftPts{display:none;font-size:12px;color:#9fb0c4;direction:ltr;text-align:left;
-       font-family:ui-monospace,Menlo,monospace;line-height:1.6;padding:2px 6px;white-space:pre}
+       font-family:ui-monospace,Menlo,monospace;line-height:1.6;padding:2px 6px;white-space:pre;
+       max-height:132px;overflow:auto;-webkit-overflow-scrolling:touch}
   #layers{position:fixed;top:52px;right:0;width:min(78%,300px);max-height:70%;overflow:auto;
           background:#18202a;border-left:1px solid #2a3644;border-bottom:1px solid #2a3644;
           border-radius:0 0 0 12px;padding:10px;display:none;z-index:19;font-size:13px}
@@ -138,7 +139,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-38</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-39</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -175,7 +176,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
 </div>
 <div id="overlay"><textarea id="ovText" readonly></textarea><button id="ovDone">تم</button></div>
 <div id="shift">
-  <div id="shiftMsg">اضغط على أول نقطة على الضلع</div>
+  <div id="shiftMsg">اضغط على أول قايم في الضلع</div>
   <div id="shiftPts"></div>
   <div class="row" id="shiftDirs" style="display:none">
     <button data-dir="out">برّه</button>
@@ -293,7 +294,8 @@ function aciHex(i){
 }
 
 function buildShapes(parsed) {
-  const shapes = [], skipped = {}, fills = [];
+  const shapes = [], skipped = {}, fills = [], inserts = [];
+  let CUR_INS = null;
   const layerColor = {};
   for (const nm in (parsed.layers||{})) {
     const L = parsed.layers[nm];
@@ -319,6 +321,7 @@ function buildShapes(parsed) {
     if (shapes.length >= LIMIT) return;
     if (inherit && sh.layer === "0") sh.layer = inherit;
     if (sh.col === undefined) sh.col = (CUR_CI != null) ? aciHex(CUR_CI) : (layerColor[sh.layer] || DEFCOL);
+    if (CUR_INS != null) sh.ins = CUR_INS;
     if (sh.kind === 'text') sh.h = (sh.h || 2.5) * sc(M);
     const k = sh.kind;
     if (k === "line" || k === "poly") sh.pts = sh.pts.map(p => ap(M, p[0], p[1]));
@@ -332,7 +335,7 @@ function buildShapes(parsed) {
   }
   const stack = [[parsed.entities, [1,0,0,1,0,0], null, 0]];
   while (stack.length) {
-    const fr = stack.pop(); M = fr[1]; inherit = fr[2]; depth = fr[3];
+    const fr = stack.pop(); M = fr[1]; inherit = fr[2]; depth = fr[3]; CUR_INS = (fr[4] === undefined) ? null : fr[4];
     for (const e of fr[0]) {
     const d = e.d, layer = layerOf(d);
     if (d[60] && String(d[60][0]).trim() === '1') { skipped['invisible']=(skipped['invisible']||0)+1; continue; }
@@ -423,7 +426,9 @@ function buildShapes(parsed) {
       const rt = (num(d[50],0)||0) * Math.PI / 180;
       const cs = Math.cos(rt), sn = Math.sin(rt);
       const LL = mul([cs*sx, sn*sx, -sn*sy, cs*sy, ix, iy], [1,0,0,1,-blk.base[0],-blk.base[1]]);
-      stack.push([blk.ents, mul(M, LL), layer, depth+1]);
+      const insId = inserts.length;
+      inserts.push({pt: ap(M, ix, iy), name: nm, layer: layer});
+      stack.push([blk.ents, mul(M, LL), layer, depth+1, insId]);
     } else skipped[e.type]=(skipped[e.type]||0)+1;
     }
   }
@@ -437,7 +442,7 @@ function buildShapes(parsed) {
       s.b=[s.c[0]-s.r, s.c[1]-s.r, s.c[0]+s.r, s.c[1]+s.r];
     } else { s.b=[s.p[0],s.p[1],s.p[0],s.p[1]]; }
   }
-  return { shapes, skipped, fills };
+  return { shapes, skipped, fills, inserts };
 }
 
 // points file: "X,Y" or "X,Y,Z" or "No,X,Y" or "No,X,Y,Z" (also accepts spaces/tabs/semicolons)
@@ -470,7 +475,7 @@ function parsePoints(text) {
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const info=document.getElementById('info'), coord=document.getElementById('coord');
 const toastEl=document.getElementById('toast');
-let shapes=[], fills=[], points=[], bounds=null;
+let shapes=[], fills=[], points=[], inserts=[], bounds=null;
 let view={scale:1,ox:0,oy:0};
 let measuring=false, measurePts=[];
 let collecting=false, collected=[];
@@ -483,6 +488,16 @@ function snap(){
     if(history.length>60) history.shift();
     if(redoStack) redoStack.length=0;
   }catch(e){}
+}
+function showShiftTable(){
+  var el=document.getElementById('shiftPts');
+  if(!shift.results.length){ showShiftPts(); return; }
+  el.textContent = shift.results.map(function(r,i){
+    return (i+1)+')  Old  '+r.from[0].toFixed(3)+'   '+r.from[1].toFixed(3)
+      +'\n    New  '+r.to[0].toFixed(3)+'   '+r.to[1].toFixed(3);
+  }).join('\n');
+  el.style.display='block';
+  el.scrollTop = el.scrollHeight;
 }
 function showShiftPts(){
   const el=document.getElementById('shiftPts');
@@ -845,7 +860,7 @@ function commitPoint(p){
   }
   if(shift.active){
     if(!shift.d1){
-      shift.d1=p; document.getElementById('shiftMsg').textContent='اضغط على النقطة التانية على الضلع'; showShiftPts();
+      shift.d1=p; document.getElementById('shiftMsg').textContent='اضغط على آخر قايم في الضلع'; showShiftPts();
     } else if(!shift.d2){
       if(Math.hypot(p[0]-shift.d1[0],p[1]-shift.d1[1])<1e-9){ return; }
       shift.d2=p; showShiftPts();
@@ -857,12 +872,14 @@ function commitPoint(p){
       const ux=dx/L, uy=dy/L;
       const vecs={out:[uy,-ux], in:[-uy,ux], right:[ux,uy], left:[-ux,-uy]};
       const vv=vecs[shift.dir];
-      const np=[p[0]+vv[0]*v, p[1]+vv[1]*v];
-      shift.results.push({from:p, to:np});
-      document.getElementById('shiftPts').textContent=
-        'Old  X='+p[0].toFixed(3)+'   Y='+p[1].toFixed(3)+'\nNew  X='+np[0].toFixed(3)+'   Y='+np[1].toFixed(3);
-      document.getElementById('shiftPts').style.display='block';
-      document.getElementById('shiftMsg').textContent='اتعدلت '+shift.results.length+' نقطة، كمّل أو انسخ';
+      const col=colAt(p[0],p[1],22/view.scale);
+      const base=(col&&col.pt)?col.pt:p;
+      const dup=shift.results.some(function(r){return Math.abs(r.from[0]-base[0])<1e-9 && Math.abs(r.from[1]-base[1])<1e-9;});
+      if(dup){ toast('القايم ده متسجل خلاص'); return; }
+      const np=[base[0]+vv[0]*v, base[1]+vv[1]*v];
+      shift.results.push({from:base, to:np, name:(col&&col.name)||''});
+      showShiftTable();
+      document.getElementById('shiftMsg').textContent='اتعدل '+shift.results.length+' قايم، كمّل أو انسخ';
       coord.value='X= '+np[0].toFixed(3)+'   Y= '+np[1].toFixed(3);
     } else {
       document.getElementById('shiftMsg').textContent='اختار الاتجاه الأول';
@@ -1038,7 +1055,7 @@ document.getElementById('btnShift').addEventListener('click',e=>{
   document.getElementById('shift').classList.toggle('open',shift.active);
   document.getElementById('shiftDirs').style.display='none';
   document.getElementById('shiftAmt').style.display='none';
-  document.getElementById('shiftMsg').textContent='اضغط على أول نقطة على الضلع';
+  document.getElementById('shiftMsg').textContent='اضغط على أول قايم في الضلع';
   if(shift.active){ toast('لازم النقطتين يبقوا على نفس الضلع'); showShiftPts(); } else { document.getElementById('shiftPts').style.display='none'; }
   draw();
 });
@@ -1047,7 +1064,7 @@ document.getElementById('shiftDirs').addEventListener('click',ev=>{
   shift.dir=b.dataset.dir;
   [...document.querySelectorAll('#shiftDirs button')].forEach(x=>x.classList.toggle('sel',x===b));
   document.getElementById('shiftAmt').style.display='flex';
-  document.getElementById('shiftMsg').textContent='اضغط على النقط اللي عايز تعدلها';
+  document.getElementById('shiftMsg').textContent='اضغط على القوائم اللي عايز تعدلهم';
 });
 document.getElementById('shift').addEventListener('click',async ev=>{
   const b=ev.target.closest('button[data-shift]'); if(!b) return;
@@ -1059,7 +1076,7 @@ document.getElementById('shift').addEventListener('click',async ev=>{
     showText(t);
     return;
   }
-  if(mode==='clear'){ snap(); shift.results=[]; document.getElementById('shiftMsg').textContent='اضغط على النقط اللي عايز تعدلها'; draw(); return; }
+  if(mode==='clear'){ snap(); shift.results=[]; document.getElementById('shiftMsg').textContent='اضغط على القوائم اللي عايز تعدلهم'; draw(); return; }
   if(!shift.results.length){ toast('مفيش نقط اتعدلت'); return; }
   const text=shift.results.map((r,i)=> mode==='num'
       ? (i+1)+','+r.to[0].toFixed(3)+','+r.to[1].toFixed(3)
@@ -1102,7 +1119,7 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
       try{
         const parsed=parseDXF(rd.result);
         const built=buildShapes(parsed);
-        shapes=built.shapes; fills=built.fills||[]; layers=new Map(); collected=[]; measurePts=[]; buckets=null; snapIdx=null;
+        shapes=built.shapes; fills=built.fills||[]; inserts=built.inserts||[]; layers=new Map(); collected=[]; measurePts=[]; buckets=null; snapIdx=null;
         history=[]; currentName=f.name.replace(/\.dxf$/i,'');
         info.textContent=shapes.length+" عنصر";
         toast("اتحمّلت "+shapes.length+" عنصر");
@@ -1148,7 +1165,7 @@ function saveDrawing(name,text){
 }
 function applyDxfText(text){
   var parsed=parseDXF(text), built=buildShapes(parsed);
-  shapes=built.shapes; fills=built.fills||[]; layers=new Map();
+  shapes=built.shapes; fills=built.fills||[]; inserts=built.inserts||[]; layers=new Map();
   collected=[]; measurePts=[]; buckets=null; snapIdx=null; history=[];
   refreshInfo(); fit(); draw();
   setTimeout(function(){ try{ buildSnapIdx(); }catch(e){} }, 800);
@@ -1433,6 +1450,18 @@ function hitShape(px,py,tol){
     if(d<bd){ bd=d; best=shapes[i]; }
   }
   return best;
+}
+function colAt(px,py,tol){
+  var i,s,d,bi=1e30,bestIns=null;
+  for(i=0;i<shapes.length;i++){
+    s=shapes[i];
+    if(s.ins!=null && inserts[s.ins]){
+      d=shapeDist(s,px,py);
+      if(d<=tol && d<bi){ bi=d; bestIns=s; }
+    }
+  }
+  if(bestIns) return {pt:inserts[bestIns.ins].pt, name:inserts[bestIns.ins].name||''};
+  return null;
 }
 function shapeLen(s){
   if(s.kind==='line' && s.pts) return Math.hypot(s.pts[1][0]-s.pts[0][0], s.pts[1][1]-s.pts[0][1]);
