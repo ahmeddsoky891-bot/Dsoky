@@ -3,19 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>DSOKY-5</title>
+<title>DSOKY-8</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:#101418;color:#e8eef5;overflow:hidden;
             font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
   #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;
        padding:6px 8px;background:#18202a;border-bottom:1px solid #2a3644;z-index:20}
-  #brand{font-weight:600;font-size:14px;color:#7fd1ff;white-space:nowrap;padding:0 4px;direction:ltr}
+  #brand{font-weight:600;font-size:12px;color:#7fd1ff;white-space:nowrap;padding:0 2px;direction:ltr}
+  #barTop{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;padding:0 2px 1px}
+  #info{font-size:11px;color:#9fb0c4}
   #bar .sp{display:none}
   #bar button,#bar label{background:#2a3644;color:#e8eef5;border:0;border-radius:8px;
-       padding:9px 11px;font-size:13px;cursor:pointer;white-space:nowrap}
+       padding:5px 7px;font-size:11px;cursor:pointer;white-space:nowrap;
+       display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:50px}
+  #bar svg{width:21px;height:21px;display:block;stroke:#8fd0ff;fill:none;stroke-width:1.7;
+       stroke-linecap:round;stroke-linejoin:round}
+  #bar svg *{pointer-events:none}
+  #bar button span,#bar label span{pointer-events:none;line-height:1.1}
+  #bar button.on svg{stroke:#fff}
   #bar button.on{background:#2f6fd0}
-  #bar button.nav{font-weight:700;padding:9px 12px;min-width:42px;font-size:16px;line-height:1}
+  #bar button.nav{font-weight:700;padding:6px 9px;min-width:38px;min-height:38px;font-size:16px;line-height:1}
+  #loupe{position:fixed;width:120px;height:120px;display:none;pointer-events:none;z-index:60;
+         border:2px solid #7fd1ff;border-radius:10px;background:#0b0f14;
+         box-shadow:0 4px 14px rgba(0,0,0,.6)}
   #bar .sp{flex:1}
   input[type=file]{display:none}
   canvas{position:absolute;top:52px;left:0;width:100%;height:calc(100% - 52px);touch-action:none}
@@ -24,6 +35,8 @@
   #readout input{flex:1;background:#101418;border:1px solid #2a3644;color:#7fd1ff;border-radius:8px;
            padding:9px;font-size:14px;font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:left}
   #readout button{background:#2f6fd0;border:0;color:#fff;border-radius:8px;padding:10px 14px;font-size:14px}
+  #shiftPts{display:none;font-size:12px;color:#9fb0c4;direction:ltr;text-align:left;
+       font-family:ui-monospace,Menlo,monospace;line-height:1.6;padding:2px 6px;white-space:pre}
   #layers{position:fixed;top:52px;right:0;width:min(78%,300px);max-height:70%;overflow:auto;
           background:#18202a;border-left:1px solid #2a3644;border-bottom:1px solid #2a3644;
           border-radius:0 0 0 12px;padding:10px;display:none;z-index:19;font-size:13px}
@@ -66,21 +79,20 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-8</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶</button>
-  <span id="brand">DSOKY_DXF_ENG</span>
-  <button id="btnSample">مثال</button>
-  <label for="fileDxf">رسمة</label><input type="file" id="fileDxf">
-  <label for="filePts">نقاط</label><input type="file" id="filePts">
-  <button id="btnMeasure">قياس</button>
-  <button id="btnLayers">طبقات</button>
-  <button id="btnCollect">تجميع</button>
-  <button id="btnShift">تعديل</button>
-  <button id="btnFit">ملاءمة</button>
-  <div class="sp"></div>
-  <span id="info" style="font-size:12px;color:#9fb0c4">DSOKY-5</span>
+  <button id="btnSample"><svg viewBox="0 0 24 24"><path d="M12 3.4l2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.6-5 2.6 1-5.6-4.1-4 5.6-.8z"/></svg><span>مثال</span></button>
+  <label for="fileDxf"><svg viewBox="0 0 24 24"><path d="M6.5 3h6.5l4.5 4.5V21h-11z"/><path d="M13 3v4.5h4.5"/><path d="M12 11.5v6M9 14.5h6"/></svg><span>أضف رسمة</span></label><input type="file" id="fileDxf">
+  <label for="filePts"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="1.7"/><circle cx="15.5" cy="7" r="1.7"/><circle cx="9.5" cy="17" r="1.7"/><circle cx="17" cy="15" r="1.7"/></svg><span>نقاط</span></label><input type="file" id="filePts">
+  <button id="btnMeasure"><svg viewBox="0 0 24 24"><path d="M5 3.2v5.6M19 3.2v5.6"/><path d="M5 6h14"/><path d="M8.2 4.2 5.6 6l2.6 1.8M15.8 4.2 18.4 6l-2.6 1.8"/><rect x="4" y="13" width="16" height="6.2" rx="1"/><path d="M7 13v2.6M10 13v3.6M13 13v2.6M16 13v3.6"/></svg><span>قياس</span></button>
+  <button id="btnLayers"><svg viewBox="0 0 24 24"><path d="M12 3l9 4.8-9 4.8-9-4.8z"/><path d="M3.6 12.4 12 16.9l8.4-4.5"/><path d="M3.6 16.4 12 20.9l8.4-4.5"/></svg><span>طبقات</span></button>
+  <button id="btnCollect"><svg viewBox="0 0 24 24"><circle cx="5" cy="7" r="1.3"/><circle cx="5" cy="12" r="1.3"/><circle cx="5" cy="17" r="1.3"/><path d="M9 7h10M9 12h10M9 17h10"/></svg><span>تجميع</span></button>
+  <button id="btnShift"><svg viewBox="0 0 24 24"><path d="M6 17.5V5M6 17.5h12.5"/><path d="M4.2 7.2 6 5l1.8 2.2M15.8 15.7 18.5 17.5l-2.7 1.8"/><path d="M9.5 8.6h4.5" stroke-dasharray="1.6 1.6"/><circle cx="17.4" cy="6.2" r="3.1"/><path d="M16 4.9 17.4 7.6 18.8 4.9"/><rect x="5.5" y="19.4" width="13" height="2.6" rx=".5"/></svg><span>تعديل ثابتة</span></button>
+  <button id="btnFit"><svg viewBox="0 0 24 24"><path d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5"/></svg><span>ملاءمة</span></button>
 </div>
 <canvas id="cv"></canvas>
+<canvas id="loupe" width="240" height="240"></canvas>
 <div id="layers"><div class="t">الطبقات</div><div id="layerList"></div></div>
 <div id="readout">
   <input id="coord" readonly placeholder="اضغط على الرسمة">
@@ -97,6 +109,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
 <div id="overlay"><textarea id="ovText" readonly></textarea><button id="ovDone">تم</button></div>
 <div id="shift">
   <div id="shiftMsg">اضغط على أول نقطة على الضلع</div>
+  <div id="shiftPts"></div>
   <div class="row" id="shiftDirs" style="display:none">
     <button data-dir="out">برّه</button>
     <button data-dir="in">جوّه</button>
@@ -106,6 +119,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
   <div class="row" id="shiftAmt" style="display:none">
     <input id="mm" type="number" value="5" inputmode="decimal" step="0.5">
     <span style="align-self:center;font-size:13px;color:#9fb0c4">مم</span>
+    <button data-shift="pts">نسخ النقطتين</button>
     <button data-shift="xy">نسخ X,Y</button>
     <button data-shift="num">نسخ بالأرقام</button>
     <button data-shift="clear">مسح</button>
@@ -239,6 +253,14 @@ function snap(){
     if(history.length>60) history.shift();
   }catch(e){}
 }
+function showShiftPts(){
+  const el=document.getElementById('shiftPts');
+  if(!el) return;
+  if(!shift.d1){ el.style.display='none'; el.textContent=''; return; }
+  let t='P1  X='+shift.d1[0].toFixed(3)+'   Y='+shift.d1[1].toFixed(3);
+  if(shift.d2) t+='\nP2  X='+shift.d2[0].toFixed(3)+'   Y='+shift.d2[1].toFixed(3);
+  el.textContent=t; el.style.display='block';
+}
 function refreshInfo(){
   info.textContent=(shapes.length?shapes.length+' عنصر':'')+((shapes.length&&points.length)?' · ':'')+(points.length?points.length+' نقطة':'');
 }
@@ -250,6 +272,7 @@ function undoStep(){
   measurePts=[]; shift={active:false,d1:null,d2:null,dir:null,results:[]};
   document.getElementById('shift').classList.remove('open');
   document.getElementById('btnShift').classList.remove('on');
+  document.getElementById('shiftPts').style.display='none';
   document.getElementById('collectCount').textContent=collected.length+' نقطة';
   refreshInfo(); draw(); toast('رجعت خطوة');
 }
@@ -300,6 +323,32 @@ function fit(){
 }
 function toScreen(x,y){return [x*view.scale+view.ox,-y*view.scale+view.oy];}
 function toWorld(sx,sy){return [(sx-view.ox)/view.scale,-(sy-view.oy)/view.scale];}
+
+const loupeEl=document.getElementById('loupe'), lctx=loupeEl.getContext('2d');
+let loupeOn=false;
+const LOUPE_CSS=120, LOUPE_ZOOM=3;
+function showLoupe(clientX,clientY){
+  const r=cv.getBoundingClientRect();
+  if(!r.width||!r.height) return;
+  const dpr=cv.width/r.width;
+  const sx=(clientX-r.left)*dpr, sy=(clientY-r.top)*dpr;
+  const half=(LOUPE_CSS/2/LOUPE_ZOOM)*dpr;
+  lctx.clearRect(0,0,loupeEl.width,loupeEl.height);
+  lctx.fillStyle='#0b0f14'; lctx.fillRect(0,0,loupeEl.width,loupeEl.height);
+  try{ lctx.drawImage(cv, sx-half, sy-half, half*2, half*2, 0,0, loupeEl.width, loupeEl.height); }catch(e){}
+  const c=loupeEl.width/2;
+  lctx.strokeStyle='rgba(255,90,90,.95)'; lctx.lineWidth=1.5;
+  lctx.beginPath(); lctx.moveTo(c,0); lctx.lineTo(c,loupeEl.height);
+  lctx.moveTo(0,c); lctx.lineTo(loupeEl.width,c); lctx.stroke();
+  lctx.fillStyle='#ff5a5a'; lctx.beginPath(); lctx.arc(c,c,3,0,7); lctx.fill();
+  const vw=window.innerWidth, vh=window.innerHeight;
+  let lx=clientX-LOUPE_CSS/2, ly=clientY-LOUPE_CSS-46;
+  if(ly<8) ly=clientY+46;
+  lx=Math.max(6,Math.min(vw-LOUPE_CSS-6,lx));
+  ly=Math.max(6,Math.min(vh-LOUPE_CSS-6,ly));
+  loupeEl.style.left=lx+'px'; loupeEl.style.top=ly+'px'; loupeEl.style.display='block';
+}
+function hideLoupe(){ loupeEl.style.display='none'; }
 
 function draw(){
   const w=cv.clientWidth,h=cv.clientHeight;
@@ -391,24 +440,26 @@ function showLayerPanel(){
 
 // interaction
 let dragging=false,lastX=0,lastY=0,moved=false;
-cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;});
+cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;
+  loupeOn=true; showLoupe(e.clientX,e.clientY);});
 cv.addEventListener('pointermove',e=>{
   if(!dragging) return;
   const dx=e.clientX-lastX, dy=e.clientY-lastY;
   if(Math.abs(dx)+Math.abs(dy)>3) moved=true;
   view.ox+=dx; view.oy+=dy; lastX=e.clientX; lastY=e.clientY; draw();
+  if(loupeOn) showLoupe(e.clientX,e.clientY);
 });
 cv.addEventListener('pointerup',e=>{
-  dragging=false;
+  dragging=false; loupeOn=false; hideLoupe();
   if(moved) return;
   const r=cv.getBoundingClientRect();
   const p=toWorld(e.clientX-r.left,e.clientY-r.top);
   if(shift.active){
     if(!shift.d1){
-      shift.d1=p; document.getElementById('shiftMsg').textContent='اضغط على النقطة التانية على الضلع';
+      shift.d1=p; document.getElementById('shiftMsg').textContent='اضغط على النقطة التانية على الضلع'; showShiftPts();
     } else if(!shift.d2){
       if(Math.hypot(p[0]-shift.d1[0],p[1]-shift.d1[1])<1e-9){ return; }
-      shift.d2=p;
+      shift.d2=p; showShiftPts();
       document.getElementById('shiftDirs').style.display='flex';
       document.getElementById('shiftMsg').textContent='اختار الاتجاه';
     } else if(shift.dir){
@@ -448,6 +499,9 @@ cv.addEventListener('pointerup',e=>{
   }
 });
 
+cv.addEventListener('pointercancel',()=>{dragging=false;loupeOn=false;hideLoupe();});
+cv.addEventListener('pointerleave',()=>{loupeOn=false;hideLoupe();});
+
 cv.addEventListener('wheel',e=>{
   e.preventDefault();
   const r=cv.getBoundingClientRect(), sx=e.clientX-r.left, sy=e.clientY-r.top;
@@ -463,6 +517,7 @@ cv.addEventListener('wheel',e=>{
 let pinch=null;
 cv.addEventListener('touchstart',e=>{
   if(e.touches.length===2){
+    loupeOn=false; hideLoupe();
     pinch={d:Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY),
            s:view.scale};
   }
@@ -541,6 +596,7 @@ document.getElementById('btnShift').addEventListener('click',e=>{
   document.getElementById('shiftDirs').style.display='none';
   document.getElementById('shiftAmt').style.display='none';
   document.getElementById('shiftMsg').textContent='اضغط على أول نقطة على الضلع';
+  if(shift.active){ toast('لازم النقطتين يبقوا على نفس الضلع'); showShiftPts(); } else { document.getElementById('shiftPts').style.display='none'; }
   draw();
 });
 document.getElementById('shiftDirs').addEventListener('click',ev=>{
@@ -553,6 +609,13 @@ document.getElementById('shiftDirs').addEventListener('click',ev=>{
 document.getElementById('shift').addEventListener('click',async ev=>{
   const b=ev.target.closest('button[data-shift]'); if(!b) return;
   const mode=b.dataset.shift;
+  if(mode==='pts'){
+    if(!shift.d1||!shift.d2){ toast('اختار النقطتين الأول'); return; }
+    const t='1,'+shift.d1[0].toFixed(3)+','+shift.d1[1].toFixed(3)+'\n2,'+shift.d2[0].toFixed(3)+','+shift.d2[1].toFixed(3);
+    try{ await navigator.clipboard.writeText(t); toast('اتنسخ كوردنيت النقطتين'); }
+    catch(_){ showText(t); }
+    return;
+  }
   if(mode==='clear'){ snap(); shift.results=[]; document.getElementById('shiftMsg').textContent='اضغط على النقط اللي عايز تعدلها'; draw(); return; }
   if(!shift.results.length){ toast('مفيش نقط اتعدلت'); return; }
   const text=shift.results.map((r,i)=> mode==='num'
