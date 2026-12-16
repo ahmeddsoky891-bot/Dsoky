@@ -422,7 +422,7 @@ function refreshInfo(){
 function undoStep(){
   if(!history.length){ toast('مفيش خطوة ترجعها'); return; }
   const o=history.pop();
-  shapes=o.s||[]; points=o.p||[]; view=o.v||{scale:1,ox:0,oy:0}; buckets=null;
+  shapes=o.s||[]; points=o.p||[]; buckets=null;   // keep the current zoom/pan
   layers=new Map(o.l||[]); collected=o.c||[];
   measurePts=[]; shift={active:false,d1:null,d2:null,dir:null,results:[]};
   document.getElementById('shift').classList.remove('open');
@@ -717,6 +717,7 @@ cv.addEventListener('pointerup',e=>{
 });
 
 function commitPoint(p){
+  snap();
   if(shift.active){
     if(!shift.d1){
       shift.d1=p; document.getElementById('shiftMsg').textContent='اضغط على النقطة التانية على الضلع'; showShiftPts();
@@ -875,7 +876,24 @@ function loadSample(record){
 }
 document.getElementById('btnSample').addEventListener('click',()=>loadSample(true));
 document.getElementById('btnHome').addEventListener('click',()=>{ history=[]; loadSample(false); toast('رجعت للبداية'); });
-document.getElementById('btnUndo').addEventListener('click',undoStep);
+function exitTools(){
+  measuring=false; collecting=false; collected=[]; measurePts=[];
+  shift={active:false,d1:null,d2:null,dir:null,results:[]};
+  clearPick();
+  document.getElementById('btnMeasure').classList.remove('on');
+  document.getElementById('btnCollect').classList.remove('on');
+  document.getElementById('btnShift').classList.remove('on');
+  document.getElementById('collect').classList.remove('open');
+  document.getElementById('shift').classList.remove('open');
+  document.getElementById('shiftPts').style.display='none';
+  document.getElementById('shiftDirs').style.display='none';
+  document.getElementById('collectCount').textContent='0 نقطة';
+  draw();
+}
+document.getElementById('btnUndo').addEventListener('click',()=>{
+  if(measuring || collecting || shift.active){ exitTools(); toast('اتقفلت الأداة'); return; }
+  undoStep();
+});
 document.getElementById('btnCollect').addEventListener('click',e=>{
   collecting=!collecting; measuring=false; clearPick();
   shift.active=false; document.getElementById('btnShift').classList.remove('on');
