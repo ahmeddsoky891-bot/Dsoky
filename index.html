@@ -189,7 +189,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-46</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-47</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -272,6 +272,8 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
     <button data-draw="ext">تمديد</button>
     <button data-draw="fil">فيليه</button>
     <button data-draw="prop">خصائص</button>
+    <button data-draw="blk">بلوك</button>
+    <button data-draw="expl">تفكيك</button>
     <button data-draw="del">مسح عنصر</button>
     <button data-draw="done">تم</button>
     <button data-draw="clear" class="danger">مسح الكل</button>
@@ -601,7 +603,7 @@ let view={scale:1,ox:0,oy:0};
 let measuring=false, measurePts=[];
 let collecting=false, collected=[];
 let shift={active:false,d1:null,d2:null,dir:null,results:[]};
-let drawing={active:false,tool:'line',pts:[],target:null,base:null};
+let drawing={active:false,tool:'line',pts:[],target:null,base:null,grp:[]};
 let drawn=[];
 let layers=new Map();
 let history=[];
@@ -1006,6 +1008,35 @@ function commitPoint(p){
   }
   if(drawing.active){
     coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
+    if(drawing.tool==='blk'){
+      var hb=hitShape(p[0],p[1], 18/view.scale);
+      if(!hb){ toast('مفيش عنصر هنا'); return; }
+      var grp=groupOf(hb);
+      var added=0;
+      for(var gi=0;gi<grp.length;gi++){
+        if(drawing.grp.indexOf(grp[gi])<0){ drawing.grp.push(grp[gi]); added++; }
+      }
+      document.getElementById('drawMsg').textContent='اخترت '+drawing.grp.length+' عنصر — دوس تم لما تخلص';
+      draw(); return;
+    }
+    if(drawing.tool==='expl'){
+      var he=hitShape(p[0],p[1], 18/view.scale);
+      if(!he){ toast('مفيش عنصر هنا'); return; }
+      if(!he.g){ toast('العنصر ده مش بلوك'); return; }
+      var eg=groupOf(he);
+      mutateShapes(function(){
+        for(var ei=0;ei<eg.length;ei++){
+          var src=eg[ei];
+          var idx=shapes.indexOf(src);
+          var c=cloneShape(src); delete c.g;
+          if(idx>=0) shapes[idx]=c;
+          var j=drawn.indexOf(src); if(j>=0) drawn[j]=c;
+        }
+      });
+      saveDrawn();
+      document.getElementById('drawMsg').textContent='اتفكك. دوس على بلوك تاني';
+      draw(); return;
+    }
     if(drawing.tool==='prop'){
       var hp=hitShape(p[0],p[1], 18/view.scale);
       propPanel(hp||null);
@@ -1053,12 +1084,7 @@ function commitPoint(p){
         var stg=drawing.target, sbx=drawing.base[0], sby=drawing.base[1];
         askNum('معامل التكبير (2 = الضعف، 0.5 = النص)', 2, function(f){
           if(!f||f<=0){ toast('معامل غلط'); return; }
-          mutateShapes(function(){
-            var i=shapes.indexOf(stg); var c=cloneShape(stg); c.dr=true;
-            scaleShape(c, sbx, sby, f);
-            if(i>=0) shapes[i]=c;
-            var j=drawn.indexOf(stg); if(j>=0) drawn[j]=c;
-          });
+          applyToGroup(stg, function(c){ scaleShape(c, sbx, sby, f); }, false);
           saveDrawn(); drawing.target=null; drawing.base=null; draw();
         });
         return;
@@ -1195,28 +1221,19 @@ function commitPoint(p){
       const tg=drawing.target, b0=drawing.base;
       if(tl==='copy'){
         const ddx=p[0]-b0[0], ddy=p[1]-b0[1];
+        const arrC=groupOf(tg);
         mutateShapes(function(){
-          const c=cloneShape(tg); c.dr=true;
-          translateShape(c,ddx,ddy);
-          shapes.push(c); drawn.push(c);
+          for(var ci=0;ci<arrC.length;ci++){
+            const c=cloneShape(arrC[ci]); c.dr=true;
+            translateShape(c,ddx,ddy);
+            shapes.push(c); drawn.push(c);
+          }
         });
       } else if(tl==='rot'){
         const ang=Math.atan2(p[1]-b0[1], p[0]-b0[0]);
-        mutateShapes(function(){
-          const i=shapes.indexOf(tg);
-          const c=cloneShape(tg); c.dr=true;
-          rotateShape(c, b0[0], b0[1], ang);
-          if(i>=0) shapes[i]=c;
-          const j=drawn.indexOf(tg); if(j>=0) drawn[j]=c;
-        });
+        applyToGroup(tg, function(c){ rotateShape(c, b0[0], b0[1], ang); }, false);
       } else {
-        mutateShapes(function(){
-          const i=shapes.indexOf(tg);
-          const c=cloneShape(tg); c.dr=true;
-          mirrorShape(c, b0, p);
-          if(i>=0) shapes[i]=c;
-          const j=drawn.indexOf(tg); if(j>=0) drawn[j]=c;
-        });
+        applyToGroup(tg, function(c){ mirrorShape(c, b0, p); }, false);
       }
       saveDrawn();
       drawing.target=null; drawing.base=null;
@@ -1233,13 +1250,7 @@ function commitPoint(p){
       }
       const dx=p[0]-drawing.base[0], dy=p[1]-drawing.base[1];
       const tgt=drawing.target;
-      mutateShapes(function(){
-        const c=JSON.parse(JSON.stringify(tgt));
-        translateShape(c,dx,dy);
-        const i=shapes.indexOf(tgt); if(i>=0) shapes[i]=c;
-        const j=drawn.indexOf(tgt); if(j>=0) drawn[j]=c;
-      });
-      saveDrawn();
+      applyToGroup(tgt, function(c){ translateShape(c,dx,dy); }, false);
       drawing.target=null; drawing.base=null;
       document.getElementById('drawMsg').textContent='اتحرك. دوس على عنصر تاني لو عايز';
       updateDrawPanel(); draw(); return;
@@ -1247,11 +1258,7 @@ function commitPoint(p){
     if(drawing.tool==='del'){
       const hit=hitShape(p[0],p[1], 18/view.scale);
       if(!hit){ toast('مفيش عنصر هنا، قرّب منه'); return; }
-      mutateShapes(function(){
-        const i=shapes.indexOf(hit); if(i>=0) shapes.splice(i,1);
-        const j=drawn.indexOf(hit); if(j>=0) drawn.splice(j,1);
-      });
-      saveDrawn();
+      removeGroup(hit);
       document.getElementById('drawMsg').textContent='اتمسح. دوس على عنصر تاني';
       updateDrawPanel(); draw(); return;
     }
@@ -1715,8 +1722,8 @@ document.getElementById('btnDraw').addEventListener('click',function(e){
   updateDrawPanel(); draw();
 });
 function drawCmd(m){
-  if(m==='line'||m==='poly'||m==='circle'||m==='rect'||m==='move'||m==='copy'||m==='rot'||m==='mir'||m==='off'||m==='text'||m==='dim'||m==='arc'||m==='poly2'||m==='scale'||m==='trim'||m==='ext'||m==='fil'||m==='prop'||m==='del'){
-    drawing.tool=m; drawing.pts=[]; drawing.target=null; drawing.base=null;
+  if(m==='line'||m==='poly'||m==='circle'||m==='rect'||m==='move'||m==='copy'||m==='rot'||m==='mir'||m==='off'||m==='text'||m==='dim'||m==='arc'||m==='poly2'||m==='scale'||m==='trim'||m==='ext'||m==='fil'||m==='prop'||m==='blk'||m==='expl'||m==='del'){
+    drawing.tool=m; drawing.pts=[]; drawing.target=null; drawing.base=null; drawing.grp=[];
     var bs=document.querySelectorAll('#draw button[data-draw],#cadTools button[data-draw]');
     for(var i=0;i<bs.length;i++){
       if(bs[i].dataset.draw==='done'||bs[i].dataset.draw==='clear') continue;
@@ -1737,6 +1744,8 @@ function drawCmd(m){
       : m==='ext' ? 'دوس على الخط اللي عايز تمدده'
       : m==='fil' ? 'دوس على أول خط'
       : m==='prop' ? 'دوس على العنصر عشان تشوف خصائصه'
+      : m==='blk' ? 'دوس على العناصر اللي عايز تجمعها في بلوك، وبعدها تم'
+      : m==='expl' ? 'دوس على البلوك اللي عايز تفككه'
       : m==='del' ? 'دوس على العنصر اللي عايز تمسحه'
       : m==='circle' ? 'دوس على المركز وبعدها نقطة على الدايرة'
       : m==='rect' ? 'دوس على أول ركن وآخر ركن'
@@ -1744,6 +1753,21 @@ function drawCmd(m){
     updateDrawPanel(); draw(); return;
   }
   if(m==='done'){
+    if(drawing.tool==='blk'){
+      if(drawing.grp.length<2){ toast('اختار عنصرين على الأقل'); return; }
+      var gid='g'+Date.now()+Math.floor(Math.random()*1000);
+      mutateShapes(function(){
+        for(var bi=0;bi<drawing.grp.length;bi++){
+          var src=drawing.grp[bi];
+          var idx=shapes.indexOf(src);
+          if(idx>=0){ src.g=gid; }
+        }
+      });
+      saveDrawn();
+      document.getElementById('drawMsg').textContent='اتعمل بلوك من '+drawing.grp.length+' عنصر';
+      drawing.grp=[];
+      updateDrawPanel(); draw(); return;
+    }
     if(drawing.pts.length>1) addDrawn(drawing.pts.slice(), false);
     drawing.pts=[]; updateDrawPanel(); draw(); return;
   }
@@ -2231,6 +2255,38 @@ function hitShape(px,py,tol){
   return best;
 }
 
+function groupOf(s){
+  if(!s || !s.g) return [s];
+  var a=[];
+  for(var i=0;i<shapes.length;i++) if(shapes[i].g===s.g) a.push(shapes[i]);
+  return a.length?a:[s];
+}
+function applyToGroup(tg, fn, clone){
+  var arr=groupOf(tg);
+  mutateShapes(function(){
+    for(var i=0;i<arr.length;i++){
+      var src=arr[i];
+      var idx=shapes.indexOf(src);
+      var c = clone ? cloneShape(src) : src;
+      if(clone) c.dr=true;
+      fn(c);
+      if(idx>=0) shapes[idx]=c;
+      var j=drawn.indexOf(src); if(j>=0) drawn[j]=c;
+    }
+  });
+  saveDrawn();
+}
+function removeGroup(tg){
+  var arr=groupOf(tg);
+  mutateShapes(function(){
+    for(var i=0;i<arr.length;i++){
+      var src=arr[i];
+      var idx=shapes.indexOf(src); if(idx>=0) shapes.splice(idx,1);
+      var j=drawn.indexOf(src); if(j>=0) drawn.splice(j,1);
+    }
+  });
+  saveDrawn();
+}
 function hitShapeExcept(px,py,tol,ex){
   var best=null,bd=tol;
   for(var i=0;i<shapes.length;i++){
