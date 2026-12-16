@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- (c) 2026 E/ Ahmed Dsoky. All rights reserved. DSOKY DXF -->
+<!-- Copyright (c) 2026 E/ Ahmed Dsoky. Unauthorized copying of this file is prohibited. -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -113,6 +115,14 @@
   #panelBody .nm{font-size:13px;color:#e8eef5;direction:ltr;text-align:left}
   #panelBody .meta{font-size:11px;color:#8b9bb0}
 
+  /* ===== DSOKY-37 ===== */
+  #cr{position:fixed;right:10px;bottom:58px;font-size:9px;color:#5f7186;z-index:15;pointer-events:none;
+      direction:ltr;letter-spacing:.2px}
+  #bar button,#bar label{min-width:44px;font-size:10px;padding:4px 5px}
+  #bar{gap:5px}
+  #panelBody input{width:100%;background:#101418;border:1px solid #2a3644;color:#e8eef5;border-radius:9px;
+      padding:10px;font-size:14px;font-family:inherit}
+
 </style>
 </head>
 <body>
@@ -124,13 +134,15 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-36</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-37</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶</button>
+  <button id="btnRedo" class="nav" title="تقدّم خطوة">↷</button>
   <button id="btnSample"><svg viewBox="0 0 24 24"><path d="M12 3.4l2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.6-5 2.6 1-5.6-4.1-4 5.6-.8z"/></svg><span>مثال</span></button>
   <label for="fileDxf"><svg viewBox="0 0 24 24"><path d="M6.5 3h6.5l4.5 4.5V21h-11z"/><path d="M13 3v4.5h4.5"/><path d="M12 11.5v6M9 14.5h6"/></svg><span>أضف رسمة</span></label><input type="file" id="fileDxf">
   <label for="filePts"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="1.7"/><circle cx="15.5" cy="7" r="1.7"/><circle cx="9.5" cy="17" r="1.7"/><circle cx="17" cy="15" r="1.7"/></svg><span>نقاط</span></label><input type="file" id="filePts">
   <button id="btnMeasure"><svg viewBox="0 0 24 24"><path d="M5 3.2v5.6M19 3.2v5.6"/><path d="M5 6h14"/><path d="M8.2 4.2 5.6 6l2.6 1.8M15.8 4.2 18.4 6l-2.6 1.8"/><rect x="4" y="13" width="16" height="6.2" rx="1"/><path d="M7 13v2.6M10 13v3.6M13 13v2.6M16 13v3.6"/></svg><span>قياس</span></button>
+  <button id="btnSnap"><svg viewBox="0 0 24 24"><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg><span>التقاط</span></button>
   <button id="btnLayers"><svg viewBox="0 0 24 24"><path d="M12 3l9 4.8-9 4.8-9-4.8z"/><path d="M3.6 12.4 12 16.9l8.4-4.5"/><path d="M3.6 16.4 12 20.9l8.4-4.5"/></svg><span>طبقات</span></button>
   <button id="btnCollect"><svg viewBox="0 0 24 24"><circle cx="5" cy="7" r="1.3"/><circle cx="5" cy="12" r="1.3"/><circle cx="5" cy="17" r="1.3"/><path d="M9 7h10M9 12h10M9 17h10"/></svg><span>تجميع</span></button>
   <button id="btnShift"><svg viewBox="0 0 24 24"><path d="M6 17.5V5M6 17.5h12.5"/><path d="M4.2 7.2 6 5l1.8 2.2M15.8 15.7 18.5 17.5l-2.7 1.8"/><path d="M9.5 8.6h4.5" stroke-dasharray="1.6 1.6"/><circle cx="17.4" cy="6.2" r="3.1"/><path d="M16 4.9 17.4 7.6 18.8 4.9"/><rect x="5.5" y="19.4" width="13" height="2.6" rx=".5"/></svg><span>تعديل ثابتة</span></button>
@@ -195,6 +207,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
 </div>
 <input type="file" id="filePhoto" accept="image/*">
 
+<div id="cr">&copy; 2026 E/ Ahmed Dsoky &middot; DSOKY DXF</div>
 <div id="toast"></div>
 
 <script>
@@ -463,6 +476,7 @@ function snap(){
   try{
     history.push({s:shapes,p:points,v:{scale:view.scale,ox:view.ox,oy:view.oy},l:[...layers],c:collected.slice()});
     if(history.length>60) history.shift();
+    if(redoStack) redoStack.length=0;
   }catch(e){}
 }
 function showShiftPts(){
@@ -478,8 +492,9 @@ function refreshInfo(){
 }
 function undoStep(){
   if(!history.length){ toast('مفيش خطوة ترجعها'); return; }
+  redoStack.push({s:shapes,p:points,v:{scale:view.scale,ox:view.ox,oy:view.oy},l:[...layers],c:collected.slice()});
   const o=history.pop();
-  shapes=o.s||[]; points=o.p||[]; buckets=null;   // keep the current zoom/pan
+  shapes=o.s||[]; points=o.p||[]; buckets=null; snapIdx=null;   // keep the current zoom/pan
   layers=new Map(o.l||[]); collected=o.c||[];
   measurePts=[]; shift={active:false,d1:null,d2:null,dir:null,results:[]};
   document.getElementById('shift').classList.remove('open');
@@ -731,6 +746,16 @@ function draw(){
     ctx.strokeRect(q[0]-6.5,q[1]-6.5,13,13);
     ctx.restore();
   }
+  if(snapHit){
+    const q=toScreen(snapHit[0],snapHit[1]);
+    ctx.save(); ctx.strokeStyle='#ff9f1a'; ctx.lineWidth=2;
+    ctx.strokeRect(q[0]-8,q[1]-8,16,16); ctx.restore();
+  }
+  if(propMark){
+    const q=toScreen(propMark[0],propMark[1]);
+    ctx.save(); ctx.strokeStyle='#4dd2ff'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(q[0],q[1],10,0,Math.PI*2); ctx.stroke(); ctx.restore();
+  }
 }
 
 function showLayerPanel(){
@@ -755,14 +780,15 @@ cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;
 let pick=null;
 function needsPoint(){ return shift.active || collecting || measuring; }
 function showPickBar(v){ const b=document.getElementById('pickbar'); if(b) b.style.display = v?'flex':'none'; }
-function clearPick(){ pick=null; showPickBar(false); }
+function clearPick(){ pick=null; snapHit=null; showPickBar(false); }
 
 cv.addEventListener('pointermove',e=>{
   if(pinch) return;
   if(!dragging) return;
   if(pick && needsPoint()){
     const rr=cv.getBoundingClientRect();
-    pick=toWorld(e.clientX-rr.left, e.clientY-rr.top);
+    const p0=toWorld(e.clientX-rr.left, e.clientY-rr.top);
+    pick=applySnap(p0[0],p0[1]);
     coord.value='X= '+pick[0].toFixed(3)+'   Y= '+pick[1].toFixed(3);
     if(loupeOn) showLoupe(e.clientX,e.clientY);
     draw(); return;
@@ -776,10 +802,15 @@ cv.addEventListener('pointerup',e=>{
   dragging=false; loupeOn=false; hideLoupe();
   if(moved) return;
   const r=cv.getBoundingClientRect();
-  const p=toWorld(e.clientX-r.left,e.clientY-r.top);
+  const p0=toWorld(e.clientX-r.left,e.clientY-r.top);
+  const p=applySnap(p0[0],p0[1]);
   pick=[p[0],p[1]];
   showPickBar(needsPoint());
   coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
+  if(!needsPoint() && propArm){
+    propArm=false; propMark=[p[0],p[1]];
+    propPanel(hitShape(p[0],p[1], 14/view.scale));
+  }
   draw();
   if(needsPoint()) return;
   return;
@@ -927,7 +958,7 @@ function loadSample(record){
     sh.push({kind:'point',p:q,layer:'POINTS'});
     pts.push({x:q[0],y:q[1],z:0,name:i+1});
   });
-  shapes=sh; points=pts; layers=new Map(); collected=[]; measurePts=[]; buckets=null;
+  shapes=sh; points=pts; layers=new Map(); collected=[]; measurePts=[]; buckets=null; snapIdx=null;
   shift={active:false,d1:null,d2:null,dir:null,results:[]};
   document.getElementById('btnShift').classList.remove('on');
   document.getElementById('shift').classList.remove('open');
@@ -1046,7 +1077,7 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
       try{
         const parsed=parseDXF(rd.result);
         const built=buildShapes(parsed);
-        shapes=built.shapes; fills=built.fills||[]; layers=new Map(); collected=[]; measurePts=[]; buckets=null;
+        shapes=built.shapes; fills=built.fills||[]; layers=new Map(); collected=[]; measurePts=[]; buckets=null; snapIdx=null;
         history=[]; currentName=f.name.replace(/\.dxf$/i,'');
         info.textContent=shapes.length+" عنصر";
         toast("اتحمّلت "+shapes.length+" عنصر");
@@ -1093,8 +1124,9 @@ function saveDrawing(name,text){
 function applyDxfText(text){
   var parsed=parseDXF(text), built=buildShapes(parsed);
   shapes=built.shapes; fills=built.fills||[]; layers=new Map();
-  collected=[]; measurePts=[]; buckets=null; history=[];
+  collected=[]; measurePts=[]; buckets=null; snapIdx=null; history=[];
   refreshInfo(); fit(); draw();
+  setTimeout(function(){ try{ buildSnapIdx(); }catch(e){} }, 800);
 }
 function openDrawing(name){
   return dbAll('drawings').then(function(list){
@@ -1137,6 +1169,8 @@ function morePanel(){
   openPanel('المزيد',
     '<div class="card"><button class="primary" data-act="goLib">📁 رسوماتي</button>'
    +'<button data-act="goNote">📝 ملاحظات الموقع</button>'
+   +'<button data-act="goProp">🔍 خصائص العناصر</button>'
+   +'<button data-act="goFind">🔎 بحث في الرسمة</button>'
    +'<button data-act="goExp">⤓ تصدير</button></div>'
    +'<div class="card"><div class="small ar">رسوماتي: بتحفظ الرسومات اللي فتحتها وترجع تفتحها من غير ما ترفع تاني.\nملاحظات الموقع: تكتب ملاحظة وتضيف صورة ومكانك.\nتصدير: صورة للرسمة أو ملف نقاط.</div></div>');
 }
@@ -1284,6 +1318,176 @@ function notesTxt(list){
   return out.join('\n');
 }
 
+/* ================= DSOKY-37 : snap / properties / find / redo ================= */
+var snapOn=true, snapIdx=null, snapHit=null, propMark=null, propArm=false;
+var redoStack=[];
+
+function buildSnapIdx(){
+  var n=0,i,k;
+  for(i=0;i<shapes.length;i++){
+    var s=shapes[i];
+    if((s.kind==='line'||s.kind==='poly')&&s.pts) n+=s.pts.length;
+    else if((s.kind==='circle'||s.kind==='arc')&&s.c) n+=1;
+    else if((s.kind==='point'||s.kind==='text')&&s.p) n+=1;
+  }
+  if(!n){ snapIdx={empty:true}; return; }
+  var xs=new Float64Array(n), ys=new Float64Array(n), m=0;
+  for(i=0;i<shapes.length;i++){
+    var sh=shapes[i];
+    if((sh.kind==='line'||sh.kind==='poly')&&sh.pts){
+      for(k=0;k<sh.pts.length;k++){ var p=sh.pts[k];
+        if(isFinite(p[0])&&isFinite(p[1])){ xs[m]=p[0]; ys[m]=p[1]; m++; } }
+    } else if((sh.kind==='circle'||sh.kind==='arc')&&sh.c){
+      if(isFinite(sh.c[0])&&isFinite(sh.c[1])){ xs[m]=sh.c[0]; ys[m]=sh.c[1]; m++; }
+    } else if((sh.kind==='point'||sh.kind==='text')&&sh.p){
+      if(isFinite(sh.p[0])&&isFinite(sh.p[1])){ xs[m]=sh.p[0]; ys[m]=sh.p[1]; m++; }
+    }
+  }
+  if(!m){ snapIdx={empty:true}; return; }
+  var minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  for(i=0;i<m;i++){ if(xs[i]<minX)minX=xs[i]; if(xs[i]>maxX)maxX=xs[i]; if(ys[i]<minY)minY=ys[i]; if(ys[i]>maxY)maxY=ys[i]; }
+  var gx=256, gy=256;
+  var cw=(maxX-minX)/gx, ch=(maxY-minY)/gy;
+  if(!(cw>0)) cw=1; if(!(ch>0)) ch=1;
+  var grid=new Array(gx*gy);
+  for(i=0;i<m;i++){
+    var ix=Math.floor((xs[i]-minX)/cw); if(ix<0)ix=0; if(ix>=gx)ix=gx-1;
+    var iy=Math.floor((ys[i]-minY)/ch); if(iy<0)iy=0; if(iy>=gy)iy=gy-1;
+    var id=iy*gx+ix; (grid[id]||(grid[id]=[])).push(i);
+  }
+  snapIdx={gx:gx,gy:gy,cw:cw,ch:ch,minX:minX,minY:minY,xs:xs,ys:ys,grid:grid,count:m};
+}
+function nearestSnap(wx,wy,tol){
+  if(!snapOn) return null;
+  if(!snapIdx) buildSnapIdx();
+  var g=snapIdx; if(!g||g.empty) return null;
+  var bd=tol*tol, best=-1;
+  var ix=Math.floor((wx-g.minX)/g.cw), iy=Math.floor((wy-g.minY)/g.ch);
+  for(var dx=-1;dx<=1;dx++) for(var dy=-1;dy<=1;dy++){
+    var X=ix+dx, Y=iy+dy;
+    if(X<0||Y<0||X>=g.gx||Y>=g.gy) continue;
+    var arr=g.grid[Y*g.gx+X]; if(!arr) continue;
+    for(var k=0;k<arr.length;k++){
+      var id=arr[k], ddx=g.xs[id]-wx, ddy=g.ys[id]-wy, d2=ddx*ddx+ddy*ddy;
+      if(d2<bd){ bd=d2; best=id; }
+    }
+  }
+  return best<0 ? null : [g.xs[best], g.ys[best]];
+}
+function applySnap(x,y){
+  snapHit=null;
+  if(!snapOn || !needsPoint()) return [x,y];
+  var s=nearestSnap(x,y, 18/view.scale);
+  if(s){ snapHit=s; return [s[0],s[1]]; }
+  return [x,y];
+}
+
+function segDist(px,py,x1,y1,x2,y2){
+  var dx=x2-x1, dy=y2-y1, L2=dx*dx+dy*dy;
+  var t = L2>0 ? ((px-x1)*dx+(py-y1)*dy)/L2 : 0;
+  if(t<0)t=0; if(t>1)t=1;
+  return Math.hypot(px-(x1+t*dx), py-(y1+t*dy));
+}
+function shapeDist(s,px,py){
+  if((s.kind==='line'||s.kind==='poly') && s.pts){
+    var p=s.pts, best=1e30;
+    for(var i=1;i<p.length;i++){ var d=segDist(px,py,p[i-1][0],p[i-1][1],p[i][0],p[i][1]); if(d<best)best=d; }
+    if(s.closed && p.length>2){ var d2=segDist(px,py,p[p.length-1][0],p[p.length-1][1],p[0][0],p[0][1]); if(d2<best)best=d2; }
+    return best;
+  }
+  if((s.kind==='circle'||s.kind==='arc') && s.c) return Math.abs(Math.hypot(px-s.c[0],py-s.c[1]) - s.r);
+  if(s.kind==='point' && s.p) return Math.hypot(px-s.p[0],py-s.p[1]);
+  if(s.kind==='text' && s.p) return Math.hypot(px-s.p[0],py-s.p[1]);
+  return 1e30;
+}
+function hitShape(px,py,tol){
+  var best=null,bd=tol;
+  for(var i=0;i<shapes.length;i++){
+    var d=shapeDist(shapes[i],px,py);
+    if(d<bd){ bd=d; best=shapes[i]; }
+  }
+  return best;
+}
+function shapeLen(s){
+  if(s.kind==='line' && s.pts) return Math.hypot(s.pts[1][0]-s.pts[0][0], s.pts[1][1]-s.pts[0][1]);
+  if(s.kind==='poly' && s.pts){
+    var L=0,p=s.pts;
+    for(var i=1;i<p.length;i++) L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
+    if(s.closed&&p.length>2) L+=Math.hypot(p[0][0]-p[p.length-1][0],p[0][1]-p[p.length-1][1]);
+    return L;
+  }
+  return null;
+}
+function propPanel(s){
+  if(!s){ openPanel('خصائص العنصر','<div class="card"><div class="small ar">مفيش عنصر عند النقطة دي. قرّب على العنصر وجرّب تاني.</div></div>'); return; }
+  var un=unitLabel(), rows=[];
+  rows.push(['النوع', s.kind]);
+  rows.push(['الطبقة', s.layer||'-']);
+  var L=shapeLen(s);
+  if(L!=null) rows.push(['الطول', fmt3(L)+' '+un+(unitM!==1?('  ('+fmt3(L*unitM)+' م)'):'')]);
+  if((s.kind==='circle'||s.kind==='arc') && s.r!=null) rows.push(['نصف القطر', fmt3(s.r)+' '+un]);
+  if(s.kind==='text') rows.push(['النص', s.t]);
+  if(s.c) rows.push(['المركز', s.c[0].toFixed(3)+', '+s.c[1].toFixed(3)]);
+  if(s.p && !s.c) rows.push(['النقطة', s.p[0].toFixed(3)+', '+s.p[1].toFixed(3)]);
+  if(s.kind==='line' && s.pts) rows.push(['من', s.pts[0][0].toFixed(3)+', '+s.pts[0][1].toFixed(3)],['إلى', s.pts[1][0].toFixed(3)+', '+s.pts[1][1].toFixed(3)]);
+  var h='<div class="card">';
+  rows.forEach(function(r){
+    h+='<div class="row" style="justify-content:space-between;align-items:center"><span class="small ar" style="flex:0 0 auto">'+esc(r[0])+'</span>'
+      +'<span class="small" style="flex:1;text-align:left">'+esc(String(r[1]))+'</span></div>';
+  });
+  h+='</div>';
+  openPanel('خصائص العنصر',h);
+}
+function findPanel(){
+  openPanel('بحث في الرسمة',
+   '<div class="card"><input id="findIn" placeholder="اكتب كلمة..." autocomplete="off">'
+   +'<button class="primary" data-act="findGo">دوّر</button></div><div id="findRes"></div>');
+  var el=document.getElementById('findIn');
+  if(el) el.addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); doFind(); } });
+}
+function doFind(){
+  var inp=document.getElementById('findIn'); if(!inp) return;
+  var q=(inp.value||'').trim().toLowerCase();
+  var box=document.getElementById('findRes'); if(!box) return;
+  if(!q){ box.innerHTML=''; return; }
+  var hits=[];
+  for(var i=0;i<shapes.length && hits.length<60;i++){
+    var s=shapes[i];
+    if(s.kind==='text' && s.t && String(s.t).toLowerCase().indexOf(q)>=0) hits.push(s);
+  }
+  window._findHits=hits;
+  if(!hits.length){ box.innerHTML='<div class="card"><div class="small ar">مفيش نتائج</div></div>'; return; }
+  var h='<div class="card"><div class="small ar">'+hits.length+' نتيجة</div>';
+  hits.forEach(function(s,i){
+    h+='<div class="item"><div class="nt">'+esc(String(s.t).slice(0,80))+'</div>'
+     +'<div class="meta">'+esc(s.layer||'')+'</div>'
+     +'<button data-act="findItem" data-val="'+i+'">روح للعنصر</button></div>';
+  });
+  h+='</div>';
+  box.innerHTML=h;
+}
+function gotoHit(i){
+  var s=(window._findHits||[])[i]; if(!s||!s.p) return;
+  closePanel();
+  var w=cv.clientWidth, h=cv.clientHeight;
+  var base=view.fitScale||view.scale;
+  view.scale=Math.min(base*40, Math.max(view.scale, base*6));
+  view.ox=w/2 - s.p[0]*view.scale;
+  view.oy=h/2 + s.p[1]*view.scale;
+  propMark=[s.p[0],s.p[1]];
+  draw();
+  toast('العنصر في النص');
+}
+function redoStep(){
+  if(!redoStack || !redoStack.length){ toast('مفيش حاجة ترجعها قدام'); return; }
+  history.push({s:shapes,p:points,v:{scale:view.scale,ox:view.ox,oy:view.oy},l:[...layers],c:collected.slice()});
+  var o=redoStack.pop();
+  shapes=o.s||[]; points=o.p||[]; buckets=null; snapIdx=null;
+  layers=new Map(o.l||[]); collected=o.c||[];
+  measurePts=[]; shift={active:false,d1:null,d2:null,dir:null,results:[]};
+  refreshInfo(); draw(); toast('رجعت قدام خطوة');
+}
+
 /* ---------- panel clicks ---------- */
 document.getElementById('panelBody').addEventListener('click',function(e){
   var b=e.target.closest('[data-act]'); if(!b) return;
@@ -1291,6 +1495,10 @@ document.getElementById('panelBody').addEventListener('click',function(e){
   if(act==='goLib') return libPanel();
   if(act==='goNote') return notePanel();
   if(act==='goExp') return expPanel();
+  if(act==='goProp'){ propArm=true; propMark=null; closePanel(); toast('دوس على أي عنصر في الرسمة'); draw(); return; }
+  if(act==='goFind') return findPanel();
+  if(act==='findGo') return doFind();
+  if(act==='findItem') return gotoHit(Number(val));
   if(act==='openDraw') return openDrawing(val);
   if(act==='delDraw'){ return dbDel('drawings',val).then(function(){ toast('اتحذفت'); libPanel(); }); }
   if(act==='notePhoto'){ document.getElementById('filePhoto').click(); return; }
@@ -1352,6 +1560,13 @@ document.querySelector('#meas .row').addEventListener('click',function(e){
   }
   else if(m==='done'){ exitTools(); }
 });
+
+document.getElementById('btnRedo').addEventListener('click',redoStep);
+document.getElementById('btnSnap').addEventListener('click',function(e){
+  snapOn=!snapOn; this.classList.toggle('on',snapOn); snapHit=null;
+  toast(snapOn?'الالتقاط شغال':'الالتقاط مقفول'); draw();
+});
+document.getElementById('btnSnap').classList.add('on');
 
 layout();
 try{ bootRestore(); }
