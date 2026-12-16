@@ -627,6 +627,22 @@ function draw(){
     }
   }
 
+  // UCS-style axis indicator (bottom-left)
+  (function(){
+    const bx=22, by=h-76, L=26;
+    ctx.save();
+    ctx.lineWidth=1.6; ctx.font='11px system-ui,sans-serif'; ctx.textAlign='center';
+    ctx.strokeStyle='#ff6b6b'; ctx.fillStyle='#ff6b6b';
+    ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx+L,by); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx+L,by); ctx.lineTo(bx+L-6,by-3.5); ctx.lineTo(bx+L-6,by+3.5); ctx.closePath(); ctx.fill();
+    ctx.fillText('X', bx+L+8, by+4);
+    ctx.strokeStyle='#7bf1a8'; ctx.fillStyle='#7bf1a8';
+    ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx,by-L); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx,by-L); ctx.lineTo(bx-3.5,by-L+6); ctx.lineTo(bx+3.5,by-L+6); ctx.closePath(); ctx.fill();
+    ctx.fillText('Y', bx, by-L-6);
+    ctx.restore();
+  })();
+
   if(pick){
     const q=toScreen(pick[0],pick[1]);
     ctx.save();
