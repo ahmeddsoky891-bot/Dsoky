@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>DSOKY-17</title>
+<title>DSOKY DXF - فتح ملفات DXF على الموبايل</title>
+<meta name="description" content="DSOKY DXF: افتح ملفات DXF بتاعت الشغل على الموبايل، شوف الرسمة، واعرف الإحداثيات.">
+<meta name="application-name" content="DSOKY DXF">
+<meta property="og:title" content="DSOKY DXF">
+<meta property="og:site_name" content="DSOKY DXF">
+<meta property="og:description" content="فتح ملفات DXF على الموبايل وعرض الإحداثيات.">
+<meta property="og:type" content="website">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:#101418;color:#e8eef5;overflow:hidden;
@@ -639,15 +645,21 @@ cv.addEventListener('pointerup',e=>{
 cv.addEventListener('pointercancel',()=>{dragging=false;loupeOn=false;hideLoupe();});
 cv.addEventListener('pointerleave',()=>{loupeOn=false;hideLoupe();});
 
-cv.addEventListener('wheel',e=>{
-  e.preventDefault();
-  const r=cv.getBoundingClientRect(), sx=e.clientX-r.left, sy=e.clientY-r.top;
-  const before=toWorld(sx,sy);
-  view.scale*= e.deltaY<0?1.15:1/1.15;
-  const after=toWorld(sx,sy);
+function zoomAt(mx,my,f){
+  if(!isFinite(f)||f<=0) return;
+  const before=toWorld(mx,my);
+  const ns=view.scale*f;
+  if(!isFinite(ns)||ns<1e-6||ns>1e8) return;
+  view.scale=ns;
+  const after=toWorld(mx,my);
   view.ox+=(after[0]-before[0])*view.scale;
   view.oy-=(after[1]-before[1])*view.scale;
   draw();
+}
+cv.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const r=cv.getBoundingClientRect();
+  zoomAt(e.clientX-r.left, e.clientY-r.top, e.deltaY<0?1.15:1/1.15);
 },{passive:false});
 
 // pinch
@@ -662,8 +674,12 @@ cv.addEventListener('touchstart',e=>{
 cv.addEventListener('touchmove',e=>{
   if(e.touches.length===2 && pinch){
     e.preventDefault();
+    const r=cv.getBoundingClientRect();
+    const mx=(e.touches[0].clientX+e.touches[1].clientX)/2-r.left;
+    const my=(e.touches[0].clientY+e.touches[1].clientY)/2-r.top;
     const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
-    view.scale=pinch.s*(d/pinch.d); draw();
+    const want=pinch.s*(d/(pinch.d||1));
+    if(isFinite(want) && want>0 && view.scale>0) zoomAt(mx,my,want/view.scale);
   }
 },{passive:false});
 cv.addEventListener('touchend',()=>{pinch=null;});
