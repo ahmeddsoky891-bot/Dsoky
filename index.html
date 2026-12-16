@@ -77,6 +77,42 @@
   #toast{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);background:#2f6fd0;color:#fff;
          padding:8px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .2s;z-index:30;pointer-events:none}
   #toast.show{opacity:1}
+  /* ===== DSOKY-36 ===== */
+  #meas{position:fixed;bottom:106px;left:8px;right:8px;background:#18202af2;border:1px solid #2a3644;
+        border-radius:12px;padding:8px 10px;display:none;z-index:22;font-size:12px}
+  #meas.open{display:block}
+  #measMsg{color:#ffd166;font-size:12px;margin-bottom:4px}
+  #measOut{color:#9fe8ff;font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:left;
+        white-space:pre;font-size:11px;line-height:1.55;margin-bottom:6px}
+  #meas .row{display:flex;gap:6px}
+  #meas button{flex:1;background:#2a3644;border:0;color:#e8eef5;border-radius:8px;padding:7px;font-size:12px}
+  #meas button[data-m="done"]{background:#1f7a3f;color:#eafff0}
+  #meas select{background:#101418;color:#7fd1ff;border:1px solid #2a3644;border-radius:8px;
+        padding:6px;font-size:12px;flex:0 0 62px}
+  #panel{position:fixed;inset:0;background:#0b0f13f7;display:none;flex-direction:column;z-index:38;padding:10px}
+  #panel.open{display:flex}
+  #panelHead{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 8px}
+  #panelTitle{font-size:14px;color:#7fd1ff;font-weight:600}
+  #panelClose{background:#3a4552;border:0;color:#dfe7ef;border-radius:8px;padding:6px 12px;font-size:14px}
+  #panelBody{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:20px}
+  #panelBody .card{background:#18202a;border:1px solid #2a3644;border-radius:12px;padding:10px;
+        display:flex;flex-direction:column;gap:8px}
+  #panelBody button{background:#2a3644;border:0;color:#e8eef5;border-radius:9px;padding:11px;font-size:13px}
+  #panelBody button.primary{background:#2f6fd0;color:#fff;font-weight:600}
+  #panelBody button.danger{background:#3a2733;color:#ff9aa2}
+  #panelBody .row{display:flex;gap:8px}
+  #panelBody .row>*{flex:1}
+  #panelBody textarea{width:100%;min-height:76px;background:#101418;border:1px solid #2a3644;color:#e8eef5;
+        border-radius:9px;padding:9px;font-size:14px;font-family:inherit;resize:vertical}
+  #panelBody .small{font-size:11px;color:#8b9bb0;line-height:1.6;direction:ltr;text-align:left}
+  #panelBody .small.ar{direction:rtl;text-align:right;font-size:12px}
+  #panelBody .note{border-top:1px solid #212c38;padding-top:8px;margin-top:4px;display:flex;flex-direction:column;gap:6px}
+  #panelBody .nt{font-size:13px;color:#e8eef5;white-space:pre-wrap}
+  #panelBody .thumb{max-width:100%;border-radius:8px;max-height:150px;object-fit:cover;align-self:flex-start}
+  #panelBody .item{display:flex;flex-direction:column;gap:6px;border-top:1px solid #212c38;padding-top:8px}
+  #panelBody .nm{font-size:13px;color:#e8eef5;direction:ltr;text-align:left}
+  #panelBody .meta{font-size:11px;color:#8b9bb0}
+
 </style>
 </head>
 <body>
@@ -88,7 +124,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-17</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-36</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶</button>
   <button id="btnSample"><svg viewBox="0 0 24 24"><path d="M12 3.4l2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.6-5 2.6 1-5.6-4.1-4 5.6-.8z"/></svg><span>مثال</span></button>
@@ -99,6 +135,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
   <button id="btnCollect"><svg viewBox="0 0 24 24"><circle cx="5" cy="7" r="1.3"/><circle cx="5" cy="12" r="1.3"/><circle cx="5" cy="17" r="1.3"/><path d="M9 7h10M9 12h10M9 17h10"/></svg><span>تجميع</span></button>
   <button id="btnShift"><svg viewBox="0 0 24 24"><path d="M6 17.5V5M6 17.5h12.5"/><path d="M4.2 7.2 6 5l1.8 2.2M15.8 15.7 18.5 17.5l-2.7 1.8"/><path d="M9.5 8.6h4.5" stroke-dasharray="1.6 1.6"/><circle cx="17.4" cy="6.2" r="3.1"/><path d="M16 4.9 17.4 7.6 18.8 4.9"/><rect x="5.5" y="19.4" width="13" height="2.6" rx=".5"/></svg><span>تعديل ثابتة</span></button>
   <button id="btnFit"><svg viewBox="0 0 24 24"><path d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5"/></svg><span>ملاءمة</span></button>
+<button id="btnMore"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg><span>المزيد</span></button>
 </div>
 <canvas id="cv"></canvas>
 <canvas id="loupe" width="240" height="240"></canvas>
@@ -138,6 +175,26 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
     <button data-shift="clear">مسح</button>
   </div>
 </div>
+<div id="meas">
+  <div id="measMsg">اضغط على أول نقطة</div>
+  <div id="measOut"></div>
+  <div class="row">
+    <select id="unitSel">
+      <option value="0.001">مم</option>
+      <option value="0.01">سم</option>
+      <option value="1">م</option>
+    </select>
+    <button data-m="clear">مسح</button>
+    <button data-m="copy">نسخ</button>
+    <button data-m="done">تم</button>
+  </div>
+</div>
+<div id="panel">
+  <div id="panelHead"><span id="panelTitle">المزيد</span><button id="panelClose">✕</button></div>
+  <div id="panelBody"></div>
+</div>
+<input type="file" id="filePhoto" accept="image/*">
+
 <div id="toast"></div>
 
 <script>
@@ -626,12 +683,24 @@ function draw(){
   }
 
   if(measurePts.length){
-    ctx.strokeStyle='#ffd166'; ctx.fillStyle='#ffd166';
-    measurePts.forEach(p=>{const q=toScreen(p[0],p[1]);ctx.beginPath();ctx.arc(q[0],q[1],3,0,Math.PI*2);ctx.fill();});
-    if(measurePts.length===2){
-      const a=toScreen(measurePts[0][0],measurePts[0][1]), b=toScreen(measurePts[1][0],measurePts[1][1]);
-      ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+    ctx.save();
+    ctx.beginPath();
+    measurePts.forEach((p,i)=>{const q=toScreen(p[0],p[1]); if(i) ctx.lineTo(q[0],q[1]); else ctx.moveTo(q[0],q[1]);});
+    if(measurePts.length>=3){ ctx.closePath(); ctx.fillStyle='rgba(255,209,102,0.13)'; ctx.fill(); }
+    ctx.strokeStyle='#ffd166'; ctx.lineWidth=1.4; ctx.stroke();
+    measurePts.forEach((p,i)=>{
+      const q=toScreen(p[0],p[1]);
+      ctx.fillStyle='#ffd166'; ctx.beginPath(); ctx.arc(q[0],q[1],4,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#101418'; ctx.font='bold 9px system-ui,sans-serif'; ctx.textAlign='center';
+      ctx.fillText(String(i+1), q[0], q[1]+3);
+    });
+    if(pick){
+      const a=toScreen(measurePts[measurePts.length-1][0],measurePts[measurePts.length-1][1]);
+      const q=toScreen(pick[0],pick[1]);
+      ctx.setLineDash([5,4]); ctx.strokeStyle='#ffd166';
+      ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(q[0],q[1]); ctx.stroke(); ctx.setLineDash([]);
     }
+    ctx.restore();
   }
 
   // UCS-style axis indicator (bottom-left)
@@ -752,14 +821,9 @@ function commitPoint(p){
     return;
   }
   if(measuring){
-    if(measurePts.length>=2) measurePts=[];
     measurePts.push(p);
-    if(measurePts.length===2){
-      const dx=measurePts[1][0]-measurePts[0][0], dy=measurePts[1][1]-measurePts[0][1];
-      const d=Math.hypot(dx,dy);
-      let az=Math.atan2(dx,dy)*180/Math.PI; if(az<0) az+=360;
-      coord.value='D= '+d.toFixed(3)+'   Az= '+az.toFixed(4)+'°';
-    } else coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
+    updateMeasure();
+    coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
     draw();
   } else {
     coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
@@ -836,6 +900,7 @@ document.getElementById('pickCancel').addEventListener('click',()=>{ clearPick()
 
 document.getElementById('btnMeasure').addEventListener('click',e=>{
   measuring=!measuring; measurePts=[]; clearPick(); e.target.classList.toggle('on',measuring);
+  document.getElementById('meas').classList.toggle('open',measuring); updateMeasure();
   if(measuring){ shift.active=false; collecting=false;
     document.getElementById('btnShift').classList.remove('on');
     document.getElementById('btnCollect').classList.remove('on');
@@ -878,6 +943,7 @@ document.getElementById('btnSample').addEventListener('click',()=>loadSample(tru
 document.getElementById('btnHome').addEventListener('click',()=>{ history=[]; loadSample(false); toast('رجعت للبداية'); });
 function exitTools(){
   measuring=false; collecting=false; collected=[]; measurePts=[];
+  var _measEl=document.getElementById('meas'); if(_measEl) _measEl.classList.remove('open');
   shift={active:false,d1:null,d2:null,dir:null,results:[]};
   clearPick();
   document.getElementById('btnMeasure').classList.remove('on');
@@ -981,9 +1047,11 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
         const parsed=parseDXF(rd.result);
         const built=buildShapes(parsed);
         shapes=built.shapes; fills=built.fills||[]; layers=new Map(); collected=[]; measurePts=[]; buckets=null;
+        history=[]; currentName=f.name.replace(/\.dxf$/i,'');
         info.textContent=shapes.length+" عنصر";
         toast("اتحمّلت "+shapes.length+" عنصر");
         fit(); draw();
+        saveDrawing(f.name, rd.result).catch(function(){});
       }catch(e){ info.textContent="ERR: "+e.message; }
     },50);
   };
@@ -1002,9 +1070,292 @@ document.getElementById('filePts').addEventListener('change',ev=>{
   rd.readAsText(f,'utf-8');
 });
 
+/* ================= DSOKY-36 : library / notes / measure / export ================= */
+var _db=null;
+function idbOpen(){return new Promise(function(res,rej){ if(_db) return res(_db);
+  var r=indexedDB.open('dsoky',1);
+  r.onupgradeneeded=function(){ var db=r.result;
+    if(!db.objectStoreNames.contains('drawings')) db.createObjectStore('drawings',{keyPath:'name'});
+    if(!db.objectStoreNames.contains('notes')) db.createObjectStore('notes',{keyPath:'id',autoIncrement:true}); };
+  r.onsuccess=function(){_db=r.result;res(_db);};
+  r.onerror=function(){rej(r.error);}; }); }
+function idbReq(r){return new Promise(function(res,rej){r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});}
+function dbPut(store,val){return idbOpen().then(function(db){return idbReq(db.transaction(store,'readwrite').objectStore(store).put(val));});}
+function dbAll(store){return idbOpen().then(function(db){return idbReq(db.transaction(store,'readonly').objectStore(store).getAll());});}
+function dbDel(store,key){return idbOpen().then(function(db){return idbReq(db.transaction(store,'readwrite').objectStore(store).delete(key));});}
+
+var currentName='';
+function saveDrawing(name,text){
+  return dbPut('drawings',{name:name,text:text,ts:Date.now()}).then(function(){ return dbAll('drawings'); })
+    .then(function(list){ list.sort(function(a,b){return b.ts-a.ts;});
+      return Promise.all(list.slice(5).map(function(d){return dbDel('drawings',d.name);})); });
+}
+function applyDxfText(text){
+  var parsed=parseDXF(text), built=buildShapes(parsed);
+  shapes=built.shapes; fills=built.fills||[]; layers=new Map();
+  collected=[]; measurePts=[]; buckets=null; history=[];
+  refreshInfo(); fit(); draw();
+}
+function openDrawing(name){
+  return dbAll('drawings').then(function(list){
+    var d=null;
+    for(var i=0;i<list.length;i++) if(list[i].name===name) d=list[i];
+    if(!d){ toast('الرسمة مش موجودة'); return; }
+    currentName=d.name; closePanel(); info.textContent='بيفتح '+d.name+' ...';
+    setTimeout(function(){
+      try{ applyDxfText(d.text); toast('فتحت '+d.name); }
+      catch(e){ info.textContent='ERR: '+e.message; }
+    },60);
+  });
+}
+function bootRestore(){
+  try{ document.getElementById('btnSample').click(); }catch(e){}
+  dbAll('drawings').then(function(list){
+    if(!list || !list.length) return;
+    list.sort(function(a,b){return b.ts-a.ts;});
+    var d=list[0]; if(!d || !d.text || d.text.length<50) return;
+    currentName=d.name;
+    info.textContent='بيفتح '+d.name+' ...';
+    setTimeout(function(){
+      try{ applyDxfText(d.text); toast('فتحت '+d.name); }
+      catch(e){ info.textContent='ERR: '+e.message; }
+    },60);
+  }).catch(function(){});
+}
+
+/* ---------- panel ---------- */
+function openPanel(title,html){
+  document.getElementById('panelTitle').textContent=title;
+  document.getElementById('panelBody').innerHTML=html;
+  document.getElementById('panel').classList.add('open');
+}
+function closePanel(){ document.getElementById('panel').classList.remove('open'); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function sizeTxt(n){ return n>1048576 ? (n/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(n/1024))+' KB'; }
+
+function morePanel(){
+  openPanel('المزيد',
+    '<div class="card"><button class="primary" data-act="goLib">📁 رسوماتي</button>'
+   +'<button data-act="goNote">📝 ملاحظات الموقع</button>'
+   +'<button data-act="goExp">⤓ تصدير</button></div>'
+   +'<div class="card"><div class="small ar">رسوماتي: بتحفظ الرسومات اللي فتحتها وترجع تفتحها من غير ما ترفع تاني.\nملاحظات الموقع: تكتب ملاحظة وتضيف صورة ومكانك.\nتصدير: صورة للرسمة أو ملف نقاط.</div></div>');
+}
+
+/* ---------- library ---------- */
+function libPanel(){
+  dbAll('drawings').then(function(list){
+    list.sort(function(a,b){return b.ts-a.ts;});
+    var h='<div class="card"><div class="small ar">الرسومات المحفوظة ('+list.length+' من 5)</div>';
+    if(!list.length) h+='<div class="small ar">مفيش رسومات محفوظة. اضغط "أضف رسمة" من الشريط فوق.</div>';
+    list.forEach(function(d){
+      h+='<div class="item"><div class="nm">'+esc(d.name)+'</div>'
+       +'<div class="meta">'+sizeTxt(d.text.length)+' · '+new Date(d.ts).toLocaleString('ar-EG')+'</div>'
+       +'<div class="row"><button data-act="openDraw" data-val="'+esc(d.name)+'">فتح</button>'
+       +'<button class="danger" data-act="delDraw" data-val="'+esc(d.name)+'">حذف</button></div></div>';
+    });
+    h+='</div>';
+    openPanel('رسوماتي',h);
+  });
+}
+
+/* ---------- notes ---------- */
+var pendingPhoto=null, pendingGps=null;
+function notePanel(){
+  pendingPhoto=null; pendingGps=null;
+  dbAll('notes').then(function(list){
+    list.sort(function(a,b){return b.ts-a.ts;});
+    var h='<div class="card">'
+      +'<textarea id="noteText" placeholder="اكتب ملاحظة..."></textarea>'
+      +'<div class="row"><button data-act="notePhoto">📷 صورة</button><button data-act="noteGps">📍 مكاني</button></div>'
+      +'<div id="noteAttach" class="small ar"></div>'
+      +'<button class="primary" data-act="noteSave">حفظ الملاحظة</button></div>';
+    h+='<div class="card"><div class="small ar">الملاحظات ('+list.length+')</div>';
+    if(!list.length) h+='<div class="small ar">لسه مفيش ملاحظات.</div>';
+    list.forEach(function(n){
+      h+='<div class="note"><div class="nt">'+esc(n.text)+'</div>'
+       +'<div class="meta">'+new Date(n.ts).toLocaleString('ar-EG')
+       +(n.lat!=null?(' · '+n.lat.toFixed(6)+', '+n.lon.toFixed(6)):'')+'</div>'
+       +(n.photo?('<img class="thumb" src="'+n.photo+'">'):'')
+       +'<button class="danger" data-act="noteDel" data-val="'+n.id+'">حذف</button></div>';
+    });
+    h+='</div><button data-act="noteExport">تصدير الملاحظات ملف</button>';
+    openPanel('ملاحظات الموقع',h);
+  });
+}
+function noteAttachTxt(){
+  var el=document.getElementById('noteAttach'); if(!el) return;
+  var t=[];
+  if(pendingPhoto) t.push('صورة مضافة');
+  if(pendingGps) t.push('مكان: '+pendingGps.lat.toFixed(6)+', '+pendingGps.lon.toFixed(6));
+  el.textContent=t.join('  ·  ');
+}
+function compressImage(file,cb){
+  var rd=new FileReader();
+  rd.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var mx=900, w=img.width, h=img.height;
+      if(w>mx||h>mx){ var k=Math.min(mx/w,mx/h); w=Math.round(w*k); h=Math.round(h*k); }
+      var c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      cb(c.toDataURL('image/jpeg',0.72));
+    };
+    img.onerror=function(){ cb(null); };
+    img.src=rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+
+/* ---------- measure ---------- */
+var unitM=0.001;
+function unitLabel(){ return unitM===1?'م':(unitM===0.01?'سم':'مم'); }
+function fmt3(x){ if(!isFinite(x)) return '-'; if(Math.abs(x)<5e-4) return '0.000'; return x.toFixed(3); }
+function measureStats(){
+  var n=measurePts.length, o={n:n};
+  if(n<2) return o;
+  var total=0;
+  for(var i=1;i<n;i++) total+=Math.hypot(measurePts[i][0]-measurePts[i-1][0], measurePts[i][1]-measurePts[i-1][1]);
+  o.total=total;
+  o.dx=measurePts[n-1][0]-measurePts[n-2][0];
+  o.dy=measurePts[n-1][1]-measurePts[n-2][1];
+  o.last=Math.hypot(o.dx,o.dy);
+  if(n>=3){
+    var a=0;
+    for(var k=0;k<n;k++){ var j=(k+1)%n; a+=measurePts[k][0]*measurePts[j][1]-measurePts[j][0]*measurePts[k][1]; }
+    o.area=Math.abs(a)/2;
+    var a1=Math.atan2(measurePts[n-2][0]-measurePts[n-3][0], measurePts[n-2][1]-measurePts[n-3][1]);
+    var a2=Math.atan2(measurePts[n-1][0]-measurePts[n-2][0], measurePts[n-1][1]-measurePts[n-2][1]);
+    var ang=Math.abs((a2-a1)*180/Math.PI); if(ang>180) ang=360-ang; o.ang=ang;
+  }
+  return o;
+}
+function updateMeasure(){
+  var msg=document.getElementById('measMsg'), out=document.getElementById('measOut');
+  if(!msg||!out) return;
+  var o=measureStats(), un=unitLabel();
+  msg.textContent = o.n===0 ? 'اضغط على أول نقطة' : (o.n===1 ? 'اضغط على النقطة التانية' : 'كمّل نقط، أو دوس ✔');
+  if(o.n<2){ out.textContent=''; return; }
+  var s='';
+  var mSuffix = (unitM===1)?'' : ('  ('+fmt3(o.last*unitM)+' م)');
+  s+='آخر ضلع: '+fmt3(o.last)+' '+un+mSuffix+'\n';
+  s+='الطول الكلي: '+fmt3(o.total)+' '+un+'\n';
+  s+='dX: '+fmt3(o.dx)+'   dY: '+fmt3(o.dy)+'\n';
+  if(o.area!=null){
+    s+='المساحة: '+fmt3(o.area)+' '+un+'2';
+    if(unitM!==1) s+='  ('+fmt3(o.area*unitM*unitM)+' م2)';
+    s+='\n';
+    s+='الزاوية بين آخر ضلعين: '+o.ang.toFixed(2)+'°';
+  }
+  out.textContent=s;
+}
+
+/* ---------- export ---------- */
+function download(name,text,type){
+  try{
+    var blob=new Blob(['\ufeff'+text],{type:type||'text/plain;charset=utf-8'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a'); a.href=url; a.download=name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); if(a.parentNode) a.remove(); },3000);
+    toast('اتحمّل '+name);
+  }catch(e){ showText(text); }
+}
+function exportImage(){
+  try{
+    var url=cv.toDataURL('image/png');
+    var w=window.open();
+    if(w){ w.document.write('<title>DSOKY</title><body style="margin:0;background:#101418"><img src="'+url+'" style="width:100%">'); return; }
+    var a=document.createElement('a'); a.href=url; a.download='dsoky.png'; document.body.appendChild(a); a.click();
+  }catch(e){ toast('مش عارف أحفظ الصورة'); }
+}
+function pointsCsv(){
+  var rows=['no,x,y'];
+  collected.forEach(function(c,i){ rows.push((i+1)+','+c[0].toFixed(3)+','+c[1].toFixed(3)); });
+  return rows.join('\n');
+}
+function notesTxt(list){
+  var out=[];
+  list.forEach(function(n,i){
+    out.push((i+1)+') '+new Date(n.ts).toLocaleString('ar-EG'));
+    out.push(n.text||'');
+    if(n.lat!=null) out.push('الموقع: '+n.lat.toFixed(6)+', '+n.lon.toFixed(6)+'  https://maps.google.com/?q='+n.lat+','+n.lon);
+    out.push('');
+  });
+  return out.join('\n');
+}
+
+/* ---------- panel clicks ---------- */
+document.getElementById('panelBody').addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]'); if(!b) return;
+  var act=b.getAttribute('data-act'), val=b.getAttribute('data-val');
+  if(act==='goLib') return libPanel();
+  if(act==='goNote') return notePanel();
+  if(act==='goExp') return expPanel();
+  if(act==='openDraw') return openDrawing(val);
+  if(act==='delDraw'){ return dbDel('drawings',val).then(function(){ toast('اتحذفت'); libPanel(); }); }
+  if(act==='notePhoto'){ document.getElementById('filePhoto').click(); return; }
+  if(act==='noteGps'){
+    if(!navigator.geolocation){ toast('المكان مش متاح'); return; }
+    toast('بجيب مكانك...');
+    navigator.geolocation.getCurrentPosition(function(p){
+      pendingGps={lat:p.coords.latitude,lon:p.coords.longitude}; noteAttachTxt(); toast('تم');
+    },function(){ toast('مقدرتش أجيب المكان'); },{enableHighAccuracy:true,timeout:12000});
+    return;
+  }
+  if(act==='noteSave'){
+    var t=document.getElementById('noteText');
+    var txt=t?t.value.trim():'';
+    if(!txt && !pendingPhoto){ toast('اكتب حاجة الأول'); return; }
+    var n={text:txt,ts:Date.now()};
+    if(pendingPhoto) n.photo=pendingPhoto;
+    if(pendingGps){ n.lat=pendingGps.lat; n.lon=pendingGps.lon; }
+    dbPut('notes',n).then(function(){ toast('اتحفظت'); notePanel(); });
+    return;
+  }
+  if(act==='noteDel'){ return dbDel('notes',Number(val)).then(function(){ toast('اتحذفت'); notePanel(); }); }
+  if(act==='noteExport'){ return dbAll('notes').then(function(l){ l.sort(function(a,b){return a.ts-b.ts;}); download('dsoky-notes.txt', notesTxt(l)); }); }
+  if(act==='expImage'){ return exportImage(); }
+  if(act==='expCsv'){
+    if(!collected.length){ toast('مفيش نقاط متجمعة'); return; }
+    return download('dsoky-points.csv', pointsCsv(), 'text/csv;charset=utf-8');
+  }
+  if(act==='expNotes'){ return dbAll('notes').then(function(l){ l.sort(function(a,b){return a.ts-b.ts;}); download('dsoky-notes.txt', notesTxt(l)); }); }
+});
+function expPanel(){
+  openPanel('تصدير',
+    '<div class="card">'
+   +'<button class="primary" data-act="expImage">صورة PNG للرسمة</button>'
+   +'<button data-act="expCsv">ملف CSV للنقاط ('+collected.length+')</button>'
+   +'<button data-act="expNotes">ملف TXT للملاحظات</button>'
+   +'</div><div class="card"><div class="small ar">الصورة بتطلع في تاب جديد، اضغط عليها مطوّل وتحفظها في الصور. ملف النقاط بيفتح في إكسل.</div></div>');
+}
+document.getElementById('panelClose').addEventListener('click',closePanel);
+document.getElementById('btnMore').addEventListener('click',morePanel);
+document.getElementById('filePhoto').addEventListener('change',function(ev){
+  var f=ev.target.files[0]; if(!f) return;
+  compressImage(f,function(url){ if(url){ pendingPhoto=url; noteAttachTxt(); toast('الصورة اتضافت'); } else toast('مقدرتش أقرا الصورة'); });
+  ev.target.value='';
+});
+document.getElementById('unitSel').addEventListener('change',function(e){
+  unitM=parseFloat(e.target.value)||0.001; updateMeasure();
+});
+document.querySelector('#meas .row').addEventListener('click',function(e){
+  var b=e.target.closest('[data-m]'); if(!b) return;
+  var m=b.getAttribute('data-m');
+  if(m==='clear'){ measurePts=[]; updateMeasure(); draw(); }
+  else if(m==='copy'){
+    var o=measureStats(); if(o.n<2){ toast('قيس الأول'); return; }
+    var un=unitLabel();
+    var t='آخر ضلع: '+fmt3(o.last)+' '+un+'\nالطول الكلي: '+fmt3(o.total)+' '+un+'\ndX: '+fmt3(o.dx)+'  dY: '+fmt3(o.dy);
+    if(o.area!=null) t+='\nالمساحة: '+fmt3(o.area)+' '+un+'2\nالزاوية: '+o.ang.toFixed(2)+'°';
+    try{ navigator.clipboard.writeText(t); toast('اتنسخ'); }catch(_){ showText(t); }
+  }
+  else if(m==='done'){ exitTools(); }
+});
+
 layout();
-try{ document.getElementById('btnSample').click(); }
-catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR sample: '+e.message; }
+try{ bootRestore(); }
+catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boot: '+e.message; }
 </script>
 </body>
 </html>
