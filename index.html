@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>DSOKY-8</title>
+<title>DSOKY-17</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:#101418;color:#e8eef5;overflow:hidden;
@@ -79,7 +79,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-8</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-17</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶</button>
   <button id="btnSample"><svg viewBox="0 0 24 24"><path d="M12 3.4l2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.6-5 2.6 1-5.6-4.1-4 5.6-.8z"/></svg><span>مثال</span></button>
@@ -119,7 +119,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
   <div class="row" id="shiftAmt" style="display:none">
     <input id="mm" type="number" value="5" inputmode="decimal" step="0.5">
     <span style="align-self:center;font-size:13px;color:#9fb0c4">مم</span>
-    <button data-shift="pts">نسخ النقطتين</button>
+    <button data-shift="oldnew">Old / New</button>
     <button data-shift="xy">نسخ X,Y</button>
     <button data-shift="num">نسخ بالأرقام</button>
     <button data-shift="clear">مسح</button>
@@ -131,83 +131,179 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
 //PARSER_START
 function parseDXF(text) {
   const lines = text.split(/\r\n|\r|\n/);
-  const out = { entities: [], skipped: {} };
-  let i = 0, inEntities = false, cur = null, polyline = null;
-
+  const out = { entities: [], blocks: {}, skipped: {} };
+  let i = 0, section = null, cur = null, poly = null, curBlock = null;
+  const keep = e => {
+    if (!e) return;
+    if (section === "BLOCKS" && curBlock) curBlock.ents.push(e);
+    else if (section === "ENTITIES") out.entities.push(e);
+  };
   while (i < lines.length - 1) {
     const code = parseInt(lines[i].trim(), 10);
     const val = lines[i + 1];
     i += 2;
     if (isNaN(code)) continue;
-
     if (code === 0) {
       const name = val.trim();
       if (cur) {
-        if (cur.type === 'POLYLINE') { polyline = cur; out.entities.push(cur); }
-        else if (cur.type === 'VERTEX' && polyline) { polyline.verts.push(cur); cur = null; }
-        else { out.entities.push(cur); }
-        if (cur && cur.type !== 'VERTEX') cur = null;
+        if (cur.type === "POLYLINE") { poly = cur; }
+        else if (cur.type === "VERTEX" && poly) { poly.verts.push(cur); cur = null; }
+        else { keep(cur); }
+        if (cur && cur.type !== "VERTEX") cur = null;
       }
-      if (name === 'SECTION') { cur = null; continue; }
-      if (name === 'ENDSEC') { inEntities = false; cur = null; polyline = null; continue; }
-      if (name === 'SEQEND') { polyline = null; cur = null; continue; }
-      if (name === 'EOF') break;
-      if (inEntities) {
-        cur = { type: name, d: {}, verts: [] };
-        if (name === 'POLYLINE') { polyline = cur; }
-      } else cur = null;
+      if (name === "SECTION") { section = "PENDING"; cur = null; poly = null; continue; }
+      if (name === "ENDSEC") { section = null; curBlock = null; cur = null; poly = null; continue; }
+      if (name === "EOF") break;
+      if (name === "BLOCK") { curBlock = { name: null, base: [0, 0], ents: [] }; cur = null; continue; }
+      if (name === "ENDBLK") { if (curBlock && curBlock.name) out.blocks[curBlock.name] = curBlock; curBlock = null; cur = null; continue; }
+      if (name === "SEQEND") { poly = null; cur = null; continue; }
+      cur = { type: name, d: {}, verts: [] };
+      if (name === "POLYLINE") { poly = cur; keep(cur); cur = null; }
       continue;
     }
-    if (code === 2 && val.trim() === 'ENTITIES' && !cur) { inEntities = true; continue; }
-    if (cur && inEntities) {
-      if (!cur.d[code]) cur.d[code] = [];
-      cur.d[code].push(val);
+    if (code === 2 && section === "PENDING") { section = val.trim(); continue; }
+    if (section === "BLOCKS" && curBlock && !cur) {
+      if (code === 2 && !curBlock.name) { curBlock.name = val.trim(); continue; }
+      if (code === 10) { curBlock.base[0] = parseFloat(val) || 0; continue; }
+      if (code === 20) { curBlock.base[1] = parseFloat(val) || 0; continue; }
     }
+    if (cur) { if (!cur.d[code]) cur.d[code] = []; cur.d[code].push(val); }
   }
-  if (cur && inEntities) out.entities.push(cur);
   return out;
+
 }
 
 function buildShapes(parsed) {
-  const shapes = [], skipped = {};
+  const shapes = [], skipped = {}, fills = [];
+  const LIMIT = 250000, MAXDEPTH = 8;
   const num = (arr, idx) => (arr && arr[idx] !== undefined) ? parseFloat(arr[idx]) : NaN;
-  const layerOf = d => ((d[8] && d[8][0]) ? d[8][0].trim() : '0');
-
-  for (const e of parsed.entities) {
+  const layerOf = d => ((d[8] && d[8][0]) ? d[8][0].trim() : "0");
+  const mul = (m, n) => [m[0]*n[0]+m[2]*n[1], m[1]*n[0]+m[3]*n[1],
+                         m[0]*n[2]+m[2]*n[3], m[1]*n[2]+m[3]*n[3],
+                         m[0]*n[4]+m[2]*n[5]+m[4], m[1]*n[4]+m[3]*n[5]+m[5]];
+  const ap = (m, x, y) => [m[0]*x+m[2]*y+m[4], m[1]*x+m[3]*y+m[5]];
+  const sc = m => (Math.hypot(m[0], m[1]) + Math.hypot(m[2], m[3])) / 2;
+  const blocks = parsed.blocks || {};
+  const BS = String.fromCharCode(92);
+  const add = sh => { if (shapes.length < LIMIT) shapes.push(sh); };
+  const LB = String.fromCharCode(123), RB = String.fromCharCode(125);
+  let M = [1,0,0,1,0,0], inherit = null, depth = 0;
+  const rotOf = m => Math.atan2(m[1], m[0]);
+  function emit(sh) {
+    if (shapes.length >= LIMIT) return;
+    if (inherit && sh.layer === "0") sh.layer = inherit;
+    const k = sh.kind;
+    if (k === "line" || k === "poly") sh.pts = sh.pts.map(p => ap(M, p[0], p[1]));
+    else if (k === "circle" || k === "arc") {
+      sh.c = ap(M, sh.c[0], sh.c[1]);
+      sh.r = sh.r * sc(M);
+      if (k === "arc") { const r0 = rotOf(M); sh.a1 = sh.a1 + r0; sh.a2 = sh.a2 + r0; }
+    } else sh.p = ap(M, sh.p[0], sh.p[1]);
+    shapes.push(sh);
+    if (sh.fill) fills.push(sh);
+  }
+  const stack = [[parsed.entities, [1,0,0,1,0,0], null, 0]];
+  while (stack.length) {
+    const fr = stack.pop(); M = fr[1]; inherit = fr[2]; depth = fr[3];
+    for (const e of fr[0]) {
     const d = e.d, layer = layerOf(d);
     if (e.type === 'LINE') {
       const x1=num(d[10],0), y1=num(d[20],0), x2=num(d[11],0), y2=num(d[21],0);
-      if (![x1,y1,x2,y2].some(isNaN)) shapes.push({kind:'line',pts:[[x1,y1],[x2,y2]],layer});
+      if (![x1,y1,x2,y2].some(isNaN)) emit({kind:'line',pts:[[x1,y1],[x2,y2]],layer});
     } else if (e.type === 'LWPOLYLINE') {
       const xs=d[10]||[], ys=d[20]||[], pts=[];
       for (let k=0;k<Math.min(xs.length,ys.length);k++) pts.push([parseFloat(xs[k]),parseFloat(ys[k])]);
       const closed=((parseInt((d[70]||['0'])[0],10)||0)&1)===1;
-      if (pts.length>1) shapes.push({kind:'poly',pts,closed,layer});
+      if (pts.length>1) emit({kind:'poly',pts,closed,layer});
     } else if (e.type === 'POLYLINE') {
       const pts=[];
       for (const v of e.verts) { const x=num(v.d[10],0), y=num(v.d[20],0); if (!isNaN(x)&&!isNaN(y)) pts.push([x,y]); }
       const closed=((parseInt((d[70]||['0'])[0],10)||0)&1)===1;
-      if (pts.length>1) shapes.push({kind:'poly',pts,closed,layer});
+      if (pts.length>1) emit({kind:'poly',pts,closed,layer});
     } else if (e.type === 'CIRCLE') {
       const cx=num(d[10],0), cy=num(d[20],0), r=num(d[40],0);
-      if (![cx,cy].some(isNaN) && r>0) shapes.push({kind:'circle',c:[cx,cy],r,layer});
+      if (![cx,cy].some(isNaN) && r>0) emit({kind:'circle',c:[cx,cy],r,layer});
     } else if (e.type === 'ARC') {
       const cx=num(d[10],0), cy=num(d[20],0), r=num(d[40],0);
       const a1=num(d[50],0)*Math.PI/180, a2=num(d[51],0)*Math.PI/180;
-      if (![cx,cy].some(isNaN) && r>0) shapes.push({kind:'arc',c:[cx,cy],r,a1,a2,layer});
+      if (![cx,cy].some(isNaN) && r>0) emit({kind:'arc',c:[cx,cy],r,a1,a2,layer});
     } else if (e.type === 'POINT') {
       const x=num(d[10],0), y=num(d[20],0);
-      if (!isNaN(x)&&!isNaN(y)) shapes.push({kind:'point',p:[x,y],layer});
+      if (!isNaN(x)&&!isNaN(y)) emit({kind:'point',p:[x,y],layer});
     } else if (e.type === 'TEXT' || e.type === 'MTEXT') {
       const x=num(d[10],0), y=num(d[20],0);
       const t=(d[1]&&d[1][0])?d[1][0].replace(/\\[A-Za-z][^;]*;/g,'').trim():'';
-      if (!isNaN(x)&&!isNaN(y)&&t) shapes.push({kind:'text',p:[x,y],t,layer});
-    } else if (e.type === 'INSERT') {
+      if (!isNaN(x)&&!isNaN(y)&&t) emit({kind:'text',p:[x,y],t,layer});
+    } else if (e.type === 'DIMENSION') {
+      const nm = (d[2] && d[2][0]) ? d[2][0].trim() : '';
+      const blk = nm ? blocks[nm] : null;
+      if (blk && depth < MAXDEPTH) stack.push([blk.ents, M, layer, depth+1]);
+      else skipped['DIMENSION']=(skipped['DIMENSION']||0)+1;
+    } else if (e.type === 'SPLINE') {
+      const xs=d[10]||[], ys=d[20]||[], pts=[];
+      const n=Math.min(xs.length,ys.length);
+      for (let q=0;q<n;q++) pts.push([parseFloat(xs[q]),parseFloat(ys[q])]);
+      if (pts.length>1) emit({kind:'poly',pts,closed:false,layer});
+    } else if (e.type === 'SOLID' || e.type === 'TRACE' || e.type === '3DFACE') {
+      const pts=[];
+      const pr=[[10,20],[11,21],[12,22],[13,23]];
+      for (const g of pr) {
+        const x=num(d[g[0]],0), y=num(d[g[1]],0);
+        if (!isNaN(x) && !isNaN(y)) pts.push([x,y]);
+      }
+      if (pts.length>2) emit({kind:'poly',pts,closed:true,layer,fill:true});
+    } else if (e.type === 'ELLIPSE') {
+      const cx=num(d[10],0), cy=num(d[20],0), mx=num(d[11],0), my=num(d[21],0);
+      const ra=num(d[40],0)||1, t0=num(d[41],0)||0;
+      let t1=num(d[42],0); if (isNaN(t1)) t1=Math.PI*2;
+      if (!isNaN(cx) && !isNaN(cy)) {
+        const rr=Math.hypot(mx,my), ang=Math.atan2(my,mx), pts=[];
+        for (let q=0;q<=48;q++) {
+          const t=t0+(t1-t0)*q/48;
+          const ex=rr*Math.cos(t), ey=rr*ra*Math.sin(t);
+          pts.push([cx+ex*Math.cos(ang)-ey*Math.sin(ang), cy+ex*Math.sin(ang)+ey*Math.cos(ang)]);
+        }
+        emit({kind:'poly',pts,closed:false,layer});
+      }
+    } else if (e.type === 'HATCH_SKIP') {
+      const xs=d[10]||[], ys=d[20]||[], pts=[];
+      const n=Math.min(xs.length,ys.length, 400);
+      for (let q=0;q<n;q++) {
+        const px=parseFloat(xs[q]), py=parseFloat(ys[q]);
+        if (!isNaN(px) && !isNaN(py)) pts.push([px,py]);
+      }
+      if (pts.length>2) emit({kind:'poly',pts,closed:true,layer,fill:true});
+      else skipped['HATCH']=(skipped['HATCH']||0)+1;
+    } else if (e.type === 'ATTRIB') {
       const x=num(d[10],0), y=num(d[20],0);
-      if (!isNaN(x)&&!isNaN(y)) shapes.push({kind:'point',p:[x,y],layer});
+      const t=(d[1]&&d[1][0])?d[1][0].trim():'';
+      if (!isNaN(x) && !isNaN(y) && t) emit({kind:'text',p:[x,y],t:t.slice(0,60),layer});
+    } else if (e.type === 'INSERT') {
+      const nm = (d[2] && d[2][0]) ? d[2][0].trim() : '';
+      const blk = nm ? blocks[nm] : null;
+      if (!blk || depth >= MAXDEPTH) { skipped['INSERT']=(skipped['INSERT']||0)+1; continue; }
+      const ix = num(d[10],0)||0, iy = num(d[20],0)||0;
+      let sx = num(d[41],0), sy = num(d[42],0);
+      if (isNaN(sx)) sx = 1;
+      if (isNaN(sy)) sy = 1;
+      const rt = (num(d[50],0)||0) * Math.PI / 180;
+      const cs = Math.cos(rt), sn = Math.sin(rt);
+      const LL = mul([cs*sx, sn*sx, -sn*sy, cs*sy, ix, iy], [1,0,0,1,-blk.base[0],-blk.base[1]]);
+      stack.push([blk.ents, mul(M, LL), layer, depth+1]);
     } else skipped[e.type]=(skipped[e.type]||0)+1;
+    }
   }
-  return { shapes, skipped };
+  for (const s of shapes) {
+    const k = s.kind;
+    if (k === 'line' || k === 'poly') {
+      let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+      for (const p of s.pts) { if(p[0]<x0)x0=p[0]; if(p[0]>x1)x1=p[0]; if(p[1]<y0)y0=p[1]; if(p[1]>y1)y1=p[1]; }
+      s.b=[x0,y0,x1,y1];
+    } else if (k === 'circle' || k === 'arc') {
+      s.b=[s.c[0]-s.r, s.c[1]-s.r, s.c[0]+s.r, s.c[1]+s.r];
+    } else { s.b=[s.p[0],s.p[1],s.p[0],s.p[1]]; }
+  }
+  return { shapes, skipped, fills };
 }
 
 // points file: "X,Y" or "X,Y,Z" or "No,X,Y" or "No,X,Y,Z" (also accepts spaces/tabs/semicolons)
@@ -240,7 +336,7 @@ function parsePoints(text) {
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const info=document.getElementById('info'), coord=document.getElementById('coord');
 const toastEl=document.getElementById('toast');
-let shapes=[], points=[], bounds=null;
+let shapes=[], fills=[], points=[], bounds=null;
 let view={scale:1,ox:0,oy:0};
 let measuring=false, measurePts=[];
 let collecting=false, collected=[];
@@ -249,7 +345,7 @@ let layers=new Map();
 let history=[];
 function snap(){
   try{
-    history.push(JSON.stringify({s:shapes,p:points,v:view,l:[...layers],c:collected}));
+    history.push({s:shapes,p:points,v:{scale:view.scale,ox:view.ox,oy:view.oy},l:[...layers],c:collected.slice()});
     if(history.length>60) history.shift();
   }catch(e){}
 }
@@ -266,7 +362,7 @@ function refreshInfo(){
 }
 function undoStep(){
   if(!history.length){ toast('مفيش خطوة ترجعها'); return; }
-  const o=JSON.parse(history.pop());
+  const o=history.pop();
   shapes=o.s||[]; points=o.p||[]; view=o.v||{scale:1,ox:0,oy:0};
   layers=new Map(o.l||[]); collected=o.c||[];
   measurePts=[]; shift={active:false,d1:null,d2:null,dir:null,results:[]};
@@ -299,15 +395,24 @@ window.addEventListener('orientationchange',()=>setTimeout(()=>{layout();draw();
 function visible(layer){ const l=layers.get(layer); return l===undefined?true:l; }
 
 function computeBounds(){
-  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
-  const add=(x,y)=>{if(x<minX)minX=x;if(y<minY)minY=y;if(x>maxX)maxX=x;if(y>maxY)maxY=y;};
+  // Robust fit: use the middle 96% of geometry so a few stray entities far away
+  // (legend text, marble samples, stray points) cannot squash the whole drawing.
+  const xs=[], ys=[];
+  const push=(x,y)=>{ if(isFinite(x)&&isFinite(y)){ xs.push(x); ys.push(y); } };
   for(const s of shapes){ if(!visible(s.layer)) continue;
-    if(s.pts) s.pts.forEach(p=>add(p[0],p[1]));
-    else if(s.c){add(s.c[0]-s.r,s.c[1]-s.r);add(s.c[0]+s.r,s.c[1]+s.r);}
-    else if(s.p) add(s.p[0],s.p[1]);
+    if(s.pts && s.pts.length){ let ax=0, ay=0; for(const p of s.pts){ ax+=p[0]; ay+=p[1]; } push(ax/s.pts.length, ay/s.pts.length); }
+    else if(s.c) push(s.c[0], s.c[1]);
+    else if(s.p) push(s.p[0], s.p[1]);
   }
-  for(const p of points){ if(!visible('نقاط')) continue; add(p.x,p.y); }
-  bounds=(minX===Infinity)?null:{minX,minY,maxX,maxY};
+  for(const p of points){ if(!visible('نقاط')) continue; push(p.x, p.y); }
+  if(!xs.length){ bounds=null; return; }
+  const sx=xs.slice().sort((a,b)=>a-b), sy=ys.slice().sort((a,b)=>a-b);
+  const n=sx.length;
+  const lo = n>60 ? Math.floor(n*0.02) : 0;
+  const hi = n>60 ? Math.max(lo+1, Math.ceil(n*0.98)-1) : n-1;
+  let minX=sx[lo], maxX=sx[hi], minY=sy[lo], maxY=sy[hi];
+  const padX=(maxX-minX)*0.04+1, padY=(maxY-minY)*0.04+1;
+  bounds={minX:minX-padX, minY:minY-padY, maxX:maxX+padX, maxY:maxY+padY};
 }
 
 function fit(){
@@ -355,25 +460,54 @@ function draw(){
   ctx.clearRect(0,0,w,h); ctx.lineWidth=1; ctx.direction='ltr'; ctx.textAlign='left';
   const showLabels=view.scale>0.0001;
 
+  const q0=toWorld(0,0), q1=toWorld(w,h);
+  const vx0=Math.min(q0[0],q1[0]), vx1=Math.max(q0[0],q1[0]);
+  const vy0=Math.min(q0[1],q1[1]), vy1=Math.max(q0[1],q1[1]);
+  const big=shapes.length>40000;
+  const hidden=layers.size>0;
+  const showText=(!big)||view.scale>0.05;
+  if(fills.length){
+    ctx.fillStyle='rgba(127,209,255,0.13)'; ctx.beginPath();
+    for(const f of fills){
+      if(hidden && !visible(f.layer)) continue;
+      const fb=f.b;
+      if(fb && (fb[2]<vx0||fb[0]>vx1||fb[3]<vy0||fb[1]>vy1)) continue;
+      const f0=toScreen(f.pts[0][0],f.pts[0][1]); ctx.moveTo(f0[0],f0[1]);
+      for(let k=1;k<f.pts.length;k++){const p=toScreen(f.pts[k][0],f.pts[k][1]);ctx.lineTo(p[0],p[1]);}
+      ctx.closePath();
+    }
+    ctx.fill();
+  }
+  ctx.strokeStyle='#7fd1ff'; ctx.beginPath();
   for(const s of shapes){
-    if(!visible(s.layer)) continue;
+    if(hidden && !visible(s.layer)) continue;
+    const b=s.b;
+    if(b && (b[2]<vx0||b[0]>vx1||b[3]<vy0||b[1]>vy1)) continue;
     if(s.kind==='line'||s.kind==='poly'){
-      ctx.strokeStyle='#7fd1ff'; ctx.beginPath();
       const p0=toScreen(s.pts[0][0],s.pts[0][1]); ctx.moveTo(p0[0],p0[1]);
       for(let k=1;k<s.pts.length;k++){const p=toScreen(s.pts[k][0],s.pts[k][1]);ctx.lineTo(p[0],p[1]);}
-      if(s.closed) ctx.closePath(); ctx.stroke();
+      if(s.closed) ctx.closePath();
     } else if(s.kind==='circle'){
-      const c=toScreen(s.c[0],s.c[1]); ctx.strokeStyle='#7fd1ff'; ctx.beginPath();
-      ctx.arc(c[0],c[1],Math.max(0.5,s.r*view.scale),0,Math.PI*2); ctx.stroke();
+      const c=toScreen(s.c[0],s.c[1]), r=Math.max(0.6,s.r*view.scale);
+      ctx.moveTo(c[0]+r,c[1]); ctx.arc(c[0],c[1],r,0,Math.PI*2);
     } else if(s.kind==='arc'){
-      const c=toScreen(s.c[0],s.c[1]); ctx.strokeStyle='#7fd1ff'; ctx.beginPath();
-      ctx.arc(c[0],c[1],Math.max(0.5,s.r*view.scale),-s.a2,-s.a1); ctx.stroke();
-    } else if(s.kind==='point'){
-      const p=toScreen(s.p[0],s.p[1]); ctx.fillStyle='#ffd166';
-      ctx.beginPath(); ctx.arc(p[0],p[1],2.5,0,Math.PI*2); ctx.fill();
-    } else if(s.kind==='text'){
-      const p=toScreen(s.p[0],s.p[1]); ctx.fillStyle='#8fa2b8';
-      ctx.font='11px system-ui,sans-serif'; ctx.fillText(s.t,p[0],p[1]);
+      const c=toScreen(s.c[0],s.c[1]), r=Math.max(0.6,s.r*view.scale);
+      ctx.moveTo(c[0]+r*Math.cos(-s.a2),c[1]+r*Math.sin(-s.a2));
+      ctx.arc(c[0],c[1],r,-s.a2,-s.a1);
+    }
+  }
+  ctx.stroke();
+  ctx.font='11px system-ui,sans-serif';
+  for(const s of shapes){
+    if(hidden && !visible(s.layer)) continue;
+    const b=s.b;
+    if(b && (b[2]<vx0||b[0]>vx1||b[3]<vy0||b[1]>vy1)) continue;
+    if(s.kind==='point'){
+      const p=toScreen(s.p[0],s.p[1]);
+      ctx.fillStyle='#ffd166'; ctx.fillRect(p[0]-1.6,p[1]-1.6,3.2,3.2);
+    } else if(s.kind==='text' && showText){
+      const p=toScreen(s.p[0],s.p[1]);
+      ctx.fillStyle='#8fa2b8'; ctx.fillText(s.t,p[0],p[1]);
     }
   }
 
@@ -470,6 +604,9 @@ cv.addEventListener('pointerup',e=>{
       const vv=vecs[shift.dir];
       const np=[p[0]+vv[0]*v, p[1]+vv[1]*v];
       shift.results.push({from:p, to:np});
+      document.getElementById('shiftPts').textContent=
+        'Old  X='+p[0].toFixed(3)+'   Y='+p[1].toFixed(3)+'\nNew  X='+np[0].toFixed(3)+'   Y='+np[1].toFixed(3);
+      document.getElementById('shiftPts').style.display='block';
       document.getElementById('shiftMsg').textContent='اتعدلت '+shift.results.length+' نقطة، كمّل أو انسخ';
       coord.value='X= '+np[0].toFixed(3)+'   Y= '+np[1].toFixed(3);
     } else {
@@ -609,11 +746,11 @@ document.getElementById('shiftDirs').addEventListener('click',ev=>{
 document.getElementById('shift').addEventListener('click',async ev=>{
   const b=ev.target.closest('button[data-shift]'); if(!b) return;
   const mode=b.dataset.shift;
-  if(mode==='pts'){
-    if(!shift.d1||!shift.d2){ toast('اختار النقطتين الأول'); return; }
-    const t='1,'+shift.d1[0].toFixed(3)+','+shift.d1[1].toFixed(3)+'\n2,'+shift.d2[0].toFixed(3)+','+shift.d2[1].toFixed(3);
-    try{ await navigator.clipboard.writeText(t); toast('اتنسخ كوردنيت النقطتين'); }
-    catch(_){ showText(t); }
+  if(mode==='oldnew'){
+    if(!shift.results.length){ toast('مفيش نقط اتعدلت'); return; }
+    const t=shift.results.map((r,i)=>'P'+(i+1)+'   Old  '+r.from[0].toFixed(3)+' , '+r.from[1].toFixed(3)
+        +'\n      New  '+r.to[0].toFixed(3)+' , '+r.to[1].toFixed(3)).join('\n\n');
+    showText(t);
     return;
   }
   if(mode==='clear'){ snap(); shift.results=[]; document.getElementById('shiftMsg').textContent='اضغط على النقط اللي عايز تعدلها'; draw(); return; }
@@ -654,11 +791,17 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
   const rd=new FileReader();
   rd.onload=()=>{
     snap();
-    const built=buildShapes(parseDXF(rd.result));
-    shapes=built.shapes; layers=new Map();
-    const sk=Object.keys(built.skipped);
-    info.textContent=shapes.length+' عنصر'+(sk.length?' (متجاهل: '+sk.slice(0,2).join(', ')+')':'');
-    measurePts=[]; fit();
+    info.textContent="بيحمّل...";
+    setTimeout(()=>{
+      try{
+        const parsed=parseDXF(rd.result);
+        const built=buildShapes(parsed);
+        shapes=built.shapes; fills=built.fills||[]; layers=new Map(); collected=[]; measurePts=[];
+        info.textContent=shapes.length+" عنصر";
+        toast("اتحمّلت "+shapes.length+" عنصر");
+        fit(); draw();
+      }catch(e){ info.textContent="ERR: "+e.message; }
+    },50);
   };
   rd.readAsText(f,'utf-8');
 });
