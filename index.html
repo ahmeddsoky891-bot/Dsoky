@@ -254,7 +254,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-83</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-84</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -1644,7 +1644,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=83;
+var APP_VER=84;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 function showUpdateBar(L,force){
   try{
@@ -1662,6 +1662,15 @@ function showUpdateBar(L,force){
     document.body.appendChild(d);
   }catch(e){}
 }
+window.addEventListener('message', function(ev){
+  try{
+    var d=ev&&ev.data;
+    if(d && typeof d.dsokyOpen==='string' && d.dsokyOpen){
+      if(window.Android && typeof Android.openUrl==='function'){ Android.openUrl(d.dsokyOpen); }
+      else { try{ location.href=d.dsokyOpen; }catch(e){} }
+    }
+  }catch(e){}
+});
 function openPortfolio(){
   try{
     var old=document.getElementById('portOv'); if(old&&old.parentNode) old.parentNode.removeChild(old);
@@ -3095,13 +3104,15 @@ document.getElementById('btnSnap').addEventListener('click',function(e){
 document.getElementById('btnSnap').classList.add('on');
 
 var LISP_KEY='dsoky_lisp_v1';
-var LISP_SEED=[{name:'SHIFT (تعديل ثابتة)', code:";; DSOKY SHIFT v3 - adjust installed facade by mm (old / new coordinates)\n;; (c) 2026 E/ Ahmed Dsoky\n;; APPLOAD then type: SHIFT\n(defun c:SHIFT ( / d1 d2 dx dy dd ux uy kw am v al ac p q nx ny out n)\n  (setq d1 (getpoint \"\\nPick point 1 (first column): \"))\n  (if d1 (setq d1 (trans d1 1 0)))\n  (setq d2 (if d1 (getpoint \"\\nPick point 2 (along the facade): \")))\n  (if d2 (setq d2 (trans d2 1 0)))\n  (if (and d1 d2)\n    (progn\n      (setq dx (- (car d2) (car d1)))\n      (setq dy (- (cadr d2) (cadr d1)))\n      (setq dd (sqrt (+ (* dx dx) (* dy dy))))\n      (if (> dd 1e-9)\n        (progn\n          (setq ux (/ dx dd))\n          (setq uy (/ dy dd))\n          (initget \"Out In Right Left\")\n          (setq kw (getkword \"\\nDirection [Out/In/Right/Left] <Out>: \"))\n          (if (null kw) (setq kw \"Out\"))\n          (setq am (getreal \"\\nShift amount in mm <5>: \"))\n          (if (null am) (setq am 5.0))\n          (setq v (* am 0.001))\n          (cond\n            ((= kw \"Out\")   (setq al 0.0 ac v))\n            ((= kw \"In\")    (setq al 0.0 ac (- v)))\n            ((= kw \"Right\") (setq al v ac 0.0))\n            ((= kw \"Left\")  (setq al (- v) ac 0.0))\n          )\n          (setq out (strcat \"\\n=== \" kw \"  \" (rtos am 2 2) \" mm ===\") n 0)\n          (while (setq p (getpoint \"\\nPick point to adjust (Enter to finish): \"))\n            (setq q (trans p 1 0))\n            (setq nx (+ (car q) (* al ux) (* ac uy)))\n            (setq ny (+ (cadr q) (* al uy) (* ac (- ux))))\n            (setq n (1+ n))\n            (setq out\n              (strcat out\n                \"\\n\\n[\" (itoa n) \"]\"\n                \"\\nOld:  X= \" (rtos (car q) 2 4) \"   Y= \" (rtos (cadr q) 2 4)\n                \"\\nNew:  X= \" (rtos nx 2 4) \"   Y= \" (rtos ny 2 4)))\n            (princ (strcat \"\\n[\" (itoa n) \"] Old: X= \" (rtos (car q) 2 4)\n                           \"  Y= \" (rtos (cadr q) 2 4)\n                           \"   New: X= \" (rtos nx 2 4)\n                           \"  Y= \" (rtos ny 2 4)))\n          )\n          (if (= n 0)\n            (princ \"\\nNo points picked.\")\n            (alert out)\n          )\n        )\n        (princ \"\\nThe two points are the same - pick them further apart.\")\n      )\n    )\n    (princ \"\\nCancelled.\")\n  )\n  (princ)\n)\n(princ \"\\nDSOKY SHIFT v3 loaded - type SHIFT\")\n(princ)\n", ts:0}];
 function lispLoad(){
   try{
     var raw=localStorage.getItem(LISP_KEY);
-    if(raw===null){ localStorage.setItem(LISP_KEY, JSON.stringify(LISP_SEED)); return LISP_SEED.slice(); }
-    return JSON.parse(raw)||[];
-  }catch(e){ return LISP_SEED.slice(); }
+    if(raw===null) return [];
+    var a=JSON.parse(raw)||[];
+    var f=a.filter(function(it){ return it && it.ts; });
+    if(f.length!==a.length) localStorage.setItem(LISP_KEY, JSON.stringify(f));
+    return f;
+  }catch(e){ return []; }
 }
 function lispSaveAll(a){ try{ localStorage.setItem(LISP_KEY, JSON.stringify(a)); }catch(e){} }
 function lispCopyText(t){ try{ navigator.clipboard.writeText(t); toast('اتنسخ'); }catch(e){ showText(t); } }
