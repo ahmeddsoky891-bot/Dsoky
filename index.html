@@ -109,6 +109,21 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
   #numpanel button{flex:1;background:#2a3644;border:0;color:#e8eef5;border-radius:8px;padding:9px;font-size:13px}
   #numpanel button.primary{background:#2f6fd0}
   #numpanel button.danger{background:#3a2733;color:#ff9aa2}
+  #lisppanel{position:fixed;bottom:60px;left:0;right:0;background:#18202aee;border-top:1px solid #2a3644;
+       padding:8px 10px;display:none;z-index:23;max-height:72vh;overflow:auto}
+  #lisppanel.open{display:block}
+  #lispMsg{font-size:12px;color:#ffd166;margin-bottom:6px;line-height:1.5}
+  #lispIn{width:100%;height:110px;background:#101418;border:1px solid #2a3644;color:#9fe6b8;border-radius:8px;
+       padding:8px;font-family:ui-monospace,Menlo,monospace;font-size:12px;direction:ltr;text-align:left;box-sizing:border-box}
+  #lisppanel .row{display:flex;gap:6px;margin-top:6px}
+  #lisppanel button{flex:1;background:#2a3644;border:0;color:#e8eef5;border-radius:8px;padding:9px;font-size:13px}
+  #lisppanel button.primary{background:#2f6fd0}
+  #lisppanel button.danger{background:#3a2733;color:#ff9aa2}
+  .lispItem{display:flex;gap:6px;align-items:center;background:#101418;border:1px solid #2a3644;
+       border-radius:8px;padding:6px 8px;margin-top:6px}
+  .lispItem .nm{flex:1;font-size:12px;color:#cfe3f7;direction:ltr;text-align:left;overflow:hidden;
+       text-overflow:ellipsis;white-space:nowrap}
+  .lispItem button{flex:0 0 auto;padding:6px 10px;font-size:12px}
   /* ===== DSOKY-43 : CAD page ===== */
   body.cadmode #bar{display:none}
   body.cadmode #draw{display:none!important}
@@ -218,7 +233,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-66</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-67</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -230,9 +245,10 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
   <button id="btnSnap"><svg viewBox="0 0 24 24"><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg><span>التقاط</span></button>
   <button id="btnLayers"><svg viewBox="0 0 24 24"><path d="M12 3l9 4.8-9 4.8-9-4.8z"/><path d="M3.6 12.4 12 16.9l8.4-4.5"/><path d="M3.6 16.4 12 20.9l8.4-4.5"/></svg><span>طبقات</span></button>
   <button id="btnCollect"><svg viewBox="0 0 24 24"><circle cx="5" cy="7" r="1.3"/><circle cx="5" cy="12" r="1.3"/><circle cx="5" cy="17" r="1.3"/><path d="M9 7h10M9 12h10M9 17h10"/></svg><span>تجميع</span></button>
-  <button id="btnShift"><svg viewBox="0 0 24 24"><path d="M6 17.5V5M6 17.5h12.5"/><path d="M4.2 7.2 6 5l1.8 2.2M15.8 15.7 18.5 17.5l-2.7 1.8"/><path d="M9.5 8.6h4.5" stroke-dasharray="1.6 1.6"/><circle cx="17.4" cy="6.2" r="3.1"/><path d="M16 4.9 17.4 7.6 18.8 4.9"/><rect x="5.5" y="19.4" width="13" height="2.6" rx=".5"/></svg><span>تعديل ثابتة</span></button>
+  <button id="btnShift" style="display:none"><svg viewBox="0 0 24 24"><path d="M6 17.5V5M6 17.5h12.5"/><path d="M4.2 7.2 6 5l1.8 2.2M15.8 15.7 18.5 17.5l-2.7 1.8"/><path d="M9.5 8.6h4.5" stroke-dasharray="1.6 1.6"/><circle cx="17.4" cy="6.2" r="3.1"/><path d="M16 4.9 17.4 7.6 18.8 4.9"/><rect x="5.5" y="19.4" width="13" height="2.6" rx=".5"/></svg><span>تعديل ثابتة</span></button>
   <button id="btnCad"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><circle cx="7" cy="14.5" r="1.4"/><circle cx="12" cy="14.5" r="1.4"/><path d="M7 14.5 12 14.5 15.5 17"/></svg><span>كاد</span></button>
   <button id="btnNum"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5.4l1.2-.7V8"/><path d="M3.4 11.4h2.2l-2.2 3h2.4"/><path d="M3.6 16.6h2.4v1.5H3.9h2.1v1.5H3.6"/></svg><span>الترقيم</span></button>
+  <button id="btnLisp"><svg viewBox="0 0 24 24"><path d="M9 5.5 4.5 12 9 18.5"/><path d="M15 5.5 19.5 12 15 18.5"/><path d="M13 4.5 11 19.5"/></svg><span>ليسب</span></button>
   <button id="btnDraw"><svg viewBox="0 0 24 24"><path d="M4 20l1.6-4.4L16.4 4.8a1.7 1.7 0 0 1 2.4 0l.4.4a1.7 1.7 0 0 1 0 2.4L8.4 18.4z"/><path d="M14.6 6.6l2.8 2.8"/></svg><span>رسم</span></button>
   <button id="btnFit"><svg viewBox="0 0 24 24"><path d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5"/></svg><span>ملاءمة</span></button>
 <button id="btnMore"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg><span>المزيد</span></button>
@@ -255,6 +271,16 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
     <button data-copy="num">نسخ بالأرقام</button>
     <button data-copy="clear">مسح</button>
   </div>
+</div>
+<div id="lisppanel">
+  <div id="lispMsg">الصق كود الليسب هنا واحفظه — بيتخزن على الموبايل وتقدر تنسخه أي وقت</div>
+  <textarea id="lispIn" spellcheck="false" placeholder="(defun c:test () (princ))"></textarea>
+  <div class="row">
+    <button id="lispSave" class="primary">حفظ</button>
+    <button id="lispCopy">نسخ</button>
+    <button id="lispClear" class="danger">مسح</button>
+  </div>
+  <div id="lispList"></div>
 </div>
 <div id="overlay"><textarea id="ovText" readonly></textarea><button id="ovDone">تم</button></div>
 <div id="shift">
@@ -2843,6 +2869,50 @@ document.getElementById('btnSnap').addEventListener('click',function(e){
   toast(snapOn?'الالتقاط شغال':'الالتقاط مقفول'); draw();
 });
 document.getElementById('btnSnap').classList.add('on');
+
+var LISP_KEY='dsoky_lisp_v1';
+function lispLoad(){ try{ return JSON.parse(localStorage.getItem(LISP_KEY)||'[]'); }catch(e){ return []; } }
+function lispSaveAll(a){ try{ localStorage.setItem(LISP_KEY, JSON.stringify(a)); }catch(e){} }
+function lispCopyText(t){ try{ navigator.clipboard.writeText(t); toast('اتنسخ'); }catch(e){ showText(t); } }
+function lispRender(){
+  var a=lispLoad(), box=document.getElementById('lispList');
+  if(!box) return;
+  box.innerHTML='';
+  if(!a.length){ box.innerHTML='<div style="font-size:12px;color:#7d8ea3;margin-top:8px">مفيش ليسب محفوظ</div>'; return; }
+  a.forEach(function(it,i){
+    var d=document.createElement('div'); d.className='lispItem';
+    var nm=document.createElement('div'); nm.className='nm'; nm.textContent=it.name;
+    var c=document.createElement('button'); c.textContent='نسخ';
+    c.addEventListener('click',function(){ lispCopyText(it.code); });
+    var x=document.createElement('button'); x.textContent='حذف'; x.className='danger';
+    x.addEventListener('click',function(){ var b=lispLoad(); b.splice(i,1); lispSaveAll(b); lispRender(); });
+    d.appendChild(nm); d.appendChild(c); d.appendChild(x); box.appendChild(d);
+  });
+}
+document.getElementById('btnLisp').addEventListener('click', function(){
+  var on=!document.getElementById('lisppanel').classList.contains('open');
+  document.getElementById('lisppanel').classList.toggle('open',on);
+  this.classList.toggle('on',on);
+  if(on) lispRender();
+});
+document.getElementById('lispSave').addEventListener('click', function(){
+  var t=document.getElementById('lispIn').value.trim();
+  if(!t){ toast('الصق الكود الأول'); return; }
+  var a=lispLoad();
+  var m=t.match(/\(defun\s+c:([^\s\)]+)/i);
+  a.push({name:(m?m[1]:('ليسب '+(a.length+1))), code:t, ts:Date.now()});
+  lispSaveAll(a);
+  document.getElementById('lispIn').value='';
+  lispRender(); toast('اتحفظ');
+});
+document.getElementById('lispCopy').addEventListener('click', function(){
+  var t=document.getElementById('lispIn').value.trim();
+  if(!t){ toast('مفيش كود'); return; }
+  lispCopyText(t);
+});
+document.getElementById('lispClear').addEventListener('click', function(){
+  document.getElementById('lispIn').value='';
+});
 
 layout();
 try{ bootRestore(); }
