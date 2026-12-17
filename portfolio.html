@@ -100,5 +100,21 @@
 
   <footer>Ahmed Dsoky &copy; 2026 &middot; v4</footer>
 </div>
+<script>
+(function(){
+  try{
+    if(window.self===window.top) return;
+    document.addEventListener('click', function(e){
+      var a=e.target;
+      while(a && a.tagName!=='A'){ a=a.parentNode; }
+      if(!a) return;
+      var href=a.getAttribute('href')||'';
+      if(!href || href.charAt(0)==='#') return;
+      e.preventDefault();
+      try{ parent.postMessage({dsokyOpen:href},'*'); }catch(_){}
+    }, true);
+  }catch(_){}
+})();
+</script>
 </body>
 </html>
