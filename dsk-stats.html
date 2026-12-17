@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>إحصائيات Dsoky</title>
+<style>
+  body{margin:0;background:#0b0f13;color:#e8eef5;font-family:system-ui,-apple-system,Tahoma,sans-serif;
+       padding:28px 18px;text-align:center;line-height:1.7}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:#7d8ea3;font-size:12.5px;margin-bottom:22px}
+  .card{background:#131a22;border:1px solid #232f3d;border-radius:14px;padding:18px;margin:0 auto 12px;max-width:360px}
+  .n{font-size:34px;font-weight:800;color:#7fd1ff;letter-spacing:.5px}
+  .l{font-size:13.5px;color:#9fb0c4;margin-top:2px}
+  button{background:#2a3644;border:0;color:#e8eef5;border-radius:10px;padding:11px 18px;font-size:14px;margin-top:8px}
+  .err{color:#ff9aa2;font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+  <h1>إحصائيات Dsoky</h1>
+  <div class="sub">الصفحة دي خاصة بيك — متبعتهاش لحد.</div>
+  <div class="card"><div class="n" id="site">—</div><div class="l">زيارات التطبيق</div></div>
+  <div class="card"><div class="n" id="download">—</div><div class="l">زيارات صفحة التحميل</div></div>
+  <div class="card"><div class="n" id="apk">—</div><div class="l">عدد تحميلات APK</div></div>
+  <button onclick="load()">تحديث</button>
+  <div class="err" id="err"></div>
+<script>
+var NS='ahmeddsoky-dsoky';
+function one(key,el){
+  return fetch('https://abacus.jasoncameron.dev/get/'+NS+'/'+key,{cache:'no-store'})
+    .then(function(r){return r.json()})
+    .then(function(j){ document.getElementById(el).textContent=(j&&typeof j.value==='number')?j.value:'0'; })
+    .catch(function(){ document.getElementById(el).textContent='—'; });
+}
+function load(){
+  document.getElementById('err').textContent='';
+  Promise.all([one('site','site'),one('download','download'),one('apk','apk')]).catch(function(){
+    document.getElementById('err').textContent='مش قادر يجيب الأرقام دلوقتي — جرب تاني.';
+  });
+}
+load();
+</script>
+</body>
+</html>

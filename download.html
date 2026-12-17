@@ -52,7 +52,7 @@
   <h1>تطبيق Dsoky</h1>
   <p class="sub">افتح رسومات DXF و DWG من الموبايل، قيس المسافات، رقّم القوائم، وعدّل الثابتة بالمليمتر.</p>
 
-  <a class="dl" href="Dsoky.apk" download>تحميل APK</a>
+  <a class="dl" href="Dsoky.apk" download onclick="try{fetch('https://abacus.jasoncameron.dev/hit/ahmeddsoky-dsoky/apk',{cache:'no-store'}).catch(function(){})}catch(e){}">تحميل APK</a>
   <div class="meta">الإصدار 1.1 &middot; 3 ميجا &middot; أندرويد 8 وأحدث</div>
 
   <div class="note">لو ظهرلك تحذير من المتصفح، اختار «تنزيل على أي حال» — الملف من الموقع الرسمي للتطبيق.</div>
@@ -66,5 +66,11 @@
   </ul>
 
   <div class="foot">Dsoky &copy; 2026 Ahmed Dsoky</div>
+<script>
+(function(){
+  if(window.Android) return;
+  try{ fetch('https://abacus.jasoncameron.dev/hit/ahmeddsoky-dsoky/download',{cache:'no-store',mode:'cors'}).catch(function(){}); }catch(e){}
+})();
+</script>
 </body>
 </html>

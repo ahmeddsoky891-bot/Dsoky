@@ -247,7 +247,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-74</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-76</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -3039,7 +3039,12 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   });
   function gateShow(){
     if(window.Android) return;
-    if(!/android/i.test(navigator.userAgent||'')) return;
+    var ua=navigator.userAgent||'';
+    var isAndroid=/android/i.test(ua);
+    var isIOS=/iphone|ipad|ipod/i.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+    if(!isAndroid && !isIOS) return;
+    var gb0=document.getElementById('gateInstall');
+    if(gb0 && isIOS) gb0.textContent='أضف إلى الشاشة الرئيسية';
     var standalone=(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
     if(standalone) return;
     try{ if(localStorage.getItem('dsoky_gate')==='1') return; }catch(e){}
@@ -3056,12 +3061,22 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   if(gs) gs.addEventListener('click', function(){ gateHide(true); });
   if(gb) gb.addEventListener('click', function(){
     if(dp){ dp.prompt(); dp.userChoice.then(function(){ dp=null; gateHide(true); }); return; }
+    if(/iphone|ipad|ipod/i.test(navigator.userAgent||'')){
+      showText('1. اضغط زرار المشاركة (المربع اللي بسهم لفوق)\n2. اختار «إضافة إلى الشاشة الرئيسية»\n3. اضغط «إضافة»');
+      return;
+    }
     showText('من قائمة كروم (الثلاث نقط فوق):\n\nإضافة إلى الشاشة الرئيسية');
   });
   window.addEventListener('load', function(){ setTimeout(gateShow, 350); });
   if('serviceWorker' in navigator){
     window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   }
+})();
+</script>
+<script>
+(function(){
+  if(window.Android) return;
+  try{ fetch('https://abacus.jasoncameron.dev/hit/ahmeddsoky-dsoky/site',{cache:'no-store',mode:'cors'}).catch(function(){}); }catch(e){}
 })();
 </script>
 </body>
