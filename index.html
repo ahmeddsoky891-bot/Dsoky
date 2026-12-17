@@ -233,7 +233,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-71</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-72</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -281,7 +281,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
     <button id="lispClear" class="danger">مسح</button>
   </div>
   <div id="lispList"></div>
-  <div class="row" id="lispRunRow" style="display:none"><button id="lispRun" class="primary">بدء الاستخدام</button></div>
+  <div class="row" id="lispRunRow"><button id="lispRun" class="primary">بدء الاستخدام</button></div>
 </div>
 <div id="overlay"><textarea id="ovText" readonly></textarea><button id="ovDone">تم</button></div>
 <div id="shift">
@@ -2925,25 +2925,40 @@ function lispRender(){
 function lispRunShow(){
   var r=document.getElementById('lispRunRow'); if(r) r.style.display='flex';
 }
-function lispRunHide(){
-  var r=document.getElementById('lispRunRow'); if(r) r.style.display='none';
-}
-document.getElementById('lispRun').addEventListener('click',function(){
-  var t=document.getElementById('lispIn').value.trim();
-  if(!t){ toast('اختار ليسب الأول'); return; }
+function lispStart(code){
   document.getElementById('lisppanel').classList.remove('open');
   document.getElementById('btnLisp').classList.remove('on');
-  lispRunHide();
-  if(/c:\s*SHIFT/i.test(t)){
+  document.getElementById('lispIn').value=code;
+  if(/c:\s*SHIFT/i.test(code)){
     if(!shift.active) document.getElementById('btnShift').click();
     return;
   }
-  if(/ترقيم|c:\s*(NUM|NUMB|NUMBER|COUNT|رقم)/i.test(t)){
+  if(/ترقيم|c:\s*(NUM|NUMB|NUMBER|COUNT|رقم)/i.test(code)){
     if(!document.getElementById('numpanel').classList.contains('open')) document.getElementById('btnNum').click();
     return;
   }
-  toast('الليسب ده لسه مش مربوط بأداة في البرنامج');
-});
+  toast('الليسب ده لسه مش مربوط بأداة — قولي اسمه وأنا أوصله');
+}
+function lispPick(){
+  var a=lispLoad();
+  if(!a.length){ toast('مفيش ليسب محفوظ'); return; }
+  var h='<div class="card">';
+  a.forEach(function(it,i){
+    var nm=String(it.name||('ليسب '+(i+1))).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    h+='<button class="primary" data-lisp="'+i+'" style="margin-bottom:6px;width:100%">'+nm+'</button>';
+  });
+  h+='</div>';
+  openPanel('اختار الليسب',h);
+  var bs=document.querySelectorAll('#panelBody button[data-lisp]');
+  Array.prototype.forEach.call(bs,function(b){
+    b.addEventListener('click',function(){
+      var i=parseInt(b.getAttribute('data-lisp'),10);
+      closePanel();
+      if(a[i]) lispStart(a[i].code);
+    });
+  });
+}
+document.getElementById('lispRun').addEventListener('click',lispPick);
 document.getElementById('btnLisp').addEventListener('click', function(){
   var on=!document.getElementById('lisppanel').classList.contains('open');
   document.getElementById('lisppanel').classList.toggle('open',on);
