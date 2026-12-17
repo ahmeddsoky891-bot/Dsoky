@@ -18,6 +18,7 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -222,6 +223,10 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
   #bar button.nav .lb{display:block;font-size:8px;line-height:1;margin-top:1px;font-weight:600;color:#9fb0c4}
   #bar button.nav.on .lb{color:#fff}
 
+
+  #installBtn{position:fixed;bottom:112px;left:10px;z-index:70;display:none;background:#2f6fd0;color:#fff;
+    border:0;border-radius:999px;padding:11px 16px;font-size:13px;font-weight:700;
+    box-shadow:0 6px 18px #0009}
 </style>
 </head>
 <body>
@@ -233,7 +238,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-72</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-73</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -283,6 +288,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
   <div id="lispList"></div>
   <div class="row" id="lispRunRow"><button id="lispRun" class="primary">بدء الاستخدام</button></div>
 </div>
+<button id="installBtn">تثبيت التطبيق</button>
 <div id="overlay"><textarea id="ovText" readonly></textarea><button id="ovDone">تم</button></div>
 <div id="shift">
   <div id="shiftMsg">اضغط على أول قايم في الضلع</div>
@@ -3000,5 +3006,25 @@ layout();
 try{ bootRestore(); }
 catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boot: '+e.message; }
 </script>
-<script src="wasm.js"></script><script src="dwg.js"></script></body>
+<script src="wasm.js"></script><script src="dwg.js"></script>
+<script>
+(function(){
+  var ib=document.getElementById('installBtn');
+  var dp=null;
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault(); dp=e;
+    if(ib) ib.style.display='block';
+  });
+  window.addEventListener('appinstalled', function(){ if(ib) ib.style.display='none'; dp=null; });
+  if(ib) ib.addEventListener('click', function(){
+    if(!dp){ toast('من قائمة المتصفح: إضافة إلى الشاشة الرئيسية'); return; }
+    dp.prompt();
+    dp.userChoice.then(function(){ dp=null; ib.style.display='none'; });
+  });
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+  }
+})();
+</script>
+</body>
 </html>
