@@ -45,6 +45,16 @@
   .foot{color:#5f6d7d;font-size:12px;margin-top:28px}
   .note{background:#131a22;border:1px solid #232f3d;border-radius:12px;padding:12px 15px;max-width:420px;
         font-size:13px;color:#9fb0c4;margin-top:18px;text-align:right}
+  .trust{background:#10171f;border:1px solid #232f3d;border-radius:14px;padding:16px 18px;max-width:420px;width:100%;
+         margin-top:22px;text-align:right}
+  .trust .tt{color:#7fd1ff;font-weight:700;font-size:15px;margin-bottom:10px}
+  .trust .row{display:flex;justify-content:space-between;font-size:14px;color:#9fb0c4;padding:5px 0;
+              border-bottom:1px solid #1b2531}
+  .trust .row b{color:#e8eef5}
+  .trust .row2{margin-top:12px;font-size:14px;color:#9fb0c4}
+  .trust .row2 code{display:block;direction:ltr;text-align:left;background:#0b1118;border:1px solid #1f2a36;
+        border-radius:8px;padding:9px 10px;margin-top:6px;font-size:11.5px;color:#9fe6b8;word-break:break-all}
+  .trust .hint{color:#7d8ea3;font-size:12.5px;margin-top:6px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -55,15 +65,38 @@
   <a class="dl" href="Dsoky.apk" download onclick="try{fetch('https://abacus.jasoncameron.dev/hit/ahmeddsoky-dsoky/apk',{cache:'no-store'}).catch(function(){})}catch(e){}">تحميل APK</a>
   <div class="meta">الإصدار 1.9 &middot; 3 ميجا &middot; أندرويد 8 وأحدث</div>
 
-  <div class="note">لو ظهرلك تحذير من المتصفح، اختار «تنزيل على أي حال» — الملف من الموقع الرسمي للتطبيق.</div>
+  <div class="note">لو ظهرلك تحذير من المتصفح، اختار «تنزيل على أي حال». التحذير ده بيظهر لأي تطبيق مش من متجر Play، ومش معناه إن فيه مشكلة. تحت فيه بصمة الملف عشان تتأكد إنه سليم.</div>
 
   <ul>
     <li><b>يفتح DXF و DWG</b> مباشرة من الموبايل</li>
+    <li><b>الحصر والكميات</b> حديد وخرسانة ومساحات، وتصدير Excel و PDF</li>
     <li><b>قياس المسافات</b> بالسنتيمتر والمليمتر</li>
     <li><b>ترقيم القوائم</b> على الرسمة</li>
     <li><b>تعديل الثابتة</b> بالمليمتر مع القديم والجديد</li>
+    <li><b>تخصصات</b> مساحة ومعماري ومدني وأعمال طرق، كل أداة في مكانها</li>
     <li><b>ليسب</b> تحفظ فيه أكوادك وتستخدمها</li>
   </ul>
+
+  <div class="trust">
+    <div class="tt">قبل ما تحمّل</div>
+    <div class="row"><span>الإصدار</span><b>1.9</b></div>
+    <div class="row"><span>آخر تحديث</span><b>17 ديسمبر 2026</b></div>
+    <div class="row"><span>حجم الملف</span><b>3.1 ميجا</b></div>
+    <div class="row"><span>يعمل على</span><b>أندرويد 8 وأحدث</b></div>
+    <div class="row2">
+      <div>بصمة الملف SHA-256</div>
+      <code>374aa7a32b2e2e6a670f092e0b2b73c29719469bf6755af657f6f7f953b0aea3</code>
+      <div class="hint">لو حبيت تتأكد إن الملف سليم ومعدّلش، قارن البصمة بأي أداة على الموبايل.</div>
+    </div>
+    <div class="row2">
+      <div>الصلاحيات اللي بيطلبها</div>
+      <div class="hint">الإنترنت: عشان تنبيه التحديث وفتح صفحة البورتفوليو. والموقع: عشان ملاحظات الموقع. مش بيطلب أي صلاحية تانية.</div>
+    </div>
+    <div class="row2">
+      <div>بياناتك</div>
+      <div class="hint">رسوماتك وملاحظاتك وأكواد الليسب بتتخزن على جهازك بس، مش بترفع لأي سيرفر.</div>
+    </div>
+  </div>
 
   <div class="foot">Dsoky &copy; 2026 Ahmed Dsoky</div>
 <script>
