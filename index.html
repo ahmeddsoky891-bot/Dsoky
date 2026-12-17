@@ -233,7 +233,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-67</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-68</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -2871,9 +2871,34 @@ document.getElementById('btnSnap').addEventListener('click',function(e){
 document.getElementById('btnSnap').classList.add('on');
 
 var LISP_KEY='dsoky_lisp_v1';
-function lispLoad(){ try{ return JSON.parse(localStorage.getItem(LISP_KEY)||'[]'); }catch(e){ return []; } }
+var LISP_SEED=[{name:'SHIFT (تعديل ثابتة)', code:";; DSOKY SHIFT v3 - adjust installed facade by mm (old / new coordinates)\n;; (c) 2026 E/ Ahmed Dsoky\n;; APPLOAD then type: SHIFT\n(defun c:SHIFT ( / d1 d2 dx dy dd ux uy kw am v al ac p q nx ny out n)\n  (setq d1 (getpoint \"\\nPick point 1 (first column): \"))\n  (if d1 (setq d1 (trans d1 1 0)))\n  (setq d2 (if d1 (getpoint \"\\nPick point 2 (along the facade): \")))\n  (if d2 (setq d2 (trans d2 1 0)))\n  (if (and d1 d2)\n    (progn\n      (setq dx (- (car d2) (car d1)))\n      (setq dy (- (cadr d2) (cadr d1)))\n      (setq dd (sqrt (+ (* dx dx) (* dy dy))))\n      (if (> dd 1e-9)\n        (progn\n          (setq ux (/ dx dd))\n          (setq uy (/ dy dd))\n          (initget \"Out In Right Left\")\n          (setq kw (getkword \"\\nDirection [Out/In/Right/Left] <Out>: \"))\n          (if (null kw) (setq kw \"Out\"))\n          (setq am (getreal \"\\nShift amount in mm <5>: \"))\n          (if (null am) (setq am 5.0))\n          (setq v (* am 0.001))\n          (cond\n            ((= kw \"Out\")   (setq al 0.0 ac v))\n            ((= kw \"In\")    (setq al 0.0 ac (- v)))\n            ((= kw \"Right\") (setq al v ac 0.0))\n            ((= kw \"Left\")  (setq al (- v) ac 0.0))\n          )\n          (setq out (strcat \"\\n=== \" kw \"  \" (rtos am 2 2) \" mm ===\") n 0)\n          (while (setq p (getpoint \"\\nPick point to adjust (Enter to finish): \"))\n            (setq q (trans p 1 0))\n            (setq nx (+ (car q) (* al ux) (* ac uy)))\n            (setq ny (+ (cadr q) (* al uy) (* ac (- ux))))\n            (setq n (1+ n))\n            (setq out\n              (strcat out\n                \"\\n\\n[\" (itoa n) \"]\"\n                \"\\nOld:  X= \" (rtos (car q) 2 4) \"   Y= \" (rtos (cadr q) 2 4)\n                \"\\nNew:  X= \" (rtos nx 2 4) \"   Y= \" (rtos ny 2 4)))\n            (princ (strcat \"\\n[\" (itoa n) \"] Old: X= \" (rtos (car q) 2 4)\n                           \"  Y= \" (rtos (cadr q) 2 4)\n                           \"   New: X= \" (rtos nx 2 4)\n                           \"  Y= \" (rtos ny 2 4)))\n          )\n          (if (= n 0)\n            (princ \"\\nNo points picked.\")\n            (alert out)\n          )\n        )\n        (princ \"\\nThe two points are the same - pick them further apart.\")\n      )\n    )\n    (princ \"\\nCancelled.\")\n  )\n  (princ)\n)\n(princ \"\\nDSOKY SHIFT v3 loaded - type SHIFT\")\n(princ)\n", ts:0}];
+function lispLoad(){
+  try{
+    var raw=localStorage.getItem(LISP_KEY);
+    if(raw===null){ localStorage.setItem(LISP_KEY, JSON.stringify(LISP_SEED)); return LISP_SEED.slice(); }
+    return JSON.parse(raw)||[];
+  }catch(e){ return LISP_SEED.slice(); }
+}
 function lispSaveAll(a){ try{ localStorage.setItem(LISP_KEY, JSON.stringify(a)); }catch(e){} }
 function lispCopyText(t){ try{ navigator.clipboard.writeText(t); toast('اتنسخ'); }catch(e){ showText(t); } }
+var lispEditIdx=-1;
+function lispEditCancel(){
+  lispEditIdx=-1;
+  var b=document.getElementById('lispSave'); if(b) b.textContent='حفظ';
+  var m=document.getElementById('lispMsg');
+  if(m) m.textContent='الصق كود الليسب هنا واحفظه — بيتخزن على الموبايل وتقدر تنسخه أي وقت';
+}
+function lispEditStart(i){
+  var a=lispLoad(); if(!a[i]) return;
+  lispEditIdx=i;
+  var ta=document.getElementById('lispIn');
+  ta.value=a[i].code;
+  var b=document.getElementById('lispSave'); if(b) b.textContent='تحديث';
+  var m=document.getElementById('lispMsg');
+  if(m) m.textContent='بتعدل: '+a[i].name+' — عدّل الكود واضغط تحديث';
+  try{ ta.scrollIntoView({block:'center'}); }catch(e){}
+  ta.focus();
+}
 function lispRender(){
   var a=lispLoad(), box=document.getElementById('lispList');
   if(!box) return;
@@ -2882,11 +2907,13 @@ function lispRender(){
   a.forEach(function(it,i){
     var d=document.createElement('div'); d.className='lispItem';
     var nm=document.createElement('div'); nm.className='nm'; nm.textContent=it.name;
+    var e=document.createElement('button'); e.textContent='تعديل';
+    e.addEventListener('click',function(){ lispEditStart(i); });
     var c=document.createElement('button'); c.textContent='نسخ';
     c.addEventListener('click',function(){ lispCopyText(it.code); });
     var x=document.createElement('button'); x.textContent='حذف'; x.className='danger';
-    x.addEventListener('click',function(){ var b=lispLoad(); b.splice(i,1); lispSaveAll(b); lispRender(); });
-    d.appendChild(nm); d.appendChild(c); d.appendChild(x); box.appendChild(d);
+    x.addEventListener('click',function(){ var b=lispLoad(); b.splice(i,1); lispSaveAll(b); lispEditCancel(); lispRender(); });
+    d.appendChild(nm); d.appendChild(e); d.appendChild(c); d.appendChild(x); box.appendChild(d);
   });
 }
 document.getElementById('btnLisp').addEventListener('click', function(){
@@ -2900,10 +2927,21 @@ document.getElementById('lispSave').addEventListener('click', function(){
   if(!t){ toast('الصق الكود الأول'); return; }
   var a=lispLoad();
   var m=t.match(/\(defun\s+c:([^\s\)]+)/i);
-  a.push({name:(m?m[1]:('ليسب '+(a.length+1))), code:t, ts:Date.now()});
+  var nm=(m?m[1]:('ليسب '+(a.length+1)));
+  var wasEdit=(lispEditIdx>=0);
+  if(wasEdit && a[lispEditIdx]){
+    nm=a[lispEditIdx].name;
+    a[lispEditIdx]={name:nm, code:t, ts:Date.now()};
+  } else {
+    var k=-1;
+    for(var j=0;j<a.length;j++){ if(a[j].name===nm){ k=j; break; } }
+    if(k>=0){ a[k]={name:nm, code:t, ts:Date.now()}; wasEdit=true; }
+    else a.push({name:nm, code:t, ts:Date.now()});
+  }
   lispSaveAll(a);
   document.getElementById('lispIn').value='';
-  lispRender(); toast('اتحفظ');
+  lispEditCancel();
+  lispRender(); toast(wasEdit?'اتحدث':'اتحفظ');
 });
 document.getElementById('lispCopy').addEventListener('click', function(){
   var t=document.getElementById('lispIn').value.trim();
@@ -2912,6 +2950,7 @@ document.getElementById('lispCopy').addEventListener('click', function(){
 });
 document.getElementById('lispClear').addEventListener('click', function(){
   document.getElementById('lispIn').value='';
+  lispEditCancel();
 });
 
 layout();
