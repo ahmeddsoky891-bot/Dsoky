@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ahmeddsoky891-bot.github.io/Dsoky/sitemap.xml
