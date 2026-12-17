@@ -254,7 +254,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
  return false;};
 </script>
 <div id="bar">
-  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-84</span></div>
+  <div id="barTop"><span id="brand">DSOKY_DXF_ENG</span><span id="info">DSOKY-95</span></div>
   <button id="btnHome" class="nav" title="الرجوع للبداية">✕</button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
@@ -1644,7 +1644,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=84;
+var APP_VER=95;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 function showUpdateBar(L,force){
   try{
@@ -1671,6 +1671,745 @@ window.addEventListener('message', function(ev){
     }
   }catch(e){}
 });
+var BBS_KEY='dsoky_bbs_v1', AREA_KEY='dsoky_rooms_v1';
+function bbsLoad(){ try{ return JSON.parse(localStorage.getItem(BBS_KEY))||[]; }catch(e){ return []; } }
+function bbsSave(a){ try{ localStorage.setItem(BBS_KEY, JSON.stringify(a)); }catch(e){} }
+function roomsLoad(){ try{ return JSON.parse(localStorage.getItem(AREA_KEY))||[]; }catch(e){ return []; } }
+function roomsSave(a){ try{ localStorage.setItem(AREA_KEY, JSON.stringify(a)); }catch(e){} }
+function bbsPanel(){
+  var a=bbsLoad(), h='', tot=0;
+  h+='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">حصر الحديد (BBS)</div>'
+   +'<input id="bbD" placeholder="القطر (مم)" inputmode="decimal"><input id="bbL" placeholder="طول السيخ (م)" inputmode="decimal">'
+   +'<input id="bbN" placeholder="العدد" inputmode="decimal"><input id="bbT" placeholder="الوصف (اختياري)">'
+   +'<button class="primary" data-act="bbsAdd">ضيف</button></div>';
+  h+='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:6px">الجدول</div>';
+  if(!a.length){ h+='<div class="small ar">مفيش صفوف لسه.</div>'; }
+  for(var i=0;i<a.length;i++){
+    var r=a[i], w=0.00617*r.d*r.d*r.l*r.n; tot+=w;
+    h+='<div class="lispItem"><div class="nm">Ø'+r.d+' × '+r.l+'م × '+r.n+(r.t?(' — '+r.t):'')+' = '+cfmt(w,2)+' كجم</div>'
+     +'<button data-act="bbsDel" data-val="'+i+'">حذف</button></div>';
+  }
+  h+='<div class="small ar" style="margin-top:8px">الإجمالي: '+cfmt(tot,2)+' كجم ('+cfmt(tot/1000,3)+' طن)</div>'
+   +'<div class="row"><button data-act="impBbsX">استيراد Excel أو CSV</button></div>'
+   +'<div class="row"><button data-act="bbsXls">تصدير Excel</button><button data-act="bbsCsv">تصدير CSV</button><button class="danger" data-act="bbsClear">مسح الكل</button></div></div>';
+  openPanel('حصر الحديد', h);
+}
+function bbsAdd(){
+  var d=cnum('bbD'), l=cnum('bbL'), n=cnum('bbN'), t=document.getElementById('bbT');
+  if(!isFinite(d)||!isFinite(l)||!isFinite(n)||d<=0||l<=0||n<=0){ toast('اكتب القطر والطول والعدد'); return; }
+  var a=bbsLoad(); a.push({d:d,l:l,n:n,t:t?t.value:''}); bbsSave(a); bbsPanel();
+}
+function roomsPanel(){
+  var a=roomsLoad(), h='', tot=0;
+  h+='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">حصر المساحات</div>'
+   +'<input id="rmN" placeholder="اسم الغرفة"><input id="rmL" placeholder="الطول (م)" inputmode="decimal">'
+   +'<input id="rmW" placeholder="العرض (م)" inputmode="decimal">'
+   +'<button class="primary" data-act="roomsAdd">ضيف</button></div>';
+  h+='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:6px">الجدول</div>';
+  if(!a.length){ h+='<div class="small ar">مفيش غرف لسه.</div>'; }
+  for(var i=0;i<a.length;i++){
+    var r=a[i], ar=r.l*r.w; tot+=ar;
+    h+='<div class="lispItem"><div class="nm">'+(r.n||'غرفة')+': '+cfmt(r.l,2)+' × '+cfmt(r.w,2)+' = '+cfmt(ar,2)+' م²</div>'
+     +'<button data-act="roomsDel" data-val="'+i+'">حذف</button></div>';
+  }
+  h+='<div class="small ar" style="margin-top:8px">الإجمالي: '+cfmt(tot,2)+' م²</div>'
+   +'<div class="row"><button data-act="impRoomsX">استيراد Excel أو CSV</button></div>'
+   +'<div class="row"><button data-act="roomsXls">تصدير Excel</button><button data-act="roomsCsv">تصدير CSV</button><button class="danger" data-act="roomsClear">مسح الكل</button></div></div>';
+  openPanel('حصر المساحات', h);
+}
+function roomsAdd(){
+  var n=document.getElementById('rmN'), l=cnum('rmL'), w=cnum('rmW');
+  if(!isFinite(l)||!isFinite(w)||l<=0||w<=0){ toast('اكتب الطول والعرض'); return; }
+  var a=roomsLoad(); a.push({n:(n?n.value:''),l:l,w:w}); roomsSave(a); roomsPanel();
+}
+function inflateRaw(u8){
+  if(typeof DecompressionStream==='undefined') return Promise.reject(new Error('no-inflate'));
+  var ds=new DecompressionStream('deflate-raw');
+  var stream=new Blob([u8]).stream().pipeThrough(ds);
+  return new Response(stream).arrayBuffer().then(function(b){ return new Uint8Array(b); });
+}
+function zipEntries(u8){
+  var i, eocd=-1;
+  for(i=u8.length-22;i>=0 && i>u8.length-66000;i--){
+    if(u8[i]===0x50&&u8[i+1]===0x4b&&u8[i+2]===0x05&&u8[i+3]===0x06){ eocd=i; break; }
+  }
+  if(eocd<0) return null;
+  var n=u8[eocd+10]|(u8[eocd+11]<<8);
+  var off=u8[eocd+16]|(u8[eocd+17]<<8)|(u8[eocd+18]<<16)|(u8[eocd+19]<<24);
+  var out={}, p=off, k, j;
+  for(k=0;k<n;k++){
+    if(!(u8[p]===0x50&&u8[p+1]===0x4b&&u8[p+2]===0x01&&u8[p+3]===0x02)) break;
+    var method=u8[p+10]|(u8[p+11]<<8);
+    var csize=u8[p+20]|(u8[p+21]<<8)|(u8[p+22]<<16)|(u8[p+23]<<24);
+    var nlen=u8[p+28]|(u8[p+29]<<8);
+    var elen=u8[p+30]|(u8[p+31]<<8);
+    var clen=u8[p+32]|(u8[p+33]<<8);
+    var lho=u8[p+42]|(u8[p+43]<<8)|(u8[p+44]<<16)|(u8[p+45]<<24);
+    var name='';
+    for(j=0;j<nlen;j++) name+=String.fromCharCode(u8[p+46+j]);
+    var lnlen=u8[lho+26]|(u8[lho+27]<<8);
+    var lelen=u8[lho+28]|(u8[lho+29]<<8);
+    var dstart=lho+30+lnlen+lelen;
+    out[name]={method:method, data:u8.subarray(dstart, dstart+csize)};
+    p+=46+nlen+elen+clen;
+  }
+  return out;
+}
+function getZipEntry(z,name){
+  var e=z[name]; if(!e) return Promise.resolve(new Uint8Array(0));
+  if(e.method===0) return Promise.resolve(e.data);
+  return inflateRaw(e.data);
+}
+function parseSharedStrings(txt){
+  var out=[], re=/<si>([\s\S]*?)<\/si>/g, m, re2=/<t[^>]*>([\s\S]*?)<\/t>/g, mm, buf;
+  while((m=re.exec(txt))){
+    buf=''; re2.lastIndex=0;
+    while((mm=re2.exec(m[1]))){ buf+=mm[1]; }
+    out.push(buf.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"'));
+  }
+  return out;
+}
+function parseSheetRows(txt, shared){
+  var rows=[], reRow=/<row[^>]*>([\s\S]*?)<\/row>/g, m;
+  while((m=reRow.exec(txt))){
+    var rowArr=[], reC=/<c r="([A-Z]+)(\d+)"([^>]*)>([\s\S]*?)<\/c>/g, mc;
+    while((mc=reC.exec(m[1]))){
+      var col=0, nm=mc[1], i;
+      for(i=0;i<nm.length;i++){ col=col*26+(nm.charCodeAt(i)-64); }
+      var v='', mv=/<v>([\s\S]*?)<\/v>/.exec(mc[4]);
+      if(mv) v=mv[1];
+      if(mc[3].indexOf('t="s"')>-1 && v!==''){ v=shared[Number(v)]||''; }
+      rowArr[col-1]=v;
+    }
+    rows.push(rowArr);
+  }
+  return rows;
+}
+function readXlsxFile(file){
+  return file.arrayBuffer().then(function(buf){
+    var z=zipEntries(new Uint8Array(buf));
+    if(!z) throw new Error('bad zip');
+    var sheetName=null, k;
+    for(k in z){ if(/^xl\/worksheets\/sheet1\.xml$/.test(k)){ sheetName=k; break; } }
+    if(!sheetName){ for(k in z){ if(/^xl\/worksheets\/.*\.xml$/.test(k)){ sheetName=k; break; } } }
+    if(!sheetName) throw new Error('no sheet');
+    var jobs=[getZipEntry(z,sheetName)];
+    if(z['xl/sharedStrings.xml']) jobs.push(getZipEntry(z,'xl/sharedStrings.xml'));
+    return Promise.all(jobs).then(function(res){
+      var sheetTxt=new TextDecoder().decode(res[0]);
+      var shared=res[1]?parseSharedStrings(new TextDecoder().decode(res[1])):[];
+      return parseSheetRows(sheetTxt, shared);
+    });
+  });
+}
+function importSheet(kind){
+  var inp=document.createElement('input');
+  inp.type='file'; inp.accept='.xlsx,.csv,text/csv';
+  inp.onchange=function(ev){
+    var f=ev.target.files&&ev.target.files[0]; if(!f) return;
+    var isXlsx=/\.xlsx$/i.test(f.name);
+    var done=function(rows){
+      var added=0, i, c;
+      if(kind==='rooms'){
+        var ra=roomsLoad();
+        for(i=0;i<rows.length;i++){
+          c=rows[i]; if(!c||c.length<3) continue;
+          var L=parseFloat(c[1]), W=parseFloat(c[2]);
+          if(!isFinite(L)||!isFinite(W)) continue;
+          ra.push({n:String(c[0]||''), l:L, w:W}); added++;
+        }
+        roomsSave(ra); toast('اتضاف '+added+' غرفة'); roomsPanel();
+      } else {
+        var ba=bbsLoad();
+        for(i=0;i<rows.length;i++){
+          c=rows[i]; if(!c||c.length<3) continue;
+          var d=parseFloat(c[0]), l2=parseFloat(c[1]), n2=parseFloat(c[2]);
+          if(!isFinite(d)||!isFinite(l2)||!isFinite(n2)) continue;
+          ba.push({d:d,l:l2,n:n2,t:String(c[3]||'')}); added++;
+        }
+        bbsSave(ba); toast('اتضاف '+added+' صف'); bbsPanel();
+      }
+    };
+    if(isXlsx){
+      readXlsxFile(f).then(done).catch(function(e){ toast('مش قادر يقرا الملف — جرّب CSV'); });
+    } else {
+      var rd=new FileReader();
+      rd.onload=function(){
+        var lines=String(rd.result||'').split(/\r?\n/), rows=[];
+        for(var i=0;i<lines.length;i++){ if(lines[i].trim()) rows.push(lines[i].split(',')); }
+        done(rows);
+      };
+      rd.readAsText(f);
+    }
+  };
+  inp.click();
+}
+function dxfSigs(text){
+  var parsed=parseDXF(text), built=buildShapes(parsed);
+  var arr=built.shapes||[], out=[], i;
+  for(i=0;i<arr.length;i++){ out.push(cmpSig(arr[i])); }
+  return out;
+}
+function diffLists(a,b){
+  var ca={}, cb={}, k, added=0, removed=0, exAdd=[], exRem=[], i;
+  for(i=0;i<a.length;i++) ca[a[i]]=(ca[a[i]]||0)+1;
+  for(i=0;i<b.length;i++) cb[b[i]]=(cb[b[i]]||0)+1;
+  for(k in cb){ if(!ca[k]){ added+=cb[k]; if(exAdd.length<5) exAdd.push(k); } else if(cb[k]>ca[k]){ added+=cb[k]-ca[k]; } }
+  for(k in ca){ if(!cb[k]){ removed+=ca[k]; if(exRem.length<5) exRem.push(k); } else if(ca[k]>cb[k]){ removed+=ca[k]-cb[k]; } }
+  return {added:added, removed:removed, exAdd:exAdd, exRem:exRem, nA:a.length, nB:b.length};
+}
+function cmpFilesPanel(){
+  var h='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">مقارنة ملفين DXF</div>'
+   +'<div class="small ar">الملف الأول</div><input type="file" id="cmpA" accept=".dxf">'
+   +'<div class="small ar">الملف الثاني</div><input type="file" id="cmpB" accept=".dxf">'
+   +'<button class="primary" data-act="doCmpFiles">قارن</button>'
+   +'<div id="cmpFileOut" class="small ar"></div></div>';
+  openPanel('مقارنة ملفين', h);
+}
+function doCmpFiles(){
+  var a=document.getElementById('cmpA'), b=document.getElementById('cmpB'), o=document.getElementById('cmpFileOut');
+  if(!o) return;
+  if(!a||!a.files[0]||!b||!b.files[0]){ o.textContent='اختار الملفين الأول'; return; }
+  o.textContent='بيقرا...';
+  var ra=new FileReader(), rb=new FileReader(), ta=null, tb=null;
+  function go(){
+    if(ta===null||tb===null) return;
+    try{
+      var sa=dxfSigs(ta), sb=dxfSigs(tb);
+      var d=diffLists(sa,sb);
+      var h='عناصر الملف الأول: '+d.nA+'<br>عناصر الملف الثاني: '+d.nB
+       +'<br><span style="color:#7ee2a8">في التاني بس: '+d.added+'</span>'
+       +'<br><span style="color:#ff9aa2">في الأول بس: '+d.removed+'</span>';
+      if(d.exAdd.length) h+='<br>أمثلة اتضافت: '+d.exAdd.slice(0,3).join(' · ');
+      if(d.exRem.length) h+='<br>أمثلة اتشالت: '+d.exRem.slice(0,3).join(' · ');
+      o.innerHTML=h;
+    }catch(e){ o.textContent='في مشكلة في قراءة الملفات'; }
+  }
+  ra.onload=function(){ ta=String(ra.result||''); go(); };
+  rb.onload=function(){ tb=String(rb.result||''); go(); };
+  ra.readAsText(a.files[0]); rb.readAsText(b.files[0]);
+}
+function libExtras(kind){
+  var w=cnum('lbW'), h=cnum('lbH');
+  if(!isFinite(w)||w<=0) w=2;
+  if(!isFinite(h)||h<=0) h=2;
+  var cvs=document.getElementById('cv');
+  var p=toWorld(cvs.clientWidth/2, cvs.clientHeight/2);
+  var x=p[0]-w/2, y=p[1]-h/2, add=[];
+  if(kind==='lift'){
+    add.push({kind:'poly',pts:[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]],col:'#6cf'});
+    add.push({kind:'line',pts:[[x,y],[x+w,y+h]],col:'#6cf'});
+    add.push({kind:'line',pts:[[x,y+h],[x+w,y]],col:'#6cf'});
+  } else if(kind==='bed'){
+    add.push({kind:'poly',pts:[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]],col:'#6cf'});
+    add.push({kind:'line',pts:[[x,y+h*0.75],[x+w,y+h*0.75]],col:'#6cf'});
+    add.push({kind:'line',pts:[[x+w*0.15,y+h*0.78],[x+w*0.15,y+h*0.95]],col:'#6cf'});
+  } else if(kind==='sofa'){
+    add.push({kind:'poly',pts:[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]],col:'#6cf'});
+    add.push({kind:'line',pts:[[x,y+h*0.3],[x+w,y+h*0.3]],col:'#6cf'});
+    add.push({kind:'line',pts:[[x+w*0.2,y],[x+w*0.2,y+h*0.3]],col:'#6cf'});
+    add.push({kind:'line',pts:[[x+w*0.8,y],[x+w*0.8,y+h*0.3]],col:'#6cf'});
+  } else if(kind==='wc'){
+    add.push({kind:'poly',pts:[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]],col:'#6cf'});
+    add.push({kind:'circle',c:[x+w/2,y+h*0.55],r:Math.min(w,h)*0.28,col:'#6cf'});
+    add.push({kind:'line',pts:[[x+w*0.15,y+h*0.95],[x+w*0.85,y+h*0.95]],col:'#6cf'});
+  } else if(kind==='sink'){
+    add.push({kind:'poly',pts:[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]],col:'#6cf'});
+    add.push({kind:'circle',c:[x+w/2,y+h/2],r:Math.min(w,h)*0.35,col:'#6cf'});
+    add.push({kind:'circle',c:[x+w/2,y+h*0.18],r:Math.min(w,h)*0.07,col:'#6cf'});
+  }
+  if(!add.length) return;
+  mutateShapes(function(){ for(var j=0;j<add.length;j++){ shapes.push(add[j]); drawn.push(add[j]); } });
+  saveDrawn(); draw(); toast('اتضاف في وسط الشاشة');
+}
+function coverCalc(){
+  var L=cnum('cvL'), H=cnum('cvH'), A=cnum('cvA'), o=document.getElementById('cvOut');
+  if(!o) return;
+  if(!isFinite(L)||!isFinite(H)||L<=0||H<=0){ o.textContent='اكتب طول وارتفاع الواجهة'; return; }
+  var gross=L*H, open=(isFinite(A)&&A>0)?A:0, net=gross-open;
+  var pw=cnum('cvPW'), ph=cnum('cvPH');
+  var h='مساحة الواجهة: '+cfmt(gross,2)+' م²<br>الفتحات: '+cfmt(open,2)+' م²<br>صافي الكسوة: '+cfmt(net,2)+' م²';
+  if(isFinite(pw)&&isFinite(ph)&&pw>0&&ph>0){ h+='<br>عدد الألواح: '+Math.ceil(net/(pw*ph))+' لوح ('+pw+'×'+ph+' م)'; }
+  o.innerHTML=h;
+}
+function columnSpread(){
+  var L=cnum('clL'), n=cnum('clN'), o=document.getElementById('clOut');
+  if(!o) return;
+  if(!isFinite(L)||!isFinite(n)||L<=0||n<=0){ o.textContent='اكتب طول الواجهة وعدد الأعمدة'; return; }
+  var bays=Math.floor(n)-1;
+  o.innerHTML='المسافة بين كل عمودين: '+cfmt(bays>0?L/bays:L,3)+' م<br>عدد البحور: '+Math.max(bays,0);
+}
+function facadeCalcPanel(){
+  var h='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">حساب الكسوات</div>'
+   +'<input id="cvL" placeholder="طول الواجهة (م)" inputmode="decimal"><input id="cvH" placeholder="ارتفاع الواجهة (م)" inputmode="decimal">'
+   +'<input id="cvA" placeholder="مساحة الفتحات (م²) اختياري" inputmode="decimal">'
+   +'<input id="cvPW" placeholder="عرض اللوح (م) اختياري" inputmode="decimal"><input id="cvPH" placeholder="ارتفاع اللوح (م) اختياري" inputmode="decimal">'
+   +'<button class="primary" data-act="doCover">احسب الكسوة</button><div id="cvOut" class="small ar"></div></div>';
+  h+='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">توزيع الأعمدة</div>'
+   +'<input id="clL" placeholder="طول الواجهة (م)" inputmode="decimal"><input id="clN" placeholder="عدد الأعمدة" inputmode="decimal">'
+   +'<button class="primary" data-act="doColumns">احسب</button><div id="clOut" class="small ar"></div></div>';
+  openPanel('الكسوات والأعمدة', h);
+}
+function stirrupCalc(){
+  var w=cnum('srW'), h=cnum('srH'), cv=cnum('srC'), n=cnum('srN'), d=cnum('srD'), was=cnum('srWas'), o=document.getElementById('srOut');
+  if(!o) return;
+  if(!isFinite(w)||!isFinite(h)||w<=0||h<=0){ o.textContent='اكتب عرض وارتفاع الكانة'; return; }
+  if(!isFinite(cv)||cv<=0) cv=0.04;
+  if(!isFinite(n)||n<=0) n=1;
+  if(!isFinite(d)||d<=0) d=8;
+  var per=2*((w-2*cv)+(h-2*cv))+2*10*d/1000;
+  var tot=per*n, kg=0.00617*d*d*tot;
+  var waste=(isFinite(was)&&was>0)?was:0;
+  var kgw=kg*(1+waste/100);
+  o.innerHTML='طول الكانة الواحدة: '+cfmt(per,3)+' م<br>عدد الكانات: '+Math.floor(n)
+   +'<br>الوزن: '+cfmt(kg,2)+' كجم'
+   +(waste? ('<br>مع هالك '+cfmt(waste,1)+'%: '+cfmt(kgw,2)+' كجم') : '');
+}
+function stirrupPanel(){
+  var h='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">حصر الكانات</div>'
+   +'<input id="srW" placeholder="عرض المقطع (م)" inputmode="decimal"><input id="srH" placeholder="ارتفاع المقطع (م)" inputmode="decimal">'
+   +'<input id="srC" placeholder="الغطاء (م) افتراضي 0.04" inputmode="decimal"><input id="srD" placeholder="قطر الكانة (مم) افتراضي 8" inputmode="decimal">'
+   +'<input id="srN" placeholder="عدد الكانات" inputmode="decimal"><input id="srWas" placeholder="نسبة الهالك % اختياري" inputmode="decimal">'
+   +'<button class="primary" data-act="doStirrup">احسب</button><div id="srOut" class="small ar"></div></div>';
+  openPanel('حصر الكانات', h);
+}
+function importCsv(kind){
+  var inp=document.createElement('input');
+  inp.type='file'; inp.accept='.csv,text/csv,.txt';
+  inp.onchange=function(ev){
+    var f=ev.target.files&&ev.target.files[0]; if(!f) return;
+    var rd=new FileReader();
+    rd.onload=function(){
+      var lines=String(rd.result||'').split(/\r?\n/), i, c, added=0;
+      if(kind==='rooms'){
+        var ra=roomsLoad();
+        for(i=0;i<lines.length;i++){
+          c=lines[i].split(','); if(c.length<3) continue;
+          var L=parseFloat(c[1]), W=parseFloat(c[2]);
+          if(!isFinite(L)||!isFinite(W)) continue;
+          ra.push({n:(c[0]||'').replace(/^"|"$/g,''), l:L, w:W}); added++;
+        }
+        roomsSave(ra); toast('اتضاف '+added+' غرفة'); roomsPanel();
+      } else {
+        var ba=bbsLoad();
+        for(i=0;i<lines.length;i++){
+          c=lines[i].split(','); if(c.length<3) continue;
+          var d=parseFloat(c[0]), l2=parseFloat(c[1]), n2=parseFloat(c[2]);
+          if(!isFinite(d)||!isFinite(l2)||!isFinite(n2)) continue;
+          ba.push({d:d,l:l2,n:n2,t:(c[3]||'').replace(/^"|"$/g,'')}); added++;
+        }
+        bbsSave(ba); toast('اتضاف '+added+' صف'); bbsPanel();
+      }
+    };
+    rd.readAsText(f);
+  };
+  inp.click();
+}
+function layerRenamePanel(){
+  var names=Object.keys(layers||{});
+  var h='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">تعديل اسم طبقة</div>';
+  if(!names.length){ h+='<div class="small ar">مفيش طبقات.</div>'; }
+  h+='<input id="lrOld" placeholder="اسم الطبقة الحالي">';
+  if(names.length){ h+='<div class="small ar">الطبقات: '+names.slice(0,20).join(' · ')+'</div>'; }
+  h+='<input id="lrNew" placeholder="الاسم الجديد">'
+   +'<button class="primary" data-act="doLayerRename">غيّر الاسم</button>'
+   +'<div id="lrOut" class="small ar"></div></div>';
+  openPanel('تعديل أسماء الطبقات', h);
+}
+function doLayerRename(){
+  var a=document.getElementById('lrOld'), b=document.getElementById('lrNew'), o=document.getElementById('lrOut');
+  if(!a||!b) return;
+  var oldN=(a.value||'').trim(), newN=(b.value||'').trim();
+  if(!oldN||!newN){ if(o) o.textContent='اكتب الاسم القديم والجديد'; return; }
+  var n=0;
+  mutateShapes(function(){
+    for(var i=0;i<shapes.length;i++){ if(shapes[i].layer===oldN){ shapes[i].layer=newN; n++; } }
+  });
+  if(layers && layers[oldN]){ layers[newN]=layers[oldN]; delete layers[oldN]; }
+  saveDrawn(); showLayerPanel(); draw();
+  if(o) o.textContent='اتغير اسم '+n+' عنصر';
+  toast('اتغير');
+}
+function autoDim(){
+  var add=[], i, s;
+  for(i=0;i<drawn.length;i++){
+    s=drawn[i];
+    if(s.kind!=='line'||!s.pts||s.pts.length<2) continue;
+    var p1=s.pts[0], p2=s.pts[1];
+    var dx=p2[0]-p1[0], dy=p2[1]-p1[1];
+    var L=Math.sqrt(dx*dx+dy*dy);
+    if(L<1e-6) continue;
+    var ux=dx/L, uy=dy/L, nx=-uy, ny=ux;
+    var off=Math.max(L*0.12, 0.25);
+    var a=[p1[0]+nx*off, p1[1]+ny*off], b=[p2[0]+nx*off, p2[1]+ny*off];
+    var asz=Math.min(off*0.45, 0.22);
+    add.push({kind:'line',pts:[p1,a],col:'#ffd166'});
+    add.push({kind:'line',pts:[p2,b],col:'#ffd166'});
+    add.push({kind:'line',pts:[a,b],col:'#ffd166'});
+    add.push({kind:'poly',pts:[a,[a[0]+ux*asz+nx*asz*0.3,a[1]+uy*asz+ny*asz*0.3],[a[0]+ux*asz-nx*asz*0.3,a[1]+uy*asz-ny*asz*0.3],a],col:'#ffd166'});
+    add.push({kind:'poly',pts:[b,[b[0]-ux*asz+nx*asz*0.3,b[1]-uy*asz+ny*asz*0.3],[b[0]-ux*asz-nx*asz*0.3,b[1]-uy*asz-ny*asz*0.3],b],col:'#ffd166'});
+    add.push({kind:'text', p:[(a[0]+b[0])/2+nx*asz*0.8,(a[1]+b[1])/2+ny*asz*0.8], t:cfmt(L,2), h:labelH, col:'#ffd166'});
+  }
+  if(!add.length){ toast('مفيش خطوط في الرسمة'); return; }
+  mutateShapes(function(){ for(var j=0;j<add.length;j++){ shapes.push(add[j]); drawn.push(add[j]); } });
+  saveDrawn(); draw(); toast('اتعمل '+Math.round(add.length/6)+' بُعد');
+}
+function revisionCloud(){
+  var pts=[], i, s, minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  for(i=0;i<drawn.length;i++){
+    s=drawn[i];
+    var arr = s.pts ? s.pts : (s.c ? [s.c] : (s.p ? [s.p] : null));
+    if(!arr) continue;
+    for(var j=0;j<arr.length;j++){
+      var x=arr[j][0], y=arr[j][1];
+      if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y;
+    }
+  }
+  if(!isFinite(minX)){ toast('مفيش عناصر في الرسمة'); return; }
+  var pad=Math.max((maxX-minX),(maxY-minY))*0.05||0.5;
+  minX-=pad; minY-=pad; maxX+=pad; maxY+=pad;
+  var w=maxX-minX, hh=maxY-minY, per=2*(w+hh), steps=Math.max(24,Math.round(per/0.4));
+  var cloud=[], t, d, cx, cy;
+  for(i=0;i<=steps;i++){
+    t=i/steps; d=t*per;
+    if(d<=w){ cx=minX+d; cy=minY; }
+    else if(d<=w+hh){ cx=maxX; cy=minY+(d-w); }
+    else if(d<=2*w+hh){ cx=maxX-(d-w-hh); cy=maxY; }
+    else { cx=minX; cy=maxY-(d-2*w-hh); }
+    var bump=Math.sin(t*Math.PI*steps/6)*Math.min(w,hh)*0.03;
+    cloud.push([cx+bump, cy+bump]);
+  }
+  var shape={kind:'poly', pts:cloud, col:'#ff6b6b'};
+  mutateShapes(function(){ shapes.push(shape); drawn.push(shape); });
+  saveDrawn(); draw(); toast('اتعملت علامة التعديل');
+}
+function libInsert(kind){
+  var w=cnum('lbW'), h=cnum('lbH');
+  if(!isFinite(w)||w<=0) w=1;
+  if(!isFinite(h)||h<=0) h=2.1;
+  var cvs=document.getElementById('cv');
+  var p=toWorld(cvs.clientWidth/2, cvs.clientHeight/2);
+  var x=p[0]-w/2, y=p[1]-h/2, add=[], i, t, a;
+  if(kind==='door'){
+    add.push({kind:'line',pts:[[x,y],[x+w,y]],col:'#6cf'});
+    add.push({kind:'line',pts:[[x,y],[x,y+h]],col:'#6cf'});
+    var pts=[];
+    for(i=0;i<=16;i++){ t=i/16; a=Math.PI/2*t; pts.push([x+w*Math.cos(a), y+w*Math.sin(a)]); }
+    add.push({kind:'poly',pts:pts,col:'#6cf'});
+  } else if(kind==='window'){
+    add.push({kind:'line',pts:[[x,y],[x+w,y]],col:'#6cf'});
+    add.push({kind:'line',pts:[[x,y+h],[x+w,y+h]],col:'#6cf'});
+    add.push({kind:'line',pts:[[x,y],[x,y+h]],col:'#6cf'});
+    add.push({kind:'line',pts:[[x+w,y],[x+w,y+h]],col:'#6cf'});
+    add.push({kind:'line',pts:[[x,y+h/2],[x+w,y+h/2]],col:'#6cf'});
+  } else if(kind==='stairs'){
+    add.push({kind:'poly',pts:[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]],col:'#6cf'});
+    var n=Math.max(3,Math.round(h/0.3));
+    for(i=1;i<n;i++){ var yy=y+h*i/n; add.push({kind:'line',pts:[[x,yy],[x+w,yy]],col:'#6cf'}); }
+  } else if(kind==='column'){
+    add.push({kind:'circle',c:[x+w/2,y+h/2],r:Math.max(w,h)/2,col:'#6cf'});
+  }
+  if(!add.length) return;
+  mutateShapes(function(){ for(var j=0;j<add.length;j++){ shapes.push(add[j]); drawn.push(add[j]); } });
+  saveDrawn(); draw(); toast('اتضاف في وسط الشاشة');
+}
+function archLibPanel(){
+  var h='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">مكتبة العناصر المعمارية</div>'
+   +'<input id="lbW" placeholder="العرض (م)" inputmode="decimal"><input id="lbH" placeholder="الارتفاع أو الطول (م)" inputmode="decimal">'
+   +'<div class="small ar">سيبهم فاضيين لو عايز المقاسات الافتراضية.</div></div>'
+   +'<div class="card">'
+   +'<button data-act="libDoor">🚪 باب</button>'
+   +'<button data-act="libWindow">🪟 شباك</button>'
+   +'<button data-act="libStairs">🪜 سلم</button>'
+   +'<button data-act="libColumn">⬤ عمود</button>'
+   +'<button data-act="libLift">🛗 مصعد</button>'
+   +'<button data-act="libBed">🛏 سرير</button>'
+   +'<button data-act="libSofa">🛋 كنبة</button>'
+   +'<button data-act="libWc">🚽 مرحاض</button>'
+   +'<button data-act="libSink">🚰 حوض</button>'
+   +'</div><div class="card"><div class="small ar">العنصر بيتحط في وسط الشاشة، وتقدر تحركه بأداة تحريك.</div></div>';
+  openPanel('مكتبة العناصر', h);
+}
+var CMP_KEY='dsoky_cmp_v1';
+function cmpSig(s){
+  var k=s.kind;
+  if(s.pts) return k+':'+s.pts.map(function(p){ return Math.round(p[0]*1000)/1000+','+Math.round(p[1]*1000)/1000; }).join(';');
+  if(s.c) return k+':'+(Math.round(s.c[0]*1000)/1000)+','+(Math.round(s.c[1]*1000)/1000)+','+(Math.round((s.r||0)*1000)/1000);
+  if(s.p) return k+':'+(Math.round(s.p[0]*1000)/1000)+','+(Math.round(s.p[1]*1000)/1000);
+  return k;
+}
+function cmpPanel(){
+  var snap=null;
+  try{ snap=JSON.parse(localStorage.getItem(CMP_KEY)); }catch(e){}
+  var h='<div class="card"><div class="small ar">'
+   +(snap? ('النسخة المحفوظة: '+new Date(snap.ts).toLocaleString('ar-EG')+' — عدد العناصر '+snap.list.length)
+         : 'مفيش نسخة محفوظة لسه. خد نسخة الأول.')
+   +'</div>'
+   +'<button class="primary" data-act="cmpTake">خد نسخة من الرسمة الحالية</button>'
+   +'<button data-act="cmpRun">قارن بالنسخة</button>'
+   +'<div id="cmpOut" class="small ar"></div></div>';
+  openPanel('مقارنة رسمتين', h);
+}
+function cmpTake(){
+  var list=drawn.map(cmpSig);
+  try{ localStorage.setItem(CMP_KEY, JSON.stringify({ts:Date.now(), list:list})); }catch(e){}
+  toast('اتخدت نسخة ('+list.length+' عنصر)'); cmpPanel();
+}
+function cmpRun(){
+  var o=document.getElementById('cmpOut'); if(!o) return;
+  var snap=null; try{ snap=JSON.parse(localStorage.getItem(CMP_KEY)); }catch(e){}
+  if(!snap){ o.textContent='خد نسخة الأول'; return; }
+  var cur=drawn.map(cmpSig);
+  var a={}, b={}, i, k;
+  for(i=0;i<snap.list.length;i++){ a[snap.list[i]]=(a[snap.list[i]]||0)+1; }
+  for(i=0;i<cur.length;i++){ b[cur[i]]=(b[cur[i]]||0)+1; }
+  var added=0, removed=0;
+  for(k in b){ if(!a[k]) added+=b[k]; else if(b[k]>a[k]) added+=b[k]-a[k]; }
+  for(k in a){ if(!b[k]) removed+=a[k]; else if(a[k]>b[k]) removed+=a[k]-b[k]; }
+  o.innerHTML='العناصر دلوقتي: '+cur.length+'<br>في النسخة: '+snap.list.length
+   +'<br><span style="color:#7ee2a8">متضاف: '+added+'</span>'
+   +'<br><span style="color:#ff9aa2">اتشال: '+removed+'</span>'
+   +'<br>'+(added===0&&removed===0?'مفيش فرق':'في فرق');
+}
+function pdfFromCanvas(c2, fname){
+  try{
+    var jpg=c2.toDataURL('image/jpeg',0.92).split(',')[1];
+    var bin=atob(jpg), img=new Uint8Array(bin.length), i;
+    for(i=0;i<bin.length;i++) img[i]=bin.charCodeAt(i);
+    var W=c2.width, H=c2.height;
+    var enc=new TextEncoder(), chunks=[], off=0, xref=[];
+    function add(x){ var u=(typeof x==='string')?enc.encode(x):x; chunks.push(u); off+=u.length; }
+    add('%PDF-1.4\n');
+    xref[1]=off; add('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+    xref[2]=off; add('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+    xref[3]=off; add('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n');
+    xref[4]=off;
+    add('4 0 obj\n<< /Type /XObject /Subtype /Image /Width '+W+' /Height '+H+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+img.length+' >>\nstream\n');
+    add(img); add('\nendstream\nendobj\n');
+    var content='q '+W+' 0 0 '+H+' 0 0 cm /Im0 Do Q\n';
+    xref[5]=off;
+    add('5 0 obj\n<< /Length '+content.length+' >>\nstream\n'+content+'endstream\nendobj\n');
+    var xrefPos=off, xr='xref\n0 6\n0000000000 65535 f \n', k;
+    for(k=1;k<=5;k++){ xr+=('0000000000'+xref[k]).slice(-10)+' 00000 n \n'; }
+    add(xr);
+    add('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xrefPos+'\n%%EOF');
+    var total=0, q;
+    for(q=0;q<chunks.length;q++) total+=chunks[q].length;
+    var out=new Uint8Array(total), pos=0;
+    for(q=0;q<chunks.length;q++){ out.set(chunks[q],pos); pos+=chunks[q].length; }
+    downloadBlob(fname||'dsoky.pdf', new Blob([out],{type:'application/pdf'}));
+  }catch(e){ toast('مش قادر يعمل PDF'); }
+}
+function sheetPdf(){
+  try{
+    var src=document.getElementById('cv');
+    var pad=36, tb=110;
+    var c=document.createElement('canvas');
+    c.width=src.width+pad*2; c.height=src.height+pad*2+tb;
+    var g=c.getContext('2d');
+    g.fillStyle='#ffffff'; g.fillRect(0,0,c.width,c.height);
+    g.drawImage(src,pad,pad);
+    g.strokeStyle='#111'; g.lineWidth=3; g.strokeRect(10,10,c.width-20,c.height-20);
+    var ty=c.height-tb;
+    g.beginPath(); g.moveTo(10,ty); g.lineTo(c.width-10,ty); g.stroke();
+    g.fillStyle='#111'; g.textAlign='right'; g.direction='rtl';
+    var prj=(document.getElementById('shT')||{}).value||'';
+    var eng=(document.getElementById('shE')||{}).value||'Ahmed Dsoky';
+    var scl=(document.getElementById('shS')||{}).value||'';
+    var d=new Date().toLocaleDateString('ar-EG');
+    g.font='bold 22px sans-serif';
+    g.fillText(prj||'رسمة', c.width-30, ty+38);
+    g.font='18px sans-serif';
+    g.fillText('المهندس: '+eng, c.width-30, ty+72);
+    g.textAlign='left';
+    g.fillText('التاريخ: '+d, 30, ty+72);
+    g.fillText('المقياس: '+(scl||'-'), 30, ty+38);
+    pdfFromCanvas(c,'dsoky-sheet.pdf');
+  }catch(e){ toast('مش قادر يعمل اللوحة'); }
+}
+function sheetPanel(){
+  var h='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">لوحة الطباعة</div>'
+   +'<input id="shT" placeholder="اسم المشروع">'
+   +'<input id="shE" placeholder="اسم المهندس (افتراضي Ahmed Dsoky)">'
+   +'<input id="shS" placeholder="المقياس مثال 1:100">'
+   +'<button class="primary" data-act="doSheet">اعمل لوحة PDF</button>'
+   +'<div class="small ar">اللوحة بتحتوي الرسمة وإطار وخانة بالاسم والتاريخ والمقياس.</div></div>';
+  openPanel('لوحة الطباعة', h);
+}
+function xmlEsc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function xlsExport(name, sheetName, headers, rows){
+  var x='<?xml version="1.0"?>\n<?mso-application progid="Excel.Sheet"?>\n'
+   +'<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'
+   +'<Worksheet ss:Name="'+xmlEsc(sheetName)+'"><Table>';
+  x+='<Row>';
+  for(var i=0;i<headers.length;i++){ x+='<Cell><Data ss:Type="String">'+xmlEsc(headers[i])+'</Data></Cell>'; }
+  x+='</Row>';
+  for(var j=0;j<rows.length;j++){
+    x+='<Row>';
+    for(var k=0;k<rows[j].length;k++){
+      var v=rows[j][k];
+      var num=(typeof v==='number' && isFinite(v));
+      x+='<Cell><Data ss:Type="'+(num?'Number':'String')+'">'+xmlEsc(num?String(v):v)+'</Data></Cell>';
+    }
+    x+='</Row>';
+  }
+  x+='</Table></Worksheet></Workbook>';
+  return download(name, x, 'application/vnd.ms-excel;charset=utf-8');
+}
+function bbsExcel(){
+  var a=bbsLoad(), rows=[], tot=0;
+  for(var i=0;i<a.length;i++){ var r=a[i], w=0.00617*r.d*r.d*r.l*r.n; tot+=w; rows.push([r.d, r.l, r.n, (r.t||''), Math.round(w*1000)/1000]); }
+  rows.push(['','','','الإجمالي', Math.round(tot*1000)/1000]);
+  return xlsExport('dsoky-bbs.xls','BBS',['القطر (مم)','الطول (م)','العدد','الوصف','الوزن (كجم)'], rows);
+}
+function roomsExcel(){
+  var a=roomsLoad(), rows=[], tot=0;
+  for(var i=0;i<a.length;i++){ var r=a[i], ar=r.l*r.w; tot+=ar; rows.push([(r.n||''), r.l, r.w, Math.round(ar*100)/100]); }
+  rows.push(['','','الإجمالي', Math.round(tot*100)/100]);
+  return xlsExport('dsoky-areas.xls','Areas',['الغرفة','الطول (م)','العرض (م)','المساحة (م²)'], rows);
+}
+function facadeSplit(){
+  var L=cnum('fsL'), n=cnum('fsN'), o=document.getElementById('fsOut');
+  if(!o) return;
+  if(!isFinite(L)||!isFinite(n)||L<=0||n<=0){ o.textContent='اكتب الطول الكلي وعدد الأقسام'; return; }
+  var sp=L/n;
+  o.innerHTML='المسافة بين كل قسم: '+cfmt(sp,3)+' م<br>عدد الأقسام: '+Math.floor(n)+'<br>الطول الكلي: '+cfmt(L,2)+' م';
+}
+function facadePanel(){
+  var h='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">تقسيم واجهة</div>'
+   +'<input id="fsL" placeholder="الطول الكلي (م)" inputmode="decimal"><input id="fsN" placeholder="عدد الأقسام" inputmode="decimal">'
+   +'<button class="primary" data-act="doFacadeSplit">احسب</button><div id="fsOut" class="small ar"></div></div>';
+  h+='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">ترقيم الفتحات</div>'
+   +'<button data-act="doNum">افتح أداة الترقيم</button>'
+   +'<div class="small ar">دوس على الفتحات اللي عايز ترقمها، والأرقام هتتكتب على الرسمة.</div></div>';
+  openPanel('أدوات الواجهات', h);
+}
+function cnum(id){ var e=document.getElementById(id); if(!e) return NaN; return parseFloat(String(e.value).replace(',','.')); }
+function cfmt(v,d){ if(!isFinite(v)) return '-'; return (Math.round(v*Math.pow(10,d||2))/Math.pow(10,d||2)).toFixed(d||2); }
+function calcConcrete(){
+  var L=cnum('ccL'), W=cnum('ccW'), H=cnum('ccH'), o=document.getElementById('ccOut');
+  if(!o) return;
+  if(!isFinite(L)||!isFinite(W)||!isFinite(H)||L<=0||W<=0||H<=0){ o.textContent='اكتب الطول والعرض والارتفاع'; return; }
+  var v=L*W*H;
+  o.innerHTML='الحجم: '+cfmt(v,3)+' م³<br>وزن تقريبي: '+cfmt(v*2.4,2)+' طن<br>أسمنت تقريبي: '+cfmt(v*7,1)+' شيكارة (تقديري)';
+}
+function calcSteel(){
+  var d=cnum('stD'), L=cnum('stL'), n=cnum('stN'), o=document.getElementById('stOut');
+  if(!o) return;
+  if(!isFinite(d)||!isFinite(L)||!isFinite(n)||d<=0||L<=0||n<=0){ o.textContent='اكتب القطر والطول والعدد'; return; }
+  var wpm=0.00617*d*d;
+  var total=wpm*L*n;
+  o.innerHTML='وزن المتر: '+cfmt(wpm,3)+' كجم/م<br>الوزن الكلي: '+cfmt(total,2)+' كجم ('+cfmt(total/1000,3)+' طن)<br>الطول الكلي: '+cfmt(L*n,2)+' م';
+}
+function calcBlock(){
+  var A=cnum('blA'), o=document.getElementById('blOut');
+  if(!o) return;
+  if(!isFinite(A)||A<=0){ o.textContent='اكتب مساحة الحائط'; return; }
+  o.innerHTML='عدد البلوك تقريباً: '+Math.ceil(A*12.5)+' بلوكة (20×20×40)<br>مونة تقريبية: '+cfmt(A*0.02,3)+' م³<br>محارة (وشين): '+cfmt(A*2,2)+' م²';
+}
+function calcPlaster(){
+  var A=cnum('plA'), T=cnum('plT'), o=document.getElementById('plOut');
+  if(!o) return;
+  if(!isFinite(A)||A<=0){ o.textContent='اكتب المساحة'; return; }
+  if(!isFinite(T)||T<=0) T=0.02;
+  var v=A*T;
+  o.innerHTML='حجم المونة: '+cfmt(v,3)+' م³<br>أسمنت تقريبي: '+cfmt(v*8,1)+' شيكارة<br>رمل تقريبي: '+cfmt(v*1.1,2)+' م³';
+}
+function calcSlope(){
+  var H=cnum('slH'), L=cnum('slL'), o=document.getElementById('slOut');
+  if(!o) return;
+  if(!isFinite(H)||!isFinite(L)||L<=0){ o.textContent='اكتب الفرق في المنسوب والمسافة'; return; }
+  var p=H/L*100, ang=Math.atan(H/L)*180/Math.PI;
+  o.innerHTML='النسبة: '+cfmt(p,2)+' %<br>الزاوية: '+cfmt(ang,2)+' درجة<br>الميل: 1 : '+cfmt(L/Math.abs(H),2);
+}
+function calcArea(){
+  var L=cnum('arL'), W=cnum('arW'), o=document.getElementById('arOut');
+  if(!o) return;
+  if(!isFinite(L)||!isFinite(W)||L<=0||W<=0){ o.textContent='اكتب الطول والعرض'; return; }
+  o.innerHTML='المساحة: '+cfmt(L*W,2)+' م²<br>المحيط: '+cfmt(2*(L+W),2)+' م';
+}
+function calcCoords(){
+  var x1=cnum('cdX1'), y1=cnum('cdY1'), x2=cnum('cdX2'), y2=cnum('cdY2'), ang=cnum('cdA'), o=document.getElementById('cdOut');
+  if(!o) return;
+  if(!isFinite(x1)||!isFinite(y1)||!isFinite(x2)||!isFinite(y2)){ o.textContent='اكتب إحداثيات النقطتين'; return; }
+  var dx=x2-x1, dy=y2-y1, d=Math.sqrt(dx*dx+dy*dy);
+  var brg=Math.atan2(dx,dy)*180/Math.PI; if(brg<0) brg+=360;
+  var h='المسافة: '+cfmt(d,3)+' م<br>الزاوية من الشمال: '+cfmt(brg,4)+'°<br>فرق X: '+cfmt(dx,3)+' | فرق Y: '+cfmt(dy,3);
+  if(isFinite(ang) && ang!==0){
+    var a=ang*Math.PI/180, ca=Math.cos(a), sa=Math.sin(a);
+    var rx=x1+(dx*ca-dy*sa), ry=y1+(dx*sa+dy*ca);
+    h+='<br><br>بعد الدوران '+cfmt(ang,3)+'° حول النقطة الأولى:<br>X = '+cfmt(rx,3)+'<br>Y = '+cfmt(ry,3);
+  }
+  o.innerHTML=h;
+}
+function calcPanel(){
+  var h='<div class="card"><div class="small ar">حاسبات جاهزة للأعمال الشائعة.</div></div>';
+  h+='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">خرسانة عنصر</div>'
+   +'<input id="ccL" placeholder="الطول (م)" inputmode="decimal"><input id="ccW" placeholder="العرض (م)" inputmode="decimal">'
+   +'<input id="ccH" placeholder="الارتفاع أو السمك (م)" inputmode="decimal">'
+   +'<button class="primary" data-act="calcConcrete">احسب</button><div id="ccOut" class="small ar"></div></div>';
+  h+='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">وزن حديد التسليح</div>'
+   +'<input id="stD" placeholder="القطر (مم) مثال 12" inputmode="decimal"><input id="stL" placeholder="طول السيخ (م)" inputmode="decimal">'
+   +'<input id="stN" placeholder="العدد" inputmode="decimal">'
+   +'<button class="primary" data-act="calcSteel">احسب</button><div id="stOut" class="small ar"></div></div>';
+  h+='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">بلوك ومونة</div>'
+   +'<input id="blA" placeholder="مساحة الحائط (م²)" inputmode="decimal">'
+   +'<button class="primary" data-act="calcBlock">احسب</button><div id="blOut" class="small ar"></div></div>';
+  h+='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">محارة</div>'
+   +'<input id="plA" placeholder="المساحة (م²)" inputmode="decimal"><input id="plT" placeholder="السمك (م) افتراضي 0.02" inputmode="decimal">'
+   +'<button class="primary" data-act="calcPlaster">احسب</button><div id="plOut" class="small ar"></div></div>';
+  h+='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">ميل ونسبة تصميم</div>'
+   +'<input id="slH" placeholder="الفرق في المنسوب (م)" inputmode="decimal"><input id="slL" placeholder="المسافة الأفقية (م)" inputmode="decimal">'
+   +'<button class="primary" data-act="calcSlope">احسب</button><div id="slOut" class="small ar"></div></div>';
+  h+='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">إحداثيات ومسافة وزاوية</div>'
+   +'<input id="cdX1" placeholder="X1" inputmode="decimal"><input id="cdY1" placeholder="Y1" inputmode="decimal">'
+   +'<input id="cdX2" placeholder="X2" inputmode="decimal"><input id="cdY2" placeholder="Y2" inputmode="decimal">'
+   +'<input id="cdA" placeholder="زاوية دوران (اختياري)" inputmode="decimal">'
+   +'<button class="primary" data-act="calcCoords">احسب</button><div id="cdOut" class="small ar"></div></div>';
+  h+='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">مساحة ومحيط</div>'
+   +'<input id="arL" placeholder="الطول (م)" inputmode="decimal"><input id="arW" placeholder="العرض (م)" inputmode="decimal">'
+   +'<button class="primary" data-act="calcArea">احسب</button><div id="arOut" class="small ar"></div></div>';
+  openPanel('الحاسبات', h);
+}
+function specCard(title, items){
+  var h='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px;text-align:right">'+title+'</div>';
+  for(var i=0;i<items.length;i++){ h+='<button data-act="specGo" data-val="'+items[i][1]+'">'+items[i][0]+'</button>'; }
+  return h+'</div>';
+}
+function specsPanel(){
+  var h='<div class="card"><div class="small ar">كل أداة تحت تخصصها. القوايم مفتوحة، وأي أداة جديدة هنضيفها في مكانها.</div></div>';
+  h+=specCard('المساحة',[['نقاط وإحداثيات','pts'],['السطح والمناسيب','surface'],['حاسبة إحداثيات ومسافة وزاوية','calc'],['ملاحظات الموقع','notes'],['رسوماتي','lib']]);
+  h+=specCard('المعماري',[['خط','line'],['بولي لاين','poly'],['مستطيل','rect'],['دائرة','circle'],['قوس','arc'],['نص','text'],['بعد','dim'],['طبقات','layers'],['بلوك','blk'],['حصر مساحات الغرف','rooms'],['تقسيم واجهة وترقيم فتحات','facade'],['بلوك ومونة ومحارة','calc']]);
+  h+=specCard('المدني',[['خرسانة عنصر','calc'],['وزن حديد التسليح','calc'],['حصر الحديد BBS','bbs'],['حفر وردم','surface'],['رفع وخفض المناسيب','surface']]);
+  h+=specCard('أعمال الطرق',[['المقطع الطولي','surface'],['القطاع العرضي','xsec'],['حساب الميل والنسبة','calc'],['كميات الحفر والردم','surface']]);
+  h+=specCard('الكميات والحصر',[['حصر الحديد BBS','bbs'],['حصر المساحات','rooms'],['خصائص العناصر','prop'],['تصدير نقاط CSV','csv']]);
+  h+='<div class="card"><button data-act="goLib2">🚪 مكتبة العناصر المعمارية</button><button data-act="goCmp">🔀 مقارنة رسمتين</button><button data-act="goSheet">🖨 لوحة الطباعة</button></div>';
+  h+='<div class="card"><button data-act="goCmpFiles">🔀 مقارنة ملفين DXF</button></div>';
+  h+='<div class="card"><button data-act="goCover">🧱 الكسوات وتوزيع الأعمدة</button><button data-act="goStirrup">🔩 حصر الكانات والهالك</button><button data-act="goRename">✏️ تعديل أسماء الطبقات</button><button data-act="doAutoDim">📏 أبعاد تلقائية</button><button data-act="doCloud">☁️ علامة تعديل</button></div>';
+  h+=specCard('التصدير',[['PDF','pdf'],['صورة','img'],['نقاط','csv']]);
+  openPanel('التخصصات', h);
+}
+function specGo(k){
+  try{
+    if(k==='pts'){ var c=document.getElementById('cad'); if(c) c.classList.add('open'); updateCadMsg(); return; }
+    if(k==='surface'){ return surfacePanel(); }
+    if(k==='notes'){ return notePanel(); }
+    if(k==='lib'){ return libPanel(); }
+    if(k==='calc'){ return calcPanel(); }
+    if(k==='facade'){ return facadePanel(); }
+    if(k==='xsec'){ profPick=[]; closePanel(); toast('دوس على أول نقطة في خط القطاع العرضي'); draw(); return; }
+    if(k==='rooms'){ return roomsPanel(); }
+    if(k==='bbs'){ return bbsPanel(); }
+    if(k==='prop'){ toast('دوس على أي عنصر في الرسمة'); return; }
+    if(k==='pdf'){ return exportPdf(); }
+    if(k==='img'){ return exportImage(); }
+    if(k==='csv'){ if(!collected.length){ toast('مفيش نقاط متجمعة'); return; } return download('dsoky-points.csv', pointsCsv(), 'text/csv;charset=utf-8'); }
+    if(k==='layers'){ var lp=document.getElementById('layers'); showLayerPanel(); if(lp) lp.classList.add('open'); return; }
+    if(k==='area'){ k='poly'; }
+    if(!drawing.active){ var bd=document.getElementById('btnDraw'); if(bd) bd.click(); }
+    drawCmd(k);
+  }catch(e){ toast('حصلت مشكلة'); }
+}
 function openPortfolio(){
   try{
     var old=document.getElementById('portOv'); if(old&&old.parentNode) old.parentNode.removeChild(old);
@@ -2347,7 +3086,8 @@ function sizeTxt(n){ return n>1048576 ? (n/1048576).toFixed(1)+' MB' : Math.max(
 
 function morePanel(){
   openPanel('المزيد',
-    '<div class="card"><button class="primary" data-act="goLib">📁 رسوماتي</button>'
+    '<div class="card"><button class="primary" data-act="goSpecs">🗂 التخصصات</button>'
+   +'<button data-act="goLib">📁 رسوماتي</button>'
    +'<button data-act="goNote">📝 ملاحظات الموقع</button>'
    +'<button data-act="goSurface">⛰ السطح والمناسيب</button>'
    +'<button data-act="goProp">🔍 خصائص العناصر</button>'
@@ -2977,6 +3717,67 @@ document.getElementById('panelBody').addEventListener('click',function(e){
   if(act==='goNote') return notePanel();
   if(act==='goExp') return expPanel();
   if(act==='goSurface') return surfacePanel();
+  if(act==='libLift'){ return libExtras('lift'); }
+  if(act==='libBed'){ return libExtras('bed'); }
+  if(act==='libSofa'){ return libExtras('sofa'); }
+  if(act==='libWc'){ return libExtras('wc'); }
+  if(act==='libSink'){ return libExtras('sink'); }
+  if(act==='goCover'){ return facadeCalcPanel(); }
+  if(act==='doCover'){ return coverCalc(); }
+  if(act==='doColumns'){ return columnSpread(); }
+  if(act==='goStirrup'){ return stirrupPanel(); }
+  if(act==='doStirrup'){ return stirrupCalc(); }
+  if(act==='goRename'){ return layerRenamePanel(); }
+  if(act==='doLayerRename'){ return doLayerRename(); }
+  if(act==='doAutoDim'){ return autoDim(); }
+  if(act==='doCloud'){ return revisionCloud(); }
+  if(act==='impRoomsX'){ return importSheet('rooms'); }
+  if(act==='impBbsX'){ return importSheet('bbs'); }
+  if(act==='goCmpFiles'){ return cmpFilesPanel(); }
+  if(act==='doCmpFiles'){ return doCmpFiles(); }
+  if(act==='impRooms'){ return importCsv('rooms'); }
+  if(act==='impBbs'){ return importCsv('bbs'); }
+  if(act==='goLib2'){ return archLibPanel(); }
+  if(act==='libDoor'){ return libInsert('door'); }
+  if(act==='libWindow'){ return libInsert('window'); }
+  if(act==='libStairs'){ return libInsert('stairs'); }
+  if(act==='libColumn'){ return libInsert('column'); }
+  if(act==='goCmp'){ return cmpPanel(); }
+  if(act==='cmpTake'){ return cmpTake(); }
+  if(act==='cmpRun'){ return cmpRun(); }
+  if(act==='goSheet'){ return sheetPanel(); }
+  if(act==='doSheet'){ return sheetPdf(); }
+  if(act==='goFacade'){ return facadePanel(); }
+  if(act==='doFacadeSplit'){ return facadeSplit(); }
+  if(act==='doNum'){ return specGo('num'); }
+  if(act==='bbsXls'){ return bbsExcel(); }
+  if(act==='roomsXls'){ return roomsExcel(); }
+  if(act==='goBbs'){ return bbsPanel(); }
+  if(act==='bbsAdd'){ return bbsAdd(); }
+  if(act==='bbsDel'){ var ba=bbsLoad(); ba.splice(Number(val),1); bbsSave(ba); return bbsPanel(); }
+  if(act==='bbsClear'){ bbsSave([]); return bbsPanel(); }
+  if(act==='bbsCsv'){ var b2=bbsLoad(), t2='Diameter,Length_m,Count,Desc,Weight_kg\n', tw=0;
+    for(var i2=0;i2<b2.length;i2++){ var rr=b2[i2], ww=0.00617*rr.d*rr.d*rr.l*rr.n; tw+=ww;
+      t2+=rr.d+','+rr.l+','+rr.n+',"'+(rr.t||'')+'",'+ww.toFixed(3)+'\n'; }
+    t2+='Total,,,,'+tw.toFixed(3)+'\n'; return download('dsoky-bbs.csv', t2, 'text/csv;charset=utf-8'); }
+  if(act==='goRooms'){ return roomsPanel(); }
+  if(act==='roomsAdd'){ return roomsAdd(); }
+  if(act==='roomsDel'){ var ra=roomsLoad(); ra.splice(Number(val),1); roomsSave(ra); return roomsPanel(); }
+  if(act==='roomsClear'){ roomsSave([]); return roomsPanel(); }
+  if(act==='roomsCsv'){ var a2=roomsLoad(), s2='Room,Length_m,Width_m,Area_m2\n', ta=0;
+    for(var j2=0;j2<a2.length;j2++){ var q2=a2[j2], aa=q2.l*q2.w; ta+=aa;
+      s2+='"'+q2.n+'",'+q2.l+','+q2.w+','+aa.toFixed(2)+'\n'; }
+    s2+='Total,,,'+ta.toFixed(2)+'\n'; return download('dsoky-areas.csv', s2, 'text/csv;charset=utf-8'); }
+  if(act==='goCalc'){ return calcPanel(); }
+  if(act==='calcConcrete'){ return calcConcrete(); }
+  if(act==='calcSteel'){ return calcSteel(); }
+  if(act==='calcBlock'){ return calcBlock(); }
+  if(act==='calcPlaster'){ return calcPlaster(); }
+  if(act==='calcSlope'){ return calcSlope(); }
+  if(act==='calcArea'){ return calcArea(); }
+  if(act==='calcCoords'){ return calcCoords(); }
+  if(act==='specGo'){ return specGo(val); }
+  if(act==='goSpecs'){ return specsPanel(); }
   if(act==='goPortfolio'){ return openPortfolio(); }
   if(act==='chkUpd'){ return checkUpdateManual(); }
   if(act==='lvUp') return shiftLevels(1);
