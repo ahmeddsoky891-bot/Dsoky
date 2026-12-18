@@ -368,9 +368,9 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
   .sempty .shint{margin-top:6px;font-size:9px;color:#6b7f93}
 
   /* ---------- شريط الأداة الشغالة ---------- */
-  #cadpgFlowBar{position:absolute;left:8px;right:8px;bottom:calc(var(--cadbot,0px) + 4px);
+  #cadpgFlowBar{position:fixed;left:8px;right:8px;bottom:120px;
       display:none;align-items:center;gap:6px;background:#1b2733f2;border:1px solid #2f6fd0;
-      border-radius:10px;padding:5px 8px;box-shadow:0 6px 18px #0008;z-index:8}
+      border-radius:10px;padding:5px 8px;box-shadow:0 6px 18px #0008;z-index:22}
   #cadpgFlowBar.open{display:flex}
   #cadpgFlowTxt{flex:1;font-size:9.5px;color:#bfe6ff;line-height:1.4;overflow:hidden}
   #cadpgFlowBar button{flex:0 0 auto;height:26px;padding:0 12px;border:0;border-radius:7px;
@@ -2385,7 +2385,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=120;
+var APP_VER=121;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 function showUpdateBar(L,force){
   try{
@@ -5345,6 +5345,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   function idCrossHide(){ if(idCross){ idCross.style.display='none'; idCross.innerHTML=''; } idLast=null; try{idLoupeHide();}catch(e){} }
 
   document.addEventListener('pointerdown',function(e){
+    if(e.target&&e.target.closest&&e.target.closest('button,input,select,textarea,#cadpgFlowBar,#quickbar,#botbar,#cadpgBot,#cadpgCmdRow,#cadpgSearch,#cadpgZoom,#cadpgLay,#cadpgFileMenu,#cadpgTabs')) return;
     if(!overCanvas(e)) return;
     var v3=window.view3d;
     if(v3&&v3.on){ orb.on=true; orb.x=e.clientX; orb.y=e.clientY; e.stopPropagation(); e.preventDefault(); return; }
@@ -5638,7 +5639,15 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
 
   function fbar(show,txt){
     var b=$('cadpgFlowBar'); if(!b) return;
-    if(show){ b.classList.add('open'); var t=$('cadpgFlowTxt'); if(t&&txt) t.textContent=txt; }
+    if(show){
+      try{
+        var q=document.getElementById('quickbar');
+        var top=q?q.getBoundingClientRect().top:window.innerHeight-160;
+        b.style.bottom=Math.round(window.innerHeight-top+8)+'px';
+      }catch(e){}
+      b.classList.add('open');
+      var t=$('cadpgFlowTxt'); if(t&&txt) t.textContent=txt;
+    }
     else b.classList.remove('open');
   }
   function endFlow(){ FLOW=null; fbar(false); try{idCrossHide();}catch(e){} }
@@ -5745,6 +5754,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
       case 'id': {
         var ix=w[0], iy=w[1];
         idBottom('X= '+ix.toFixed(3)+'   Y= '+iy.toFixed(3));
+        endFlow();
         return;
       }
       case 'point':
