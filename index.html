@@ -2385,7 +2385,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=121;
+var APP_VER=122;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 function showUpdateBar(L,force){
   try{
@@ -5286,71 +5286,51 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     }
   }
 
-  /* ---------- مؤشر إحداثي نقطة (يتحرك مع الصباع) ---------- */
-  var idCross=null, idLast=null, ID_OFF=-38;
-  function idBottom(txt){
-    try{ coord.value=txt; }catch(e){}
+  /* ---------- إحداثي نقطة: يستخدم العدسة الأصلية ---------- */
+  var idMode=false;
+  function startIdRead(){
+    try{ if(window.view3d&&window.view3d.on) exit3d(); }catch(e){}
+    try{ FLOW=null; fbar(false); }catch(e){}
+    try{ endFlow(); }catch(e){}
+    idMode=true;
+    drawing.active=true; drawing.tool='idread';
+    clearSel(); clearPick();
+    coord.value='';
+    note('حرّك صباعك على النقطة — العدسة بتتحرك معاك — وشيل صباعك',3500);
+    draw();
   }
-  var idLoupe=null;
-  function idLoupeMake(){
-    if(idLoupe) return idLoupe;
-    var d=document.createElement('div');
-    d.id='idLoupeWrap';
-    d.style.cssText='position:fixed;left:10px;top:62px;width:134px;height:134px;border-radius:50%;overflow:hidden;border:2px solid #57aab4;box-shadow:0 8px 22px rgba(0,0,0,.6);z-index:75;pointer-events:none;display:none;background:#0d1116';
-    var c=document.createElement('canvas');
-    c.width=268; c.height=268; c.style.cssText='width:134px;height:134px;display:block';
-    d.appendChild(c);
-    var v=document.createElement('div');
-    v.style.cssText='position:absolute;left:66px;top:0;width:1px;height:134px;background:#57aab4;opacity:.85';
-    var h=document.createElement('div');
-    h.style.cssText='position:absolute;left:0;top:66px;width:134px;height:1px;background:#57aab4;opacity:.85';
-    var o=document.createElement('div');
-    o.style.cssText='position:absolute;left:59px;top:59px;width:14px;height:14px;border:1.5px solid #eef3f7;border-radius:50%';
-    d.appendChild(v); d.appendChild(h); d.appendChild(o);
-    document.body.appendChild(d);
-    idLoupe={wrap:d,cv:c};
-    return idLoupe;
+  function endIdRead(){
+    idMode=false;
+    drawing.active=false; drawing.tool=null;
+    try{ clearPick(); showPickBar(false); }catch(e){}
+    try{ hideLoupe(); }catch(e){}
+    draw();
   }
-  function idLoupeDraw(x,y){
-    var L=idLoupeMake();
-    var r=cv.getBoundingClientRect();
-    var k=cv.width/Math.max(1,r.width);
-    var ZOOM=4, disp=134, srcCSS=disp/ZOOM;
-    var sx=(x-r.left)*k-(srcCSS*k)/2, sy=(y-r.top)*k-(srcCSS*k)/2;
-    var g=L.cv.getContext('2d');
-    g.fillStyle='#0d1116'; g.fillRect(0,0,L.cv.width,L.cv.height);
-    try{ g.drawImage(cv, sx, sy, srcCSS*k, srcCSS*k, 0,0, L.cv.width, L.cv.height); }catch(e){}
-    L.wrap.style.display='block';
-  }
-  function idLoupeHide(){ if(idLoupe) idLoupe.wrap.style.display='none'; }
-  function idCrossShow(x,y){
-    var cy=y+ID_OFF;
-    idLast=[x,cy];
-    if(!idCross){
-      idCross=document.createElement('div');
-      idCross.id='idCross';
-      document.body.appendChild(idCross);
-    }
-    var r=cv.getBoundingClientRect();
-    var w=toWorld(x-r.left, cy-r.top);
-    idCross.style.cssText='position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:70;display:block';
-    idCross.innerHTML=
-      '<div style="position:fixed;left:0;top:'+cy+'px;width:100vw;height:1px;background:#57aab4;opacity:.9"></div>'
-     +'<div style="position:fixed;left:'+x+'px;top:0;width:1px;height:100vh;background:#57aab4;opacity:.9"></div>'
-     +'<div style="position:fixed;left:'+(x-9)+'px;top:'+(cy-9)+'px;width:18px;height:18px;border:1.5px solid #eef3f7;border-radius:50%;background:rgba(87,170,180,.25)"></div>'
-    idBottom('X= '+w[0].toFixed(3)+'   Y= '+w[1].toFixed(3));
-    idLoupeDraw(x,cy);
 
-  }
-  function idCrossHide(){ if(idCross){ idCross.style.display='none'; idCross.innerHTML=''; } idLast=null; try{idLoupeHide();}catch(e){} }
-
+  cv.addEventListener('pointerdown',function(e){
+    if(!idMode) return;
+    try{
+      var r0=cv.getBoundingClientRect();
+      var p0=toWorld(e.clientX-r0.left, e.clientY-r0.top);
+      pick=[p0[0],p0[1]];
+    }catch(err){}
+  },false);
+  cv.addEventListener('pointerup',function(e){
+    if(!idMode) return;
+    try{
+      var r1=cv.getBoundingClientRect();
+      var q0=toWorld(e.clientX-r1.left, e.clientY-r1.top);
+      var q=applySnap(q0[0],q0[1]);
+      coord.value='X= '+q[0].toFixed(3)+'   Y= '+q[1].toFixed(3);
+    }catch(err){}
+    endIdRead();
+  },false);
   document.addEventListener('pointerdown',function(e){
     if(e.target&&e.target.closest&&e.target.closest('button,input,select,textarea,#cadpgFlowBar,#quickbar,#botbar,#cadpgBot,#cadpgCmdRow,#cadpgSearch,#cadpgZoom,#cadpgLay,#cadpgFileMenu,#cadpgTabs')) return;
     if(!overCanvas(e)) return;
     var v3=window.view3d;
     if(v3&&v3.on){ orb.on=true; orb.x=e.clientX; orb.y=e.clientY; e.stopPropagation(); e.preventDefault(); return; }
     if(flow||FLOW){ tapPt=[e.clientX,e.clientY]; tapMoved=false; e.stopPropagation(); e.preventDefault(); }
-    if(FLOW&&FLOW.id==='id') idCrossShow(e.clientX,e.clientY);
   },true);
   document.addEventListener('pointermove',function(e){
     var v3=window.view3d;
@@ -5365,7 +5345,6 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     }
     if((flow||FLOW)&&tapPt){
       if(Math.abs(e.clientX-tapPt[0])+Math.abs(e.clientY-tapPt[1])>8) tapMoved=true;
-      if(FLOW&&FLOW.id==='id') idCrossShow(e.clientX,e.clientY);
       e.stopPropagation();
     }
   },true);
@@ -5376,15 +5355,11 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
       var p=tapPt; tapPt=null;
       var moved=tapMoved; tapMoved=false;
       e.stopPropagation(); e.preventDefault();
-      var isId=(FLOW&&FLOW.id==='id');
-      if(!moved || isId){
+      if(!moved){
         var r=cv.getBoundingClientRect();
-        var px=p[0], py=p[1];
-        if(isId&&idLast){ px=idLast[0]; py=idLast[1]; }
-        var wpt=toWorld(px-r.left, py-r.top);
+        var wpt=toWorld(p[0]-r.left, p[1]-r.top);
         if(flow) flowTap(wpt); else tflowTap(wpt);
       }
-      if(isId) idCrossHide();
       return;
     }
   },true);
@@ -5431,7 +5406,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     T('منظور','View 3D',['3D','VIEW','V','3DORBIT'],function(){ act('view'); },'منظور 3d view ثلاثي'),
     T('طبقات','Layers',['LA','LAYER','LAYERS'],function(){ act('layfull'); },'طبقات layers'),
     T('نقاط','Points',['COORD','PT'],function(){ specGo('pts'); },'نقاط points احداثيات احداثي'),
-    T('إحداثيات نقطة','ID Point',['ID'],function(){ startT('id','إحداثيات: دوس على النقطة') },'إحداثيات id coord نقطة'),
+    T('إحداثيات نقطة','ID Point',['ID'],function(){ startIdRead(); },'إحداثيات id coord نقطة'),
     T('السطح والمناسيب','Surface & Levels',['SURF','LEVELS'],function(){ specGo('surface'); },'سطح مناسيب surface levels'),
     T('حصر المساحات','Area Takeoff',['AREA','AA','ROOMS'],function(){ specGo('rooms'); },'حصر مساحات rooms area كميات'),
     T('حصر الحديد','BBS',['BBS','STEEL','REBAR'],function(){ specGo('bbs'); },'حديد حصر حديد تسليح steel rebar bbs'),
@@ -5650,7 +5625,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     }
     else b.classList.remove('open');
   }
-  function endFlow(){ FLOW=null; fbar(false); try{idCrossHide();}catch(e){} }
+  function endFlow(){ FLOW=null; fbar(false); }
   function beginFlow(id,msg){
     FLOW={id:id,step:0,pts:[],obj:null,list:[]};
     drawing.active=false; clearSel(); fbar(true,'');
@@ -5751,12 +5726,6 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     if(!FLOW) return;
     var f=FLOW, s;
     switch(f.id){
-      case 'id': {
-        var ix=w[0], iy=w[1];
-        idBottom('X= '+ix.toFixed(3)+'   Y= '+iy.toFixed(3));
-        endFlow();
-        return;
-      }
       case 'point':
         snap(); mkPoint(w); done(); note('اتحطت نقطة — دوس تاني أو «تم»',2000);
         return;
