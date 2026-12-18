@@ -2473,7 +2473,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=147;
+var APP_VER=148;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -4852,6 +4852,10 @@ function lispStart(code){
   document.getElementById('lisppanel').classList.remove('open');
   document.getElementById('btnLisp').classList.remove('on');
   document.getElementById('lispIn').value=code;
+  if(/c:\s*DESVCMP/i.test(code)){
+    if(window.__dsokyCmp) window.__dsokyCmp();
+    return;
+  }
   if(/c:\s*SHIFT/i.test(code)){
     if(!shift.active) document.getElementById('btnShift').click();
     return;
@@ -8300,6 +8304,340 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',addBtn);
   else addBtn();
   setTimeout(addBtn,800);
+})();
+</script>
+<script>
+/* ================= DSOKY-112 : مقارنة التصميم بالموقع (DESVCMP) ================= */
+(function(){
+  var ST={design:[],site:[],tol:10,rad:1.0,rows:[],src:'blocks',lay:'',labelAll:false};
+  var el=null,cv=null,g=null,dxIn=null,stIn=null;
+
+  function css(){
+    var s=document.createElement('style');
+    s.textContent=[
+'#cmp{position:fixed;inset:0;width:100vw;max-width:100vw;overflow:hidden;z-index:230;background:#0b1016;display:none;flex-direction:column;direction:rtl;font-family:system-ui,sans-serif}',
+'#cmp.on{display:flex}',
+'#cmphd{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #1d2b38}',
+'#cmphd b{font-size:15px;color:#eaf3fb;flex:1}',
+'#cmpx{background:#1b2733;color:#dfe7ef;border:0;border-radius:9px;width:34px;height:34px;font-size:18px}',
+'#cmpbody{flex:1;min-width:0;width:100%;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;padding:10px}',
+'.cmpcard{background:#0e1720;border:1px solid #22303c;border-radius:14px;padding:10px;margin-bottom:10px}',
+'.cmpcard h4{margin:0 0 8px;font-size:13px;color:#8fe0e8;font-weight:700}',
+'.cmprow{display:flex;gap:7px;flex-wrap:wrap}',
+'.cmprow button{flex:1 1 46%;background:#16222d;color:#cfe0ee;border:1px solid #243441;border-radius:10px;padding:10px 6px;font-size:12.5px}',
+'.cmprow button.on{background:#57aab4;color:#08222a;border-color:#8fe0e8;font-weight:700}',
+'.cmprow button.pri{background:#1f7a8c;color:#fff;border-color:#57aab4;font-weight:700;flex:1 1 100%}',
+'#cmpin{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}',
+'#cmpin label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#9db3c4}',
+'#cmpin input,#cmpin select{background:#101a23;border:1px solid #22303c;border-radius:9px;color:#eaf3fb;padding:9px;font-size:14px;direction:ltr;text-align:center}',
+'.cmpchip{margin-top:8px;background:#123a4a;color:#bfeaf5;border:1px solid #1d5f74;border-radius:10px;padding:7px 10px;font-size:12px;text-align:center}',
+'#cmpcvw{background:#0e1720;border:1px solid #22303c;border-radius:14px;overflow:hidden;margin-bottom:10px}',
+'#cmpcv{position:static!important;left:auto!important;top:auto!important;width:100%!important;height:auto;display:block}',
+'#cmpsum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:10px}',
+'#cmpsum div{background:#101a23;border:1px solid #22303c;border-radius:10px;padding:9px 4px;text-align:center;font-size:11px;color:#9db3c4}',
+'#cmpsum b{display:block;font-size:17px;margin-top:3px}',
+'#cmptbl{width:100%;border-collapse:collapse}',
+'#cmptbl th{color:#9db3c4;font-size:11px;font-weight:600;padding:6px 4px;border-bottom:1px solid #2b6b7a}',
+'#cmptbl td{padding:6px 4px;border-bottom:1px solid #1d2b38;font-size:12px;color:#cfe0ee;text-align:center;direction:ltr}',
+'#cmptbl td.ok{color:#39d353}#cmptbl td.out{color:#f85149}#cmptbl td.miss{color:#f0a35e}',
+'#cmpwrap{max-height:46vh;overflow-y:auto;border:1px solid #22303c;border-radius:12px}',
+'.cmpnote{margin-top:10px;background:#2a2417;border:1px solid #6b5a20;border-radius:10px;padding:9px;color:#f0dfa8;font-size:12px;line-height:1.8}'
+    ].join('');
+    document.head.appendChild(s);
+  }
+
+  function html(){
+    return '<div id="cmp">'
+    +'<div id="cmphd"><b>مقارنة التصميم بالموقع</b><button id="cmpx">×</button></div>'
+    +'<div id="cmpbody">'
+    +'  <div class="cmpcard"><h4>١. نقط التصميم</h4>'
+    +'    <div class="cmprow">'
+    +'      <button data-src="blocks" class="on">بلوكات الرسمة</button>'
+    +'      <button data-src="points">نقط الرسمة</button>'
+    +'      <button data-src="circles">دوائر الرسمة</button>'
+    +'      <button data-src="file">ملف تصميم</button>'
+    +'    </div>'
+    +'    <div id="cmpin"><label>لاير التصميم<select id="cmpLay"><option value="">كل اللايرات</option></select></label>'
+    +'      <label>عدد نقط التصميم<input id="cmpDN" value="0" readonly></label></div>'
+    +'  </div>'
+    +'  <div class="cmpcard"><h4>٢. نقط الموقع (التوتال ستاشن)</h4>'
+    +'    <div class="cmprow"><button id="cmpFile">ملف نقط الموقع</button><button id="cmpPaste">لصق النقط</button></div>'
+    +'    <div id="cmpin">'
+    +'      <label>ترتيب الملف<select id="cmpOrd">'
+    +'        <option value="auto">تلقائي</option><option value="PENZ">نقطة، شرق، شمال، منسوب</option>'
+    +'        <option value="ENZ">شرق، شمال، منسوب</option><option value="NEZ">شمال، شرق، منسوب</option>'
+    +'      </select></label>'
+    +'      <label>عدد نقط الموقع<input id="cmpSN" value="0" readonly></label>'
+    +'    </div>'
+    +'  </div>'
+    +'  <div class="cmpcard"><h4>٣. الحدود</h4>'
+    +'    <div id="cmpin">'
+    +'      <label>التولرانس (مم)<input id="cmpTol" type="number" step="1" value="10"></label>'
+    +'      <label>مسافة البحث (م)<input id="cmpRad" type="number" step="0.1" value="1.0"></label>'
+    +'    </div>'
+    +'    <div class="cmprow" style="margin-top:8px"><button id="cmpGo" class="pri">قارن</button></div>'
+    +'  </div>'
+    +'  <div id="cmpRes" style="display:none">'
+    +'    <div id="cmpsum"><div>جوه التولرانس<b id="cmpOK" style="color:#39d353">0</b></div>'
+    +'      <div>برّه التولرانس<b id="cmpOUT" style="color:#f85149">0</b></div>'
+    +'      <div>مالهاش نقطة<b id="cmpMISS" style="color:#f0a35e">0</b></div></div>'
+    +'    <div id="cmpcvw"><canvas id="cmpcv"></canvas></div>'
+    +'    <div class="cmprow" style="margin-bottom:10px"><button id="cmpCsv">حفظ CSV</button><button id="cmpAll">اللي برّه بس</button></div>'
+    +'    <div id="cmpwrap"><table id="cmptbl"><thead><tr><th>#</th><th>dE</th><th>dN</th><th>المسافة</th><th>الحالة</th></tr></thead><tbody></tbody></table></div>'
+    +'  </div>'
+    +'  <div class="cmpnote">التولرانس بالمليمتر (10 = ١ سم). الأرقام بالمليمتر: dE موجب يعني النقطة الحقيقية شرق التصميم، dN موجب يعني شمال التصميم. الرسمة لازم تكون بالمتر.</div>'
+    +'</div></div>';
+  }
+
+  function $(id){ return document.getElementById(id); }
+
+  function parsePts(text,order){
+    var out=[],lines=String(text||'').split(/\r?\n/);
+    for(var i=0;i<lines.length;i++){
+      var t=lines[i].trim(); if(!t||t.charAt(0)==='#'||t.charAt(0)===';') continue;
+      var tk=t.split(/[,\s;\t]+/).filter(function(x){ return x!==''; });
+      if(tk.length<2) continue;
+      var nums=tk.map(function(x){ return parseFloat(String(x).replace(',','.')); });
+      if(nums.filter(function(v){ return isFinite(v); }).length<2) continue;
+      var ord=order||'auto', name='', e,n,z;
+      if(ord==='auto'){
+        var nnum=nums.filter(function(v){ return isFinite(v); }).length;
+        if(nnum>=4 && /^\d+$/.test(tk[0])) ord='PENZ';
+        else if(nnum>=4) ord='PENZ';
+        else ord='ENZ';
+      }
+      if(ord==='PENZ'){ name=tk[0]; e=nums[1]; n=nums[2]; z=isFinite(nums[3])?nums[3]:0; }
+      else if(ord==='NEZ'){ e=nums[1]; n=nums[0]; z=isFinite(nums[2])?nums[2]:0; }
+      else { e=nums[0]; n=nums[1]; z=isFinite(nums[2])?nums[2]:0; }
+      if(!isFinite(e)||!isFinite(n)) continue;
+      out.push({name:name,e:e,n:n,z:z});
+    }
+    return out;
+  }
+
+  function fromDrawing(kind){
+    var out=[], lay=$('cmpLay')?$('cmpLay').value:'';
+    function push(e,n,layer){ if(lay && String(layer||'')!==lay) return; out.push({name:'',e:e,n:n,z:0,layer:layer}); }
+    try{
+      if(kind==='blocks'){ (inserts||[]).forEach(function(it){ if(it&&it.pt) push(it.pt[0],it.pt[1],it.layer); }); }
+      else if(kind==='points'){ (shapes||[]).forEach(function(sh){ if(sh.kind==='point'&&sh.p) push(sh.p[0],sh.p[1],sh.layer); }); }
+      else if(kind==='circles'){ (shapes||[]).forEach(function(sh){ if(sh.kind==='circle'&&sh.c) push(sh.c[0],sh.c[1],sh.layer); }); }
+    }catch(e){}
+    return out;
+  }
+
+  function fillLayers(kind){
+    var sel=$('cmpLay'); if(!sel) return;
+    var seen={}, list=[];
+    function add(l){ if(!l) return; if(seen[l]) return; seen[l]=1; list.push(l); }
+    try{
+      if(kind==='blocks'){ (inserts||[]).forEach(function(it){ add(it.layer); }); }
+      else if(kind==='points'){ (shapes||[]).forEach(function(sh){ if(sh.kind==='point') add(sh.layer); }); }
+      else if(kind==='circles'){ (shapes||[]).forEach(function(sh){ if(sh.kind==='circle') add(sh.layer); }); }
+    }catch(e){}
+    sel.innerHTML='<option value="">كل اللايرات</option>'+list.map(function(l){
+      return '<option value="'+String(l).replace(/"/g,'&quot;')+'">'+l+'</option>';
+    }).join('');
+  }
+
+  function setDesign(kind){
+    ST.src=kind;
+    ST.design=fromDrawing(kind);
+    fillLayers(kind);
+    $('cmpDN').value=ST.design.length;
+    toast('نقط التصميم: '+ST.design.length);
+  }
+
+  function fmtMM(v){
+    var s=(Math.round(v*1000*10)/10).toFixed(1);
+    return (v>0?'+':'')+s;
+  }
+
+  function compare(){
+    var tol=(parseFloat($('cmpTol').value)||10)/1000;
+    var rad=parseFloat($('cmpRad').value)||1.0;
+    var D=ST.design, S=ST.site;
+    if(!D.length){ toast('اختار نقط التصميم الأول'); return; }
+    if(!S.length){ toast('حمّل نقط الموقع الأول'); return; }
+    var used={}, rows=[], ok=0, out=0, miss=0;
+    for(var i=0;i<D.length;i++){
+      var dp=D[i], best=-1, bd=1e9;
+      for(var j=0;j<S.length;j++){
+        if(used[j]) continue;
+        var dx=S[j].e-dp.e, dy=S[j].n-dp.n, d=Math.sqrt(dx*dx+dy*dy);
+        if(d<=rad && d<bd){ bd=d; best=j; }
+      }
+      if(best>=0){
+        used[best]=1;
+        var dE=S[best].e-dp.e, dN=S[best].n-dp.n;
+        var st=(bd<=tol)?'OK':'OUT';
+        if(st==='OK') ok++; else out++;
+        rows.push({d:dp,s:S[best],dE:dE,dN:dN,dd:bd,st:st});
+      } else { miss++; rows.push({d:dp,s:null,dE:0,dN:0,dd:null,st:'MISS'}); }
+    }
+    ST.rows=rows;
+    $('cmpOK').textContent=ok; $('cmpOUT').textContent=out; $('cmpMISS').textContent=miss;
+    $('cmpRes').style.display='block';
+    var tb=$('cmptbl').getElementsByTagName('tbody')[0];
+    var h='';
+    for(var k=0;k<rows.length;k++){
+      var r=rows[k], cls=(r.st==='OK')?'ok':(r.st==='OUT'?'out':'miss');
+      h+='<tr><td>'+(k+1)+'</td><td>'+(r.s?fmtMM(r.dE):'—')+'</td><td>'+(r.s?fmtMM(r.dN):'—')+'</td>'
+        +'<td>'+(r.dd!=null?fmtMM(r.dd):'—')+'</td><td class="'+cls+'">'
+        +(r.st==='OK'?'تمام':(r.st==='OUT'?'برّه':'مالهاش نقطة'))+'</td></tr>';
+    }
+    tb.innerHTML=h;
+    drawSketch();
+    $('cmpbody').scrollTop=0;
+    setTimeout(function(){ var b=$('cmpRes'); if(b) b.scrollIntoView({behavior:'smooth',block:'start'}); },60);
+  }
+
+  function drawSketch(){
+    if(!cv) return;
+    var cssw=cv.clientWidth||330, dpr=Math.min(2,window.devicePixelRatio||1);
+    var cssh=Math.round(Math.min(360,Math.max(230,cssw*0.9)));
+    if(cv.width!==Math.round(cssw*dpr)||cv.height!==Math.round(cssh*dpr)){ cv.width=Math.round(cssw*dpr); cv.height=Math.round(cssh*dpr); cv.style.height=cssh+'px'; }
+    var w=cv.width,h=cv.height;
+    g.setTransform(1,0,0,1,0,0); g.fillStyle='#0e1720'; g.fillRect(0,0,w,h);
+    var rows=ST.rows; if(!rows.length) return;
+    var minE=1e18,maxE=-1e18,minN=1e18,maxN=-1e18;
+    rows.forEach(function(r){
+      var ps=[r.d]; if(r.s) ps.push(r.s);
+      ps.forEach(function(p){
+        if(p.e<minE)minE=p.e; if(p.e>maxE)maxE=p.e;
+        if(p.n<minN)minN=p.n; if(p.n>maxN)maxN=p.n;
+      });
+    });
+    var pad=Math.max((maxE-minE),(maxN-minN))*0.12||1;
+    minE-=pad; maxE+=pad; minN-=pad; maxN+=pad;
+    var m=14*dpr;
+    var sc=Math.min((w-m*2)/Math.max(maxE-minE,1e-6),(h-m*2)/Math.max(maxN-minN,1e-6));
+    var ox=(w-(maxE-minE)*sc)/2 - minE*sc;
+    var oy=(h+(maxN-minN)*sc)/2 + minN*sc;
+    function P(p){ return [p.e*sc+ox, oy-p.n*sc]; }
+    // grid between design points
+    var eS={}, nS={};
+    rows.forEach(function(r){ eS[r.d.e]=1; nS[r.d.n]=1; });
+    var E=Object.keys(eS).map(Number).sort(function(a,b){return a-b;});
+    var N=Object.keys(nS).map(Number).sort(function(a,b){return a-b;});
+    g.strokeStyle='#1e2d3a'; g.lineWidth=1*dpr;
+    E.forEach(function(e){ var a=P({e:e,n:N[0]}), b=P({e:e,n:N[N.length-1]}); g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); });
+    N.forEach(function(n){ var a=P({e:E[0],n:n}), b=P({e:E[E.length-1],n:n}); g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); });
+    var lh=Math.max(8*dpr,Math.min(11*dpr,sc*0.9));
+    rows.forEach(function(r){
+      var col=(r.st==='OK')?'#39d353':(r.st==='OUT'?'#f85149':'#f0a35e');
+      var a=P(r.d);
+      if(r.s){
+        var b=P(r.s);
+        g.strokeStyle=col; g.lineWidth=1.2*dpr; g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke();
+        g.beginPath(); g.arc(b[0],b[1],Math.max(3*dpr,lh*0.34),0,Math.PI*2); g.stroke();
+        g.beginPath(); g.moveTo(b[0]-lh*0.3,b[1]); g.lineTo(b[0]+lh*0.3,b[1]);
+        g.moveTo(b[0],b[1]-lh*0.3); g.lineTo(b[0],b[1]+lh*0.3); g.stroke();
+      }
+      g.fillStyle='#c9d1d9'; g.beginPath(); g.arc(a[0],a[1],Math.max(1.6*dpr,lh*0.2),0,Math.PI*2); g.fill();
+      if(ST.labelAll || r.st!=='OK'){
+        g.fillStyle=col; g.font=lh+'px system-ui,sans-serif'; g.textAlign='center';
+        if(r.s){ g.direction='ltr'; g.fillText('E '+fmtMM(r.dE)+'  N '+fmtMM(r.dN), a[0], a[1]-lh*0.75); }
+        else { g.direction='rtl'; g.fillText('مالهاش نقطة', a[0], a[1]-lh*0.75); }
+        g.direction='ltr';
+      }
+    });
+  }
+
+  function csv(){
+    if(!ST.rows.length){ toast('اعمل المقارنة الأول'); return; }
+    var out=['No,DesignE,DesignN,SiteE,SiteN,dE_mm,dN_mm,dTotal_mm,Status'];
+    ST.rows.forEach(function(r,i){
+      out.push([i+1, r.d.e.toFixed(3), r.d.n.toFixed(3),
+        r.s?r.s.e.toFixed(3):'', r.s?r.s.n.toFixed(3):'',
+        r.s?fmtMM(r.dE):'', r.s?fmtMM(r.dN):'', r.dd!=null?fmtMM(r.dd):'',
+        r.st].join(','));
+    });
+    try{
+      var b=new Blob([out.join('\n')],{type:'text/csv;charset=utf-8'});
+      var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='dsoky-compare.csv'; a.click();
+      toast('اتنزّل جدول المقارنة');
+    }catch(e){ toast('مش عارف أحفظ الملف'); }
+  }
+
+  function open(){
+    if(!el){
+      css();
+      var d=document.createElement('div'); d.innerHTML=html();
+      document.body.appendChild(d.firstChild);
+      el=$('cmp'); cv=$('cmpcv'); g=cv.getContext('2d');
+      $('cmpx').addEventListener('click',function(){ el.classList.remove('on'); });
+      el.querySelector('.cmprow').parentNode.addEventListener('click',function(){});
+      var srcBtns=el.querySelectorAll('button[data-src]');
+      Array.prototype.forEach.call(srcBtns,function(b){
+        b.addEventListener('click',function(){
+          Array.prototype.forEach.call(srcBtns,function(x){ x.classList.remove('on'); });
+          b.classList.add('on');
+          setDesign(b.getAttribute('data-src'));
+        });
+      });
+      $('cmpLay').addEventListener('change',function(){ setDesign(ST.src); });
+      $('cmpFile').addEventListener('click',function(){ if(stIn) stIn.click(); });
+      $('cmpPaste').addEventListener('click',function(){
+        var t=prompt('الصق نقط الموقع (كل سطر: نقطة، شرق، شمال، منسوب)');
+        if(!t) return;
+        ST.site=parsePts(t,$('cmpOrd').value);
+        $('cmpSN').value=ST.site.length;
+        toast('نقط الموقع: '+ST.site.length);
+      });
+      $('cmpGo').addEventListener('click',compare);
+      $('cmpCsv').addEventListener('click',csv);
+      $('cmpAll').addEventListener('click',function(){
+        ST.labelAll=!ST.labelAll;
+        this.textContent=ST.labelAll?'كل النقط':'اللي برّه بس';
+        drawSketch();
+      });
+      if(!dxIn){ dxIn=document.createElement('input'); dxIn.type='file'; dxIn.accept='.csv,.txt,.pts'; dxIn.style.display='none'; document.body.appendChild(dxIn); }
+      if(!stIn){ stIn=document.createElement('input'); stIn.type='file'; stIn.accept='.csv,.txt,.pts'; stIn.style.display='none'; document.body.appendChild(stIn); }
+      dxIn.addEventListener('change',function(){
+        var f=dxIn.files&&dxIn.files[0]; if(!f) return;
+        var rd=new FileReader();
+        rd.onload=function(){ ST.design=parsePts(rd.result,$('cmpOrd').value); $('cmpDN').value=ST.design.length; toast('نقط التصميم: '+ST.design.length); };
+        rd.readAsText(f,'utf-8');
+      });
+      stIn.addEventListener('change',function(){
+        var f=stIn.files&&stIn.files[0]; if(!f) return;
+        var rd=new FileReader();
+        rd.onload=function(){ ST.site=parsePts(rd.result,$('cmpOrd').value); $('cmpSN').value=ST.site.length; toast('نقط الموقع: '+ST.site.length); };
+        rd.readAsText(f,'utf-8');
+      });
+      // design from file button
+      var fb=el.querySelector('button[data-src="file"]');
+      if(fb) fb.addEventListener('click',function(){ if(dxIn) dxIn.click(); });
+      setDesign('blocks');
+    }
+    el.classList.add('on');
+    try{ closePanel(); }catch(e){}
+  }
+
+  window.__dsokyCmp=open;
+  window.__dsokyCmpSet=function(d,s){ ST.design=d||[]; ST.site=s||[]; $('cmpDN').value=ST.design.length; $('cmpSN').value=ST.site.length; };
+
+  function addBtn(){
+    try{
+      var p=document.querySelector('#panelBody');
+      if(!p) return;
+      if(document.getElementById('btnCmp')) return;
+      var b=document.createElement('button');
+      b.id='btnCmp'; b.textContent='مقارنة التصميم بالموقع';
+      b.style.cssText='margin-top:8px;width:100%';
+      b.addEventListener('click',open);
+      p.appendChild(b);
+    }catch(e){}
+  }
+  document.addEventListener('click',function(){ setTimeout(addBtn,60); });
+  setTimeout(addBtn,1200);
+  try{
+    var pb=document.querySelector('#panelBody');
+    if(pb && window.MutationObserver){
+      new MutationObserver(function(){ addBtn(); }).observe(pb,{childList:true});
+    }
+  }catch(e){}
 })();
 </script>
 </body>
