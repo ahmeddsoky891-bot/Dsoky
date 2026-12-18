@@ -54,7 +54,7 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
   #bar button.on svg{stroke:#fff}
   #bar button.on{background:#2f6fd0}
   #bar button.nav{font-weight:700;padding:6px 9px;min-width:38px;min-height:38px;font-size:16px;line-height:1}
-  #loupe{position:fixed;width:120px;height:120px;display:none;pointer-events:none;z-index:60;
+  #loupe{position:fixed;width:150px;height:150px;display:none;pointer-events:none;z-index:60;
          border:2px solid #7fd1ff;border-radius:10px;background:#0b0f14;
          box-shadow:0 4px 14px rgba(0,0,0,.6)}
   #bar .sp{flex:1}
@@ -1336,7 +1336,7 @@ function toWorld(sx,sy){
 
 const loupeEl=document.getElementById('loupe'), lctx=loupeEl.getContext('2d');
 let loupeOn=false;
-const LOUPE_CSS=120, LOUPE_ZOOM=3;
+const LOUPE_CSS=150, LOUPE_ZOOM=5;
 function showLoupe(clientX,clientY){
   const r=cv.getBoundingClientRect();
   if(!r.width||!r.height) return;
@@ -2385,7 +2385,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=123;
+var APP_VER=124;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 function showUpdateBar(L,force){
   try{
