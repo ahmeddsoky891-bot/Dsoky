@@ -54,7 +54,7 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
   #bar button.on svg{stroke:#fff}
   #bar button.on{background:#2f6fd0}
   #bar button.nav{font-weight:700;padding:6px 9px;min-width:38px;min-height:38px;font-size:16px;line-height:1}
-  #loupe{position:fixed;width:150px;height:150px;display:none;pointer-events:none;z-index:60;
+  #loupe{position:fixed;width:200px;height:200px;display:none;pointer-events:none;z-index:60;
          border:2px solid #7fd1ff;border-radius:10px;background:#0b0f14;
          box-shadow:0 4px 14px rgba(0,0,0,.6)}
   #bar .sp{flex:1}
@@ -629,7 +629,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
   <button id="btnDraw"><svg viewBox="0 0 24 24"><path d="M4 20l1.6-4.4L16.4 4.8a1.7 1.7 0 0 1 2.4 0l.4.4a1.7 1.7 0 0 1 0 2.4L8.4 18.4z"/><path d="M14.6 6.6l2.8 2.8"/></svg><span>رسم</span></button>
 </div>
 <canvas id="cv"></canvas>
-<canvas id="loupe" width="240" height="240"></canvas>
+<canvas id="loupe" width="400" height="400"></canvas>
 <div id="layers"><div class="t">الطبقات</div><div id="layerList"></div></div>
 <div id="botbar"><div id="bbScroll">
 <button class="bb" data-bb="cad"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><circle cx="7" cy="14.5" r="1.4"/><circle cx="12" cy="14.5" r="1.4"/><path d="M7 14.5 12 14.5 15.5 17"/></svg></span><span class="lb2">اوتوكاد</span></button>
@@ -1341,7 +1341,7 @@ function toWorld(sx,sy){
 
 const loupeEl=document.getElementById('loupe'), lctx=loupeEl.getContext('2d');
 let loupeOn=false;
-const LOUPE_CSS=150, LOUPE_ZOOM=5;
+const LOUPE_CSS=200, LOUPE_ZOOM=4;
 function showLoupe(clientX,clientY){
   const r=cv.getBoundingClientRect();
   if(!r.width||!r.height) return;
@@ -1351,12 +1351,22 @@ function showLoupe(clientX,clientY){
   lctx.clearRect(0,0,loupeEl.width,loupeEl.height);
   lctx.fillStyle='#0b0f14'; lctx.fillRect(0,0,loupeEl.width,loupeEl.height);
   try{ lctx.drawImage(cv, sx-half, sy-half, half*2, half*2, 0,0, loupeEl.width, loupeEl.height); }catch(e){}
-  const c=loupeEl.width/2;
-  lctx.strokeStyle='rgba(255,90,90,.95)'; lctx.lineWidth=1.5;
-  lctx.beginPath(); lctx.moveTo(c,0); lctx.lineTo(c,loupeEl.height);
-  lctx.moveTo(0,c); lctx.lineTo(loupeEl.width,c); lctx.stroke();
-  lctx.fillStyle='#ff5a5a'; lctx.beginPath(); lctx.arc(c,c,3,0,7); lctx.fill();
-  loupeEl.style.left='8px'; loupeEl.style.top='58px'; loupeEl.style.display='block';
+  const c=loupeEl.width/2, gap=14;
+  lctx.strokeStyle='rgba(255,90,90,.95)'; lctx.lineWidth=2;
+  lctx.beginPath();
+  lctx.moveTo(c,0); lctx.lineTo(c,c-gap); lctx.moveTo(c,c+gap); lctx.lineTo(c,loupeEl.height);
+  lctx.moveTo(0,c); lctx.lineTo(c-gap,c); lctx.moveTo(c+gap,c); lctx.lineTo(loupeEl.width,c);
+  lctx.stroke();
+  lctx.strokeStyle='rgba(255,255,255,.55)'; lctx.lineWidth=1;
+  lctx.beginPath(); lctx.arc(c,c,34,0,Math.PI*2); lctx.stroke();
+  lctx.fillStyle='#ff5a5a'; lctx.beginPath(); lctx.arc(c,c,2.4,0,7); lctx.fill();
+  try{
+    var vw=window.innerWidth, vh=window.innerHeight, box=208;
+    var lx=(clientX < vw/2) ? (vw-box) : 8;
+    var ly=(clientY < 300) ? Math.min(vh-260, 58) : 58;
+    loupeEl.style.left=lx+'px'; loupeEl.style.top=ly+'px';
+  }catch(e){ loupeEl.style.left='8px'; loupeEl.style.top='58px'; }
+  loupeEl.style.display='block';
 }
 function hideLoupe(){ loupeEl.style.display='none'; }
 
@@ -1613,7 +1623,7 @@ function draw(){
       let th, tx, ty;
       if(s.dr){
         var zrT=1; try{ zrT=view.scale/(view.fitScale||view.scale); }catch(e){}
-        th=Math.max(10, Math.min(34, 26*zrT));
+        th=Math.max(10, Math.min(22, 26*zrT));
         var ox=14, oy=-16;
         if(typeof s.nx==='number'){
           var nl=Math.hypot(s.nx,s.ny)||1;
@@ -1639,7 +1649,7 @@ function draw(){
         if(th<5.5) continue;
         tx=p[0]; ty=p[1];
       }
-      ctx.font=Math.min(90,Math.max(6,th)).toFixed(1)+'px system-ui,sans-serif';
+      ctx.font=Math.min(22,Math.max(9,th)).toFixed(1)+'px system-ui,sans-serif';
       ctx.fillStyle=s.col||'#8fa2b8';
       ctx.fillText(s.t,tx,ty);
     } else if(s.kind==='lead' && s.pts && s.pts.length>1 && s.t){
@@ -1924,8 +1934,8 @@ function showLayerPanel(){
 
 
 // interaction
-let dragging=false,lastX=0,lastY=0,moved=false;
-cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;
+let dragging=false,lastX=0,lastY=0,moved=false,downX=0,downY=0;
+cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;downX=e.clientX;downY=e.clientY;
   loupeOn=true; showLoupe(e.clientX,e.clientY);
   try{
     if(pickLive()){
@@ -1941,7 +1951,18 @@ cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;
 let pick=null;
 function needsPoint(){ return shift.active || drawing.active || collecting || measuring || !!profPick; }
 function pickLive(){ try{ return needsPoint() || !!window.__flowActive || !!window.__idMode; }catch(e){ return needsPoint(); } }
-function showPickBar(v){ const b=document.getElementById('pickbar'); if(b) b.style.display = v?'flex':'none'; }
+function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) return;
+  if(v){
+    try{
+      var qb=document.getElementById('quickbar');
+      if(qb){
+        var qt=qb.getBoundingClientRect().top;
+        if(qt>120 && qt<window.innerHeight) b.style.bottom=Math.round(window.innerHeight-qt+6)+'px';
+      }
+    }catch(e){}
+    b.style.zIndex='60';
+  }
+  b.style.display = v?'flex':'none'; }
 function clearPick(){ pick=null; snapHit=null; showPickBar(false); }
 
 cv.addEventListener('pointermove',e=>{
@@ -1956,7 +1977,7 @@ cv.addEventListener('pointermove',e=>{
     draw(); return;
   }
   const dx=e.clientX-lastX, dy=e.clientY-lastY;
-  if(Math.abs(dx)+Math.abs(dy)>3) moved=true;
+  if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>12) moved=true;
   view.ox+=dx; view.oy+=dy; lastX=e.clientX; lastY=e.clientY; draw();
   if(loupeOn) showLoupe(e.clientX,e.clientY);
 });
@@ -2466,7 +2487,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=136;
+var APP_VER=138;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
