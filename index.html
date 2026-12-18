@@ -1870,15 +1870,6 @@ function draw(){
     ctx.stroke();
     ctx.strokeStyle='#eef3f7'; ctx.lineWidth=1.6;
     ctx.strokeRect(q[0]-5.5,q[1]-5.5,11,11);
-    var zsI=1; try{ zsI=Math.max(0.65, Math.min(1.25, view.scale/(view.fitScale||view.scale))); }catch(e){}
-    ctx.fillStyle='#e8eef5'; ctx.font='bold '+(11*zsI).toFixed(1)+'px system-ui,sans-serif';
-    var idLbl='X '+window.__idMark[0].toFixed(3)+'   Y '+window.__idMark[1].toFixed(3);
-    var idW=ctx.measureText(idLbl).width;
-    ctx.textAlign='left';
-    var idX=q[0]+20;
-    if(idX+idW>w-6) idX=Math.max(6, q[0]-20-idW);
-    var idY=q[1]-14; if(idY<14) idY=q[1]+22;
-    ctx.fillText(idLbl, idX, idY);
     ctx.restore();
   }
 }
@@ -2487,7 +2478,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=138;
+var APP_VER=139;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
