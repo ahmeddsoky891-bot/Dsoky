@@ -22,12 +22,12 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Dsoky">
+<meta name="apple-mobile-web-app-title" content="Dsoky Cad">
 <meta name="theme-color" content="#0e1720">
 <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>Dsoky - فتح ملفات DXF و DWG على الموبايل</title>
+<title>Dsoky Cad - فتح ملفات DXF و DWG على الموبايل</title>
 <meta name="description" content="DSOKY: افتح ملفات DXF و DWG بتاعت الشغل على الموبايل، شوف الرسمة، قيس المسافات، واحسب الحصر والكميات.">
 <meta name="application-name" content="Dsoky">
 <meta property="og:title" content="Dsoky">
@@ -574,6 +574,9 @@ body.cadmode #botbar{display:none}
 #botbar .bb .lb2{color:#a9d6ff!important}
 #bbToggle{background:#58b6ff!important}
 #bbToggle svg{stroke:#12181f!important}
+
+.swwrap{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sw{height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 0 0 1px rgba(0,0,0,.28);cursor:pointer;padding:0}
 </style>
 </head>
 <body>
@@ -587,8 +590,8 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
 <div id="bar"><div id="barScroll">
   <button id="btnSave" title="حفظ التعديلات"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M8 3v6h7V3"/><rect x="8" y="13.5" width="8" height="6" rx="1"/></svg><span>حفظ</span></button>
   <button id="btnSample"><svg viewBox="0 0 24 24"><path d="M12 3.4l2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.6-5 2.6 1-5.6-4.1-4 5.6-.8z"/></svg><span>مثال</span></button>
-  <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
+  <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
   <button id="btnPrint" title="طباعة"><svg viewBox="0 0 24 24"><path d="M7 9V3.4h10V9"/><rect x="3" y="9" width="18" height="7" rx="1.6"/><path d="M7 13.6h10V21H7z"/></svg></button>
   <button id="btnZoom" title="تكبير"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.6 15.6 20.6 20.6"/><path d="M8.2 10.8h5.2M10.8 8.2v5.2"/></svg></button>
   <button id="btnFit"><svg viewBox="0 0 24 24"><path d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5"/></svg><span>ملاءمة</span></button>
@@ -2359,7 +2362,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=107;
+var APP_VER=113;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 function showUpdateBar(L,force){
   try{
@@ -3816,8 +3819,7 @@ function sizeTxt(n){ return n>1048576 ? (n/1048576).toFixed(1)+' MB' : Math.max(
 
 function morePanel(){
   openPanel('المزيد',
-    '<div class="card"><div class="small ar" style="margin-bottom:6px">أدوات الرسمة</div>'+'<div class="row"><button onclick="document.getElementById(\'btnSample\').click();closePanel()">مثال</button>'+'<button onclick="document.getElementById(\'fileDxf\').click()">أضف رسمة</button>'+'<button onclick="document.getElementById(\'filePts\').click()">نقاط</button></div>'+'<div class="row"><button onclick="document.getElementById(\'btnMeasure\').click();closePanel()">قياس</button>'+'<button onclick="document.getElementById(\'btnSurf\').click();closePanel()">سطح</button>'+'<button onclick="document.getElementById(\'btnSnap\').click()">التقاط</button></div>'+'<div class="row"><button onclick="document.getElementById(\'btnLayers\').click();closePanel()">طبقات</button>'+'<button onclick="document.getElementById(\'btnCollect\').click();closePanel()">تجميع</button>'+'<button onclick="document.getElementById(\'btnNum\').click();closePanel()">الترقيم</button></div>'+'<div class="row"><button onclick="document.getElementById(\'btnLisp\').click();closePanel()">ليسب</button>'+'<button onclick="document.getElementById(\'btnDraw\').click();closePanel()">رسم</button>'+'<button onclick="document.getElementById(\'btnFit\').click();closePanel()">ملاءمة</button></div></div>'
-    +'<div class="card"><button class="primary" data-act="goSpecs">🗂 التخصصات</button>'
+    '<div class="card"><div class="small ar" style="margin-bottom:6px">أدوات</div>'+'<div class="row"><button onclick="document.getElementById(\'btnLisp\').click()">ليسب</button><button onclick="document.querySelector(\'[data-bb=edit]\').click();closePanel()">تحرير</button><button onclick="document.getElementById(\'fileDxf\').click()">أضف رسمة</button><button onclick="document.getElementById(\'btnNum\').click();closePanel()">الترقيم</button></div></div>'+'<div class="card"><button class="primary" data-act="goSpecs">🗂 التخصصات</button>'
    +'<button data-act="goLib">📁 رسوماتي</button>'
    +'<button data-act="goNote">📝 ملاحظات الموقع</button>'
    +'<button data-act="goSurface">⛰ السطح والمناسيب</button>'
@@ -6389,10 +6391,31 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   function pickMany(n,msg,cb){ beginFlow('pick2',msg); FLOW.need=n; FLOW.cb=cb; }
 
   /* ---------- أدوات بتنتقي عنصر ---------- */
+  var PAL=['#ff3b30','#ff9500','#ffcc00','#34c759','#00c7be','#32ade6','#007aff','#5856d6','#af52de','#ff2d95','#a2845e','#ffffff','#c7ccd4','#8e8e93','#1c1c1e','#00ff00'];
+  function colorPalette(cb){
+    var h='<div class="card"><div class="small ar" style="margin-bottom:8px">دوس على اللون اللي عايزه</div><div class="swwrap">';
+    for(var i=0;i<PAL.length;i++) h+='<button class="sw" data-p="col:'+PAL[i]+'" style="background:'+PAL[i]+'"></button>';
+    h+='</div><button data-p="col:__code" style="margin-top:10px">✏️ كود لون يدوي</button></div>';
+    openPanel('اللون',h);
+    setTimeout(function(){
+      var bs=document.querySelectorAll('#panelBody [data-p]');
+      for(var j=0;j<bs.length;j++) bs[j].addEventListener('click',function(){
+        var v=this.getAttribute('data-p').slice(4);
+        closePanel();
+        if(v==='__code'){
+          askText('كود اللون (زي #ff8800 أو red)','#ff8800',function(t){
+            var c2=/^#?[0-9a-fA-F]{6}$/.test(t)?('#'+t.replace('#','')):(t||'#ff8800');
+            cb(c2);
+          });
+          return;
+        }
+        cb(v);
+      });
+    },40);
+  }
   function chColorPick(){
-    pickWith('دوس على العنصر اللي عايز تغيّر لونه',function(s){
-      askText('اللون (كود زي #ff8800 أو اسم: red, yellow, cyan, green)','#ff8800',function(v){
-        var col=/^#?[0-9a-fA-F]{6}$/.test(v)?('#'+v.replace('#','')):(v||'#ff8800');
+    colorPalette(function(col){
+      pickWith('دوس على العنصر اللي هياخد اللون',function(s){
         snap();
         mutateShapes(function(){
           var i=shapes.indexOf(s); if(i<0) return;
@@ -6400,9 +6423,10 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
           var j=drawn.indexOf(s); if(j>=0) drawn[j]=c;
         });
         done(); note('اللون اتغيّر',1600);
-      });
-    },true);
+      },true);
+    });
   }
+
   function chLayerPick(){
     pickWith('دوس على العنصر اللي عايز تنقله لطبقة',function(s){
       var names=[]; var st={};
@@ -7143,8 +7167,8 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   var CATS={
     color:['لون','تغيير','تغيير خصائص'],
     layer:['طبقات','تغيير خصائص','تنظيف الطبقات','إعادة تسمية طبقة','نسخ الخصائص','مقياس الخطوط','سماكة الخط'],
-    edit:['تحريك','نسخ','تدوير','مرآة','مقايس','حذف','قص','تمديد','فيليه','إزاحة موازية','محاذاة','مصفوفة','تطويل','شد','تعديل المنحني','تعديل نص','تقسيم','تفكيك','ترتيب الرسم','توحيد البولي لاين','@btn:btnCollect','@btn:btnLisp'],
-    draw:['خط','بولي لاين','دائرة','قوس','مستطيل','مضلع','نص','تهشير','نقطة','خط منحني','قطع ناقص','حلقة','خط لا نهائي','@btn:btnSnap']
+    edit:['تحريك','نسخ','تدوير','مرآة','مقايس','حذف','قص','تمديد','فيليه','إزاحة موازية','محاذاة','مصفوفة','تطويل','شد','تعديل المنحني','تعديل نص','تقسيم','تفكيك','ترتيب الرسم','توحيد البولي لاين',['تجميع','@btn:btnCollect'],['ليسب','@btn:btnLisp']],
+    draw:['خط','بولي لاين','دائرة','قوس','مستطيل','مضلع','نص','تهشير','نقطة','خط منحني','قطع ناقص','حلقة','خط لا نهائي',['التقاط','@btn:btnSnap']]
   };
   var OLD=[
     ['مثال','@btn:btnSample'],
@@ -7216,7 +7240,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
     if(k==='meas'){ list=MEAS; }
     else if(k==='dim'){ list=DIM; }
     else if(k==='tools'){ list=OLD; }
-    else { list=(CATS[k]||[]).map(function(n){ return [n,n]; }); }
+    else { list=(CATS[k]||[]).map(function(n){ return (n instanceof Array)?n:[n,n]; }); }
     list=list.filter(function(it){ return it[1].charAt(0)==='@' || !!T[it[1]]; });
     var col=CATCOL[k]||'#7fd1ff';
     var h='<div class="card"><div class="tilegrid">';
