@@ -2385,7 +2385,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=122;
+var APP_VER=123;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 function showUpdateBar(L,force){
   try{
@@ -5292,6 +5292,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     try{ if(window.view3d&&window.view3d.on) exit3d(); }catch(e){}
     try{ FLOW=null; fbar(false); }catch(e){}
     try{ endFlow(); }catch(e){}
+    try{ flow=null; tapPt=null; }catch(e){}
     idMode=true;
     drawing.active=true; drawing.tool='idread';
     clearSel(); clearPick();
@@ -5309,6 +5310,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
 
   cv.addEventListener('pointerdown',function(e){
     if(!idMode) return;
+    if(e.isPrimary===false) return;
     try{
       var r0=cv.getBoundingClientRect();
       var p0=toWorld(e.clientX-r0.left, e.clientY-r0.top);
@@ -5317,6 +5319,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   },false);
   cv.addEventListener('pointerup',function(e){
     if(!idMode) return;
+    if(e.isPrimary===false) return;
     try{
       var r1=cv.getBoundingClientRect();
       var q0=toWorld(e.clientX-r1.left, e.clientY-r1.top);
@@ -5326,6 +5329,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     endIdRead();
   },false);
   document.addEventListener('pointerdown',function(e){
+    if(idMode) return;
     if(e.target&&e.target.closest&&e.target.closest('button,input,select,textarea,#cadpgFlowBar,#quickbar,#botbar,#cadpgBot,#cadpgCmdRow,#cadpgSearch,#cadpgZoom,#cadpgLay,#cadpgFileMenu,#cadpgTabs')) return;
     if(!overCanvas(e)) return;
     var v3=window.view3d;
