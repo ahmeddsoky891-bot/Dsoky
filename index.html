@@ -509,9 +509,9 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
 body.bbhide #botbar{transform:translateY(calc(var(--bbh) - 10px));opacity:.92}
 body.bbhide #bbToggle svg{transform:rotate(90deg)}
 #readout{bottom:var(--bbh)}
-#pickbar{bottom:calc(var(--bbh) + 54px)}
-#toast{bottom:calc(var(--bbh) + 70px)}
-#cad,#draw,#collect,#shift,#numpanel,#lisppanel,#txtbox{bottom:calc(var(--bbh) + var(--ro))}
+#pickbar{bottom:calc(var(--bbh) + var(--ro) + 76px)}
+#toast{bottom:calc(var(--bbh) + var(--ro) + 82px)}
+#cad,#draw,#collect,#shift,#numpanel,#lisppanel,#txtbox{bottom:calc(var(--bbh) + var(--ro) + 70px)}
 body.cadmode #botbar{display:none}
 
 /* ---- coloured icon palette ---- */
@@ -577,6 +577,17 @@ body.cadmode #botbar{display:none}
 
 .swwrap{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .sw{height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 0 0 1px rgba(0,0,0,.28);cursor:pointer;padding:0}
+
+#quickbar{position:fixed;left:0;right:0;bottom:calc(var(--bbh) + var(--ro) + 10px);height:84px;display:flex;align-items:center;direction:ltr;gap:8px;padding:0 10px;background:transparent;border:0;z-index:19;transition:transform .18s ease,opacity .18s ease}
+#qbScroll{display:flex;align-items:center;gap:8px;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;direction:ltr;padding:2px 2px}
+#qbScroll::-webkit-scrollbar{display:none}
+#qbScroll button{flex:0 0 auto;width:64px;background:transparent;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0}#qbScroll .qbic{width:54px;height:54px;border-radius:50%;background:#232629;display:flex;align-items:center;justify-content:center;transition:background .12s}#qbScroll .qblb{font-size:9.5px;line-height:1.15;color:#b6c8d3;text-align:center;white-space:nowrap;letter-spacing:.1px}
+#qbScroll button:active .qbic{background:#31353a}
+#qbScroll button svg{width:30px;height:30px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#qbToggle{flex:0 0 auto;width:58px;height:58px;border-radius:50%;background:#4fc3d9;border:0;box-shadow:0 4px 14px rgba(79,195,217,.35);display:flex;align-items:center;justify-content:center;padding:0}
+#qbToggle svg{width:26px;height:26px;stroke:#08222a;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
+body.qbhide #quickbar{transform:translateY(78px);opacity:0;pointer-events:none}
+body.bbhide #quickbar{display:none}
 </style>
 </head>
 <body>
@@ -627,6 +638,18 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
 <button class="bb" data-bb="lib"><span class="ic"><svg viewBox="0 0 24 24"><path d="M7 18.5h10.2a3.3 3.3 0 0 0 .3-6.6 4.6 4.6 0 0 0-8.9-1.2A3.9 3.9 0 0 0 7 18.5z"/></svg></span><span class="lb2">رسوماتي</span></button>
 <button class="bb" data-bb="tools"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.4"/><rect x="13" y="4" width="7" height="7" rx="1.4"/><rect x="4" y="13" width="7" height="7" rx="1.4"/><rect x="13" y="13" width="7" height="7" rx="1.4"/></svg></span><span class="lb2">أدوات</span></button>
 </div><button id="bbToggle" title="طوي الشريط"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button></div>
+<div id="quickbar"><div id="qbScroll"><button onclick="window.__dsokyCat('إحداثيات نقطة')" title="إحداثيات نقطة"><span class="qbic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2" fill="#eef3f7" stroke="none"/><circle cx="12" cy="12" r="6.4" stroke="#57aab4" stroke-width="1.5" fill="none" opacity=".6"/><path d="M12 3.6v3.2M12 17.2v3.2M3.6 12h3.2M17.2 12h3.2" stroke="#57aab4" stroke-width="1.7"/></svg></span><span class="qblb">إحداثي نقطة</span></button><button onclick="window.__dsokyCat('خط')" title="خط"><span class="qbic"><svg viewBox="0 0 24 24"><path d="M6.4 17.6 17.6 6.4" stroke="#eef3f7" stroke-width="1.8"/><rect x="3.6" y="14.8" width="5.6" height="5.6" fill="none" stroke="#57aab4" stroke-width="1.6"/><rect x="14.8" y="3.6" width="5.6" height="5.6" fill="none" stroke="#57aab4" stroke-width="1.6"/></svg></span><span class="qblb">رسم خط</span></button><button onclick="window.__dsokyCat('قياس')" title="مسافة"><span class="qbic"><svg viewBox="0 0 24 24"><path d="M5.4 8.6h13.2" stroke="#57aab4" stroke-width="1.7"/><path d="M5.4 5.8v5.6M18.6 5.8v5.6" stroke="#57aab4" stroke-width="1.7"/><path d="M8.2 6.4 5.4 8.6 8.2 10.8M15.8 6.4 18.6 8.6 15.8 10.8" stroke="#57aab4" stroke-width="1.7" fill="none"/><rect x="4" y="13.3" width="16" height="6.4" rx="0.7" fill="#eef3f7" stroke="none"/><path d="M6.4 13.3v3.1M9.4 13.3v2.1M12.4 13.3v3.1M15.4 13.3v2.1M18.4 13.3v3.1" stroke="#232629" stroke-width="1.15"/></svg></span><span class="qblb">قياس مسافة</span></button><button onclick="window.__dsokyCat('بعد زاوي')" title="زاوية"><span class="qbic"><svg viewBox="0 0 24 24"><path d="M6.2 12.4V5.6" stroke="#57aab4" stroke-width="1.7"/><path d="M6.2 12.4 16 6.2" stroke="#57aab4" stroke-width="1.7"/><path d="M6.2 9a3.6 3.6 0 0 1 2.5 1.1" stroke="#57aab4" stroke-width="1.5" fill="none"/><path d="M14.4 4.9 16 6.2 14.2 7.3" stroke="#57aab4" stroke-width="1.7" fill="none"/><rect x="4" y="13.3" width="16" height="6.4" rx="0.7" fill="#eef3f7" stroke="none"/><path d="M6.4 13.3v3.1M9.4 13.3v2.1M12.4 13.3v3.1M15.4 13.3v2.1M18.4 13.3v3.1" stroke="#232629" stroke-width="1.15"/></svg></span><span class="qblb">قياس زاوية</span></button></div><button id="qbToggle" title="طوي الاختصارات"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button></div>
+<script>
+(function(){
+  var b=document.getElementById('qbToggle');
+  if(!b) return;
+  b.addEventListener('click',function(){
+    document.body.classList.toggle('qbhide');
+    var sv=b.querySelector('svg');
+    sv.style.transform=document.body.classList.contains('qbhide')?'rotate(180deg)':'';
+  });
+})();
+</script>
 <div id="readout">
   <input id="coord" readonly placeholder="اضغط على الرسمة">
   <button id="btnCopy">نسخ</button>
@@ -2362,7 +2385,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=113;
+var APP_VER=117;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 function showUpdateBar(L,force){
   try{
