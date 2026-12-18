@@ -2385,8 +2385,9 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=124;
+var APP_VER=126;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
+try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
   try{
     if(document.getElementById('updBar')) return;
@@ -5308,24 +5309,16 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     draw();
   }
 
-  cv.addEventListener('pointerdown',function(e){
-    if(!idMode) return;
-    if(e.isPrimary===false) return;
-    try{
-      var r0=cv.getBoundingClientRect();
-      var p0=toWorld(e.clientX-r0.left, e.clientY-r0.top);
-      pick=[p0[0],p0[1]];
-    }catch(err){}
-  },false);
   cv.addEventListener('pointerup',function(e){
     if(!idMode) return;
     if(e.isPrimary===false) return;
+    var q=[0,0];
     try{
       var r1=cv.getBoundingClientRect();
-      var q0=toWorld(e.clientX-r1.left, e.clientY-r1.top);
-      var q=applySnap(q0[0],q0[1]);
-      coord.value='X= '+q[0].toFixed(3)+'   Y= '+q[1].toFixed(3);
+      q=toWorld(e.clientX-r1.left, e.clientY-r1.top)||[0,0];
+      try{ var qs=applySnap(q[0],q[1]); if(qs&&isFinite(qs[0])) q=qs; }catch(e2){}
     }catch(err){}
+    try{ coord.value='X= '+q[0].toFixed(3)+'   Y= '+q[1].toFixed(3); }catch(e3){}
     endIdRead();
   },false);
   document.addEventListener('pointerdown',function(e){
@@ -5334,7 +5327,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     if(!overCanvas(e)) return;
     var v3=window.view3d;
     if(v3&&v3.on){ orb.on=true; orb.x=e.clientX; orb.y=e.clientY; e.stopPropagation(); e.preventDefault(); return; }
-    if(flow||FLOW){ tapPt=[e.clientX,e.clientY]; tapMoved=false; e.stopPropagation(); e.preventDefault(); }
+    if(flow||FLOW){ tapPt=[e.clientX,e.clientY]; tapMoved=false; }
   },true);
   document.addEventListener('pointermove',function(e){
     var v3=window.view3d;
