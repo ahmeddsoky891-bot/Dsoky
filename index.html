@@ -506,7 +506,9 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
 #bbToggle{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:#4fc3d9;border:0;
      display:flex;align-items:center;justify-content:center;padding:0}
 #bbToggle svg{width:22px;height:22px;stroke:#0b0f13;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-body.bbhide #botbar{transform:translateY(calc(var(--bbh) - 10px));opacity:.92}
+body.bbhide #botbar{transform:none;opacity:1;background:transparent;border-top-color:transparent;height:52px}
+body.bbhide #bbScroll{display:none}
+body.bbhide #bbToggle{position:fixed;right:10px;bottom:10px;z-index:27;box-shadow:0 4px 14px rgba(79,195,217,.45)}
 body.bbhide #bbToggle svg{transform:rotate(90deg)}
 #readout{bottom:var(--bbh)}
 #pickbar{bottom:calc(var(--bbh) + var(--ro) + 76px)}
@@ -590,7 +592,8 @@ body.cadmode #botbar{display:none}
 #qbScroll button svg{width:26px;height:26px;fill:none;stroke-linecap:round;stroke-linejoin:round}
 #qbToggle{flex:0 0 auto;width:58px;height:58px;border-radius:50%;background:#4fc3d9;border:0;box-shadow:0 4px 14px rgba(79,195,217,.35);display:flex;align-items:center;justify-content:center;padding:0}
 #qbToggle svg{width:26px;height:26px;stroke:#08222a;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
-body.qbhide #quickbar{transform:translateY(78px);opacity:0;pointer-events:none}
+body.qbhide #qbScroll{transform:translateY(78px);opacity:0;pointer-events:none}
+body.qbhide #qbToggle svg{transform:rotate(180deg)}
 body.bbhide #quickbar{display:none}
 </style>
 </head>
@@ -2465,8 +2468,47 @@ document.getElementById('btnLayers').addEventListener('click',e=>{
   showLayerPanel(); p.classList.toggle('open'); e.target.classList.toggle('on',p.classList.contains('open'));
 });
 document.getElementById('btnFit').addEventListener('click',fit);
+function sampleSavePrev(){
+  try{
+    if(!shapes || !shapes.length) return;
+    window.__prevDraw={shapes:shapes,points:points,fills:fills,inserts:inserts,currentName:currentName};
+  }catch(e){}
+}
+function sampleExitShow(on){
+  var b=document.getElementById('sampleExit');
+  if(!b && on){
+    b=document.createElement('button');
+    b.id='sampleExit';
+    b.type='button';
+    b.style.cssText='position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:32;'
+      +'background:#1b2733;color:#dfe7ef;border:1px solid #2a3644;border-radius:20px;'
+      +'padding:9px 15px;font:600 12.5px system-ui,Tahoma,sans-serif;box-shadow:0 6px 18px #0007';
+    b.textContent='✕ إغلاق المثال';
+    b.addEventListener('click',sampleExit);
+    document.body.appendChild(b);
+  }
+  if(b) b.style.display=on?'block':'none';
+}
+function sampleExit(){
+  var s=window.__prevDraw;
+  try{
+    if(s){
+      shapes=s.shapes||[]; points=s.points||[]; fills=s.fills||[]; inserts=s.inserts||[];
+      currentName=s.currentName||'';
+      layers=new Map(); collected=[]; measurePts=[]; buckets=null; snapIdx=null;
+      fit(); draw();
+      info.textContent=(shapes.length?shapes.length+' عنصر':'')+((shapes.length&&points.length)?' · ':'')+(points.length?points.length+' نقطة':'');
+      toast('رجعت لرسمتك');
+    } else { toast('مفيش رسمة قبل كده'); }
+  }catch(e){}
+  sampleExitShow(false);
+  window.__prevDraw=null;
+}
+window.sampleExit=sampleExit;
+
 function loadSample(record){
   if(record) snap();
+  if(record) sampleSavePrev();
   const sh=[], pts=[];
   const L=(x1,y1,x2,y2,layer)=>sh.push({kind:'line',pts:[[x1,y1],[x2,y2]],layer});
   const C=(cx,cy,r,layer)=>sh.push({kind:'circle',c:[cx,cy],r,layer});
@@ -2489,9 +2531,11 @@ function loadSample(record){
   measuring=false; collecting=false;
   info.textContent=shapes.length+' عنصر · '+points.length+' نقطة';
   fit();
+  if(record) sampleExitShow(true);
   toast('دي رسمة تجريبية، جرّب فيها');
 }
 window.loadGridSample=function(){
+  snap(); sampleSavePrev();
   const sh=[], pts=[];
   const L=(x1,y1,x2,y2,layer)=>sh.push({kind:'line',pts:[[x1,y1],[x2,y2]],layer});
   const R=(x,y,w,h,layer)=>sh.push({kind:'poly',pts:[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]],closed:true,layer});
@@ -2515,10 +2559,15 @@ window.loadGridSample=function(){
     document.getElementById('btnMeasure').classList.remove('on'); }catch(e){}
   measuring=false; collecting=false;
   info.textContent=shapes.length+' عنصر · '+points.length+' نقطة';
-  fit(); draw(); toast('دي شبكة إحداثيات تجريبية — جرّب عليها مقارنة التصميم');
+  fit(); draw(); sampleExitShow(true);
+  toast('دي شبكة إحداثيات تجريبية — جرّب عليها مقارنة التصميم');
 };
 document.getElementById('btnSample').addEventListener('click',()=>loadSample(true));
-document.getElementById('btnHome').addEventListener('click',()=>{ history=[]; loadSample(false); toast('رجعت للبداية'); });
+document.getElementById('btnHome').addEventListener('click',()=>{
+  var b=document.getElementById('sampleExit');
+  if(b && b.style.display!=='none' && window.__prevDraw){ sampleExit(); return; }
+  history=[]; loadSample(false); toast('رجعت للبداية');
+});
 function exitTools(){
   measuring=false; collecting=false; collected=[]; measurePts=[];
   var _measEl=document.getElementById('meas'); if(_measEl) _measEl.classList.remove('open');
@@ -2534,7 +2583,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=152;
+var APP_VER=154;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -3905,6 +3954,7 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
         const built=buildShapes(parsed);
         shapes=built.shapes; fills=built.fills||[]; inserts=built.inserts||[]; layers=new Map(); collected=[]; measurePts=[]; buckets=null; snapIdx=null;
         history=[]; currentName=f.name.replace(/\.(dxf|dwg)$/i,''); drawn=[]; loadDrawn();
+        window.__prevDraw=null; sampleExitShow(false);
         info.textContent=shapes.length+" عنصر";
         if(!shapes.length){
           window.appErr&&appErr('الملف اتحمّل بس مفيش عناصر','مفيش أي عنصر مرسوم ظهر. جرّب تصدير الملف من الأوتوكاد كـ DXF 2013 ASCII، وشوف لو العناصر على لايرات مقفولة.',{ms:14000});
