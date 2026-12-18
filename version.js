@@ -1,1 +1,1 @@
-window.DSOKY_LATEST={v:126,page:"https://ahmeddsoky891-bot.github.io/Dsoky/download.html"};
+window.DSOKY_LATEST={v:130,page:"https://ahmeddsoky891-bot.github.io/Dsoky/download.html"};

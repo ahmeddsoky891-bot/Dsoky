@@ -582,6 +582,10 @@ body.cadmode #botbar{display:none}
 #qbScroll{display:flex;align-items:center;gap:8px;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;direction:ltr;padding:2px 2px}
 #qbScroll::-webkit-scrollbar{display:none}
 #qbScroll button{flex:0 0 auto;width:64px;background:transparent;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0}#qbScroll .qbic{width:54px;height:54px;border-radius:50%;background:#232629;display:flex;align-items:center;justify-content:center;transition:background .12s}#qbScroll .qblb{font-size:9.5px;line-height:1.15;color:#b6c8d3;text-align:center;white-space:nowrap;letter-spacing:.1px}
+#qbScroll button.on .qbic{background:#57aab4;box-shadow:0 0 0 2px #8fe0e8 inset,0 0 14px rgba(87,170,180,.75)}
+#qbScroll button.on .qblb{color:#9fe6ee;font-weight:700}
+#qbScroll button.on svg path,#qbScroll button.on svg rect,#qbScroll button.on svg circle{stroke:#0b1a1e!important}
+#qbScroll button.on svg [fill="#eef3f7"]{fill:#0b1a1e!important}
 #qbScroll button:active .qbic{background:#31353a}
 #qbScroll button svg{width:30px;height:30px;fill:none;stroke-linecap:round;stroke-linejoin:round}
 #qbToggle{flex:0 0 auto;width:58px;height:58px;border-radius:50%;background:#4fc3d9;border:0;box-shadow:0 4px 14px rgba(79,195,217,.35);display:flex;align-items:center;justify-content:center;padding:0}
@@ -638,7 +642,7 @@ window.onerror=function(m,src2,l,c){var el=document.getElementById('info');
 <button class="bb" data-bb="lib"><span class="ic"><svg viewBox="0 0 24 24"><path d="M7 18.5h10.2a3.3 3.3 0 0 0 .3-6.6 4.6 4.6 0 0 0-8.9-1.2A3.9 3.9 0 0 0 7 18.5z"/></svg></span><span class="lb2">رسوماتي</span></button>
 <button class="bb" data-bb="tools"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.4"/><rect x="13" y="4" width="7" height="7" rx="1.4"/><rect x="4" y="13" width="7" height="7" rx="1.4"/><rect x="13" y="13" width="7" height="7" rx="1.4"/></svg></span><span class="lb2">أدوات</span></button>
 </div><button id="bbToggle" title="طوي الشريط"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button></div>
-<div id="quickbar"><div id="qbScroll"><button onclick="window.__dsokyCat('إحداثيات نقطة')" title="إحداثيات نقطة"><span class="qbic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2" fill="#eef3f7" stroke="none"/><circle cx="12" cy="12" r="6.4" stroke="#57aab4" stroke-width="1.5" fill="none" opacity=".6"/><path d="M12 3.6v3.2M12 17.2v3.2M3.6 12h3.2M17.2 12h3.2" stroke="#57aab4" stroke-width="1.7"/></svg></span><span class="qblb">إحداثي نقطة</span></button><button onclick="window.__dsokyCat('خط')" title="خط"><span class="qbic"><svg viewBox="0 0 24 24"><path d="M6.4 17.6 17.6 6.4" stroke="#eef3f7" stroke-width="1.8"/><rect x="3.6" y="14.8" width="5.6" height="5.6" fill="none" stroke="#57aab4" stroke-width="1.6"/><rect x="14.8" y="3.6" width="5.6" height="5.6" fill="none" stroke="#57aab4" stroke-width="1.6"/></svg></span><span class="qblb">رسم خط</span></button><button onclick="window.__dsokyCat('قياس')" title="مسافة"><span class="qbic"><svg viewBox="0 0 24 24"><path d="M5.4 8.6h13.2" stroke="#57aab4" stroke-width="1.7"/><path d="M5.4 5.8v5.6M18.6 5.8v5.6" stroke="#57aab4" stroke-width="1.7"/><path d="M8.2 6.4 5.4 8.6 8.2 10.8M15.8 6.4 18.6 8.6 15.8 10.8" stroke="#57aab4" stroke-width="1.7" fill="none"/><rect x="4" y="13.3" width="16" height="6.4" rx="0.7" fill="#eef3f7" stroke="none"/><path d="M6.4 13.3v3.1M9.4 13.3v2.1M12.4 13.3v3.1M15.4 13.3v2.1M18.4 13.3v3.1" stroke="#232629" stroke-width="1.15"/></svg></span><span class="qblb">قياس مسافة</span></button><button onclick="window.__dsokyCat('بعد زاوي')" title="زاوية"><span class="qbic"><svg viewBox="0 0 24 24"><path d="M6.2 12.4V5.6" stroke="#57aab4" stroke-width="1.7"/><path d="M6.2 12.4 16 6.2" stroke="#57aab4" stroke-width="1.7"/><path d="M6.2 9a3.6 3.6 0 0 1 2.5 1.1" stroke="#57aab4" stroke-width="1.5" fill="none"/><path d="M14.4 4.9 16 6.2 14.2 7.3" stroke="#57aab4" stroke-width="1.7" fill="none"/><rect x="4" y="13.3" width="16" height="6.4" rx="0.7" fill="#eef3f7" stroke="none"/><path d="M6.4 13.3v3.1M9.4 13.3v2.1M12.4 13.3v3.1M15.4 13.3v2.1M18.4 13.3v3.1" stroke="#232629" stroke-width="1.15"/></svg></span><span class="qblb">قياس زاوية</span></button></div><button id="qbToggle" title="طوي الاختصارات"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button></div>
+<div id="quickbar"><div id="qbScroll"><button onclick="window.__dsokyCat('إحداثيات نقطة',this)" title="إحداثيات نقطة"><span class="qbic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2" fill="#eef3f7" stroke="none"/><circle cx="12" cy="12" r="6.4" stroke="#57aab4" stroke-width="1.5" fill="none" opacity=".6"/><path d="M12 3.6v3.2M12 17.2v3.2M3.6 12h3.2M17.2 12h3.2" stroke="#57aab4" stroke-width="1.7"/></svg></span><span class="qblb">إحداثي نقطة</span></button><button onclick="window.__dsokyCat('خط',this)" title="خط"><span class="qbic"><svg viewBox="0 0 24 24"><path d="M6.4 17.6 17.6 6.4" stroke="#eef3f7" stroke-width="1.8"/><rect x="3.6" y="14.8" width="5.6" height="5.6" fill="none" stroke="#57aab4" stroke-width="1.6"/><rect x="14.8" y="3.6" width="5.6" height="5.6" fill="none" stroke="#57aab4" stroke-width="1.6"/></svg></span><span class="qblb">رسم خط</span></button><button onclick="window.__dsokyCat('قياس',this)" title="مسافة"><span class="qbic"><svg viewBox="0 0 24 24"><path d="M5.4 8.6h13.2" stroke="#57aab4" stroke-width="1.7"/><path d="M5.4 5.8v5.6M18.6 5.8v5.6" stroke="#57aab4" stroke-width="1.7"/><path d="M8.2 6.4 5.4 8.6 8.2 10.8M15.8 6.4 18.6 8.6 15.8 10.8" stroke="#57aab4" stroke-width="1.7" fill="none"/><rect x="4" y="13.3" width="16" height="6.4" rx="0.7" fill="#eef3f7" stroke="none"/><path d="M6.4 13.3v3.1M9.4 13.3v2.1M12.4 13.3v3.1M15.4 13.3v2.1M18.4 13.3v3.1" stroke="#232629" stroke-width="1.15"/></svg></span><span class="qblb">قياس مسافة</span></button><button onclick="window.__dsokyCat('بعد زاوي',this)" title="زاوية"><span class="qbic"><svg viewBox="0 0 24 24"><path d="M6.2 12.4V5.6" stroke="#57aab4" stroke-width="1.7"/><path d="M6.2 12.4 16 6.2" stroke="#57aab4" stroke-width="1.7"/><path d="M6.2 9a3.6 3.6 0 0 1 2.5 1.1" stroke="#57aab4" stroke-width="1.5" fill="none"/><path d="M14.4 4.9 16 6.2 14.2 7.3" stroke="#57aab4" stroke-width="1.7" fill="none"/><rect x="4" y="13.3" width="16" height="6.4" rx="0.7" fill="#eef3f7" stroke="none"/><path d="M6.4 13.3v3.1M9.4 13.3v2.1M12.4 13.3v3.1M15.4 13.3v2.1M18.4 13.3v3.1" stroke="#232629" stroke-width="1.15"/></svg></span><span class="qblb">قياس زاوية</span></button></div><button id="qbToggle" title="طوي الاختصارات"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button></div>
 <script>
 (function(){
   var b=document.getElementById('qbToggle');
@@ -1351,12 +1355,7 @@ function showLoupe(clientX,clientY){
   lctx.beginPath(); lctx.moveTo(c,0); lctx.lineTo(c,loupeEl.height);
   lctx.moveTo(0,c); lctx.lineTo(loupeEl.width,c); lctx.stroke();
   lctx.fillStyle='#ff5a5a'; lctx.beginPath(); lctx.arc(c,c,3,0,7); lctx.fill();
-  const vw=window.innerWidth, vh=window.innerHeight;
-  let lx=clientX-LOUPE_CSS/2, ly=clientY-LOUPE_CSS-46;
-  if(ly<8) ly=clientY+46;
-  lx=Math.max(6,Math.min(vw-LOUPE_CSS-6,lx));
-  ly=Math.max(6,Math.min(vh-LOUPE_CSS-6,ly));
-  loupeEl.style.left=lx+'px'; loupeEl.style.top=ly+'px'; loupeEl.style.display='block';
+  loupeEl.style.left='8px'; loupeEl.style.top='58px'; loupeEl.style.display='block';
 }
 function hideLoupe(){ loupeEl.style.display='none'; }
 
@@ -1814,6 +1813,20 @@ function draw(){
     ctx.save(); ctx.strokeStyle='#4dd2ff'; ctx.lineWidth=2;
     ctx.beginPath(); ctx.arc(q[0],q[1],10,0,Math.PI*2); ctx.stroke(); ctx.restore();
   }
+  if(window.__idMark){
+    const q=toScreen(window.__idMark[0],window.__idMark[1]);
+    ctx.save();
+    ctx.strokeStyle='#57aab4'; ctx.lineWidth=1.5;
+    ctx.beginPath();
+    ctx.moveTo(q[0]-16,q[1]); ctx.lineTo(q[0]+16,q[1]);
+    ctx.moveTo(q[0],q[1]-16); ctx.lineTo(q[0],q[1]+16);
+    ctx.stroke();
+    ctx.strokeStyle='#eef3f7'; ctx.lineWidth=1.6;
+    ctx.strokeRect(q[0]-5.5,q[1]-5.5,11,11);
+    ctx.fillStyle='#e8eef5'; ctx.font='bold 11px system-ui,sans-serif'; ctx.textAlign='left';
+    ctx.fillText('X '+window.__idMark[0].toFixed(3)+'   Y '+window.__idMark[1].toFixed(3), q[0]+20, q[1]-14);
+    ctx.restore();
+  }
 }
 
 var LOCK_KEY='dsoky_locked_layers', CUST_KEY='dsoky_custom_layers';
@@ -1869,16 +1882,28 @@ function showLayerPanel(){
 // interaction
 let dragging=false,lastX=0,lastY=0,moved=false;
 cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;
-  loupeOn=true; showLoupe(e.clientX,e.clientY);});
+  loupeOn=true; showLoupe(e.clientX,e.clientY);
+  try{
+    if(pickLive()){
+      const rr0=cv.getBoundingClientRect();
+      const s0=toWorld(e.clientX-rr0.left, e.clientY-rr0.top);
+      const p0=applySnap(s0[0],s0[1]);
+      pick=[p0[0],p0[1]];
+      coord.value='X= '+p0[0].toFixed(3)+'   Y= '+p0[1].toFixed(3);
+      draw();
+    }
+  }catch(err){}
+});
 let pick=null;
 function needsPoint(){ return shift.active || drawing.active || collecting || measuring || !!profPick; }
+function pickLive(){ try{ return needsPoint() || !!window.__flowActive || !!window.__idMode; }catch(e){ return needsPoint(); } }
 function showPickBar(v){ const b=document.getElementById('pickbar'); if(b) b.style.display = v?'flex':'none'; }
 function clearPick(){ pick=null; snapHit=null; showPickBar(false); }
 
 cv.addEventListener('pointermove',e=>{
   if(pinch) return;
   if(!dragging) return;
-  if(pick && needsPoint()){
+  if(pick && pickLive()){
     const rr=cv.getBoundingClientRect();
     const p0=toWorld(e.clientX-rr.left, e.clientY-rr.top);
     pick=applySnap(p0[0],p0[1]);
@@ -2385,7 +2410,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=126;
+var APP_VER=130;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -5290,11 +5315,14 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   /* ---------- إحداثي نقطة: يستخدم العدسة الأصلية ---------- */
   var idMode=false;
   function startIdRead(){
+    if(idMode){ endIdRead(); note('إحداثي نقطة اتقفل',1500); return; }
     try{ if(window.view3d&&window.view3d.on) exit3d(); }catch(e){}
     try{ FLOW=null; fbar(false); }catch(e){}
     try{ endFlow(); }catch(e){}
     try{ flow=null; tapPt=null; }catch(e){}
     idMode=true;
+    window.__idMode=true;
+    window.__idMark=null;
     drawing.active=true; drawing.tool='idread';
     clearSel(); clearPick();
     coord.value='';
@@ -5303,6 +5331,8 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   }
   function endIdRead(){
     idMode=false;
+    try{ window.__idMode=false; }catch(e){}
+    try{ if(window.__qbClear) window.__qbClear(); }catch(e){}
     drawing.active=false; drawing.tool=null;
     try{ clearPick(); showPickBar(false); }catch(e){}
     try{ hideLoupe(); }catch(e){}
@@ -5319,7 +5349,10 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
       try{ var qs=applySnap(q[0],q[1]); if(qs&&isFinite(qs[0])) q=qs; }catch(e2){}
     }catch(err){}
     try{ coord.value='X= '+q[0].toFixed(3)+'   Y= '+q[1].toFixed(3); }catch(e3){}
-    endIdRead();
+    try{ window.__idMark=[q[0],q[1]]; }catch(e4){}
+    try{ hideLoupe(); showPickBar(false); clearPick(); }catch(e5){}
+    try{ note('X= '+q[0].toFixed(3)+'   Y= '+q[1].toFixed(3)+'  — دوس تاني لأي نقطة، أو اقفل الأداة من الزرار',3500); }catch(e6){}
+    try{ draw(); }catch(e7){}
   },false);
   document.addEventListener('pointerdown',function(e){
     if(idMode) return;
@@ -5342,7 +5375,6 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     }
     if((flow||FLOW)&&tapPt){
       if(Math.abs(e.clientX-tapPt[0])+Math.abs(e.clientY-tapPt[1])>8) tapMoved=true;
-      e.stopPropagation();
     }
   },true);
   document.addEventListener('pointerup',function(e){
@@ -5622,9 +5654,10 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     }
     else b.classList.remove('open');
   }
-  function endFlow(){ FLOW=null; fbar(false); }
+  function endFlow(){ FLOW=null; fbar(false); try{ window.__flowActive=false; }catch(e){} }
   function beginFlow(id,msg){
     FLOW={id:id,step:0,pts:[],obj:null,list:[]};
+    try{ window.__flowActive=true; }catch(e){}
     drawing.active=false; clearSel(); fbar(true,'');
     note(msg||'دوس على النقطة',3000);
     return FLOW;
@@ -6049,6 +6082,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
       if(f.step===0){ f.v=w; f.step=1; note('دوس على نهاية الضلع الأول',2600); return; }
       if(f.step===1){ f.p1=w; f.step=2; note('دوس على نهاية الضلع التاني',2600); return; }
       var deg=dimAngular(f.v,f.p1,w); done();
+      try{ if(deg) coord.value='الزاوية '+deg.toFixed(1)+'°'; }catch(e){}
       note(deg?('الزاوية '+deg.toFixed(1)+'°'):'الزاوية صغيرة',2200); endFlow(); return;
     }
     if(f.id==='dimbase'||f.id==='dimcont'){
@@ -7291,7 +7325,17 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     try{ closePanel(); }catch(e){}
     try{ t.run(); }catch(e){ toast('مقدرتش أفتح الأداة'); }
   }
-  window.__dsokyCat=runItem;
+  window.__dsokyCat=function(name,el){
+    try{
+      var bs=document.querySelectorAll('#qbScroll button');
+      for(var bi=0;bi<bs.length;bi++) bs[bi].classList.remove('on');
+      if(el&&el.classList) el.classList.add('on');
+    }catch(e){}
+    return runItem(name);
+  };
+  window.__qbClear=function(){
+    try{ var bs=document.querySelectorAll('#qbScroll button'); for(var bi=0;bi<bs.length;bi++) bs[bi].classList.remove('on'); }catch(e){}
+  };
 
   var ICONS_OLD={"مثال": "<path d=\"M12 3.4l2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.6-5 2.6 1-5.6-4.1-4 5.6-.8z\"/>", "أضف رسمة": "<path d=\"M6.5 3h6.5l4.5 4.5V21h-11z\"/><path d=\"M13 3v4.5h4.5\"/><path d=\"M12 11.5v6M9 14.5h6\"/>", "نقاط": "<circle cx=\"7\" cy=\"8\" r=\"1.7\"/><circle cx=\"15.5\" cy=\"7\" r=\"1.7\"/><circle cx=\"9.5\" cy=\"17\" r=\"1.7\"/><circle cx=\"17\" cy=\"15\" r=\"1.7\"/>", "قياس": "<rect x=\"3\" y=\"7\" width=\"18\" height=\"10\" rx=\"1.4\"/><path d=\"M7 7v4M10.5 7v5.5M14 7v4M17.5 7v5.5\"/>", "سطح": "<path d=\"M2.5 17.5 9 9l5 4.5 7-8\"/><path d=\"M2.5 20.5h19\"/>", "التقاط": "<path d=\"M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5\"/><rect x=\"9\" y=\"9\" width=\"6\" height=\"6\" rx=\"1\"/>", "طبقات": "<path d=\"M12 3l9 4.8-9 4.8-9-4.8z\"/><path d=\"M3.6 12.4 12 16.9l8.4-4.5\"/>", "تجميع": "<circle cx=\"5\" cy=\"7\" r=\"1.3\"/><circle cx=\"5\" cy=\"12\" r=\"1.3\"/><circle cx=\"5\" cy=\"17\" r=\"1.3\"/><path d=\"M9 7h10M9 12h10M9 17h10\"/>", "الترقيم": "<path d=\"M5 5h3M6.5 3.5v3M4 12h4M4 10.6l2-.6M4 15h4l-4 2.6M11 5h9M11 11h9M11 17h9\"/>", "ليسب": "<path d=\"M8 4h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8\"/><path d=\"M6 8l-3 4 3 4\"/><path d=\"M18 8l3 4-3 4\"/>", "رسم": "<path d=\"M4 20l3.6-.9L19 7.7a1.6 1.6 0 0 0 0-2.3l-.4-.4a1.6 1.6 0 0 0-2.3 0L5 16.4z\"/><path d=\"M15.4 6.6 17.8 9\"/>", "ملاءمة": "<path d=\"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5\"/>", "نقاط (ملف)": "<circle cx=\"7\" cy=\"8\" r=\"1.7\"/><circle cx=\"15.5\" cy=\"7\" r=\"1.7\"/><circle cx=\"9.5\" cy=\"17\" r=\"1.7\"/>"};
 var ICONS={"نقطة التعريف": "<path d=\"M4 19V5M4 19h15\"/><path d=\"M4 8l2-2-2-2M14 19l2-2-2-2\"/><circle cx=\"14\" cy=\"9\" r=\"3.4\"/><path d=\"M12.7 7.7 14 9.8l1.5-2.2\"/>", "المسافة": "<path d=\"M4 8v8M20 8v8\"/><path d=\"M4 12h16\"/><path d=\"M7.4 9.8 4.6 12l2.8 2.2M16.6 9.8 19.4 12l-2.8 2.2\"/>", "مستمر": "<path d=\"M3 15 8 9l4 4 5-6\"/><path d=\"M3 19h4M11 19h4M19 19h2\"/><circle cx=\"8\" cy=\"9\" r=\"1.3\"/><circle cx=\"12\" cy=\"13\" r=\"1.3\"/>", "الزاوية": "<path d=\"M5 19V5\"/><path d=\"M5 19h14\"/><path d=\"M5 11a8 8 0 0 1 8 8\"/>", "طول القوس": "<path d=\"M4 18a10 10 0 0 1 14-14\"/><path d=\"M4 18h3M18 4v3\"/><path d=\"M9.5 5.5A9 9 0 0 1 17 9\"/>", "المساحة": "<path d=\"M4 7l7-3 9 4v10l-9 3-7-4z\"/><path d=\"M11 4v17M4 7l7 4 9-3\"/>", "الكيان": "<path d=\"M6 3.5 18 11l-5.4 1.3L10 18z\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.4\"/>", "واجهة": "<path d=\"M3 20h18\"/><path d=\"M5 20V8l7-4 7 4v12\"/><path d=\"M9 20v-5h6v5\"/><path d=\"M9 11h1.5M13.5 11H15\"/>", "مقياس": "<path d=\"M3.5 15.5 15.5 3.5l5 5-12 12z\"/><path d=\"M7.5 11.5 9 13M10.5 8.5 12 10M13.5 5.5 15 7\"/>", "النتيجة": "<path d=\"M6 3h8l4 4v14H6z\"/><path d=\"M14 3v4h4\"/><path d=\"M9 16v-3M12 16v-5M15 16v-2\"/>", "عدد النتائج": "<path d=\"M6 3h8l4 4v14H6z\"/><path d=\"M14 3v4h4\"/><path d=\"M9 12h1M12.5 12h1M9 16.5h1M12.5 16.5h1\"/>", "الدقة": "<path d=\"M4 18 20 6\"/><circle cx=\"7\" cy=\"16\" r=\"1.2\"/><circle cx=\"12\" cy=\"12\" r=\"1.2\"/><circle cx=\"17\" cy=\"8\" r=\"1.2\"/>", "نصف القطر": "<circle cx=\"11\" cy=\"12\" r=\"7\"/><path d=\"M11 12 17.5 7.5\"/><circle cx=\"11\" cy=\"12\" r=\"1\"/>", "القطر": "<circle cx=\"12\" cy=\"12\" r=\"7\"/><path d=\"M7.2 16.8 16.8 7.2\"/>", "علامة المركز": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 3v4M12 17v4M3 12h4M17 12h4\"/>", "السطح والمناسيب": "<path d=\"M3 16c3-4 5 2 8-2s5 2 10-2\"/><path d=\"M3 20c3-4 5 2 8-2s5 2 10-2\"/><path d=\"M3 11c3-4 5 2 8-2\"/>", "حصر الحديد": "<path d=\"M5 4v16M9 4v16M13 4v16M17 4v16\"/><path d=\"M5 9h12M5 15h12\"/>", "خطي / محاذاة": "<path d=\"M4 7v3M20 7v3\"/><path d=\"M4 9h16\"/><path d=\"M7.4 7 4.6 9l2.8 2M16.6 7 19.4 9l-2.8 2\"/><path d=\"M4 15h16M4 15l2 3M20 15l-2 3\"/>", "زاوي": "<path d=\"M5 19V5\"/><path d=\"M5 19h14\"/><path d=\"M5 11a8 8 0 0 1 8 8\"/><path d=\"M8 8l2 2\"/>", "إحداثي": "<path d=\"M4 20V4\"/><path d=\"M4 20h16\"/><path d=\"M4 8l2-2-2-2M16 20l2-2-2-2\"/><path d=\"M8 16h8\"/>", "متتابعة": "<path d=\"M4 8v3M9 8v3M14 8v3M19 8v3\"/><path d=\"M4 10h15\"/><path d=\"M4 16h15M4 16v3M19 16v3\"/>", "من خط أساس": "<path d=\"M4 6v14\"/><path d=\"M4 9h16M4 14h13\"/><path d=\"M7 7v4M11 12v4\"/>", "قائد": "<path d=\"M4 20 12 10l8-6\"/><path d=\"M14 4h6v6\"/>", "تعديل الأبعاد": "<path d=\"M4 8v3M20 8v3M4 10h16\"/><path d=\"M16 20l4-4-2-2-4 4z\"/>", "نمط الأبعاد": "<path d=\"M4 8v3M20 8v3M4 10h16\"/><circle cx=\"16\" cy=\"17\" r=\"3.4\"/><path d=\"M16 14.6v4.8M13.6 17h4.8\"/>", "تجاوز الأبعاد": "<path d=\"M4 8v3M20 8v3M4 10h16\"/><path d=\"M13 20l7-7\"/>", "لون": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><path d=\"M12 4v16M4 12h16M6.5 6.5l11 11M17.5 6.5l-11 11\"/>", "تغيير": "<path d=\"M4 20h5l10-10-5-5L4 15z\"/><path d=\"M14 5l5 5\"/>", "تغيير خصائص": "<path d=\"M6 3h8l4 4v14H6z\"/><path d=\"M14 3v4h4\"/><path d=\"M9 13h6M9 16.5h4\"/>", "طبقات": "<path d=\"M12 3l9 4.8-9 4.8-9-4.8z\"/><path d=\"M3.6 12.4 12 16.9l8.4-4.5\"/><path d=\"M3.6 16.4 12 20.9l8.4-4.5\"/>", "تنظيف الطبقات": "<path d=\"M12 3l9 4.8-9 4.8-9-4.8z\"/><path d=\"M17 17l4 4M21 17l-4 4\"/>", "إعادة تسمية طبقة": "<path d=\"M12 3l9 4.8-9 4.8-9-4.8z\"/><path d=\"M16 20l5-5-2-2-5 5z\"/>", "نسخ الخصائص": "<path d=\"M8 4h9l4 4v10H8z\"/><path d=\"M16 4v4h4\"/><path d=\"M4 8v12h9\"/>", "مقياس الخطوط": "<path d=\"M4 8h16M4 8v3M8 8v4M12 8v3M16 8v4M20 8v3\"/>", "سماكة الخط": "<path d=\"M4 8h16\"/><path d=\"M4 13h16\" stroke-width=\"2.6\"/><path d=\"M4 18h16\" stroke-width=\"4\"/>", "تحريك": "<path d=\"M12 3v18M3 12h18\"/><path d=\"M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3\"/>", "نسخ": "<rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"1.6\"/><path d=\"M16 8V4H4v12h4\"/>", "تدوير": "<path d=\"M20 12a8 8 0 1 1-3-6.2\"/><path d=\"M20 4v5h-5\"/>", "مرآة": "<path d=\"M12 3v18\"/><path d=\"M9 6 4 12l5 6z\"/><path d=\"M15 6l5 6-5 6z\" stroke-dasharray=\"2 2\"/>", "مقايس": "<path d=\"M4 20 20 4\"/><path d=\"M4 14v6h6\"/><path d=\"M14 4h6v6\"/>", "حذف": "<path d=\"M4 7h16\"/><path d=\"M9 7V4h6v3\"/><path d=\"M6 7l1 13h10l1-13\"/>", "قص": "<circle cx=\"7\" cy=\"7\" r=\"2.6\"/><circle cx=\"7\" cy=\"17\" r=\"2.6\"/><path d=\"M9 8.6 20 17M9 15.4 20 7\"/>", "تمديد": "<path d=\"M4 12h10\"/><path d=\"M14 12h6\"/><path d=\"M17 9l3 3-3 3\"/><path d=\"M4 6v12\"/>", "فيليه": "<path d=\"M4 20V8a4 4 0 0 1 4-4h12\"/><path d=\"M4 8h4a4 4 0 0 1 4 4v8\" stroke-dasharray=\"2 2\"/>", "إزاحة موازية": "<path d=\"M4 16 16 4\"/><path d=\"M8 20 20 8\" stroke-dasharray=\"3 2\"/>", "محاذاة": "<path d=\"M4 4v16\"/><path d=\"M8 8h9M8 16h12\"/><path d=\"M4 8h4M4 16h4\"/>", "مصفوفة": "<rect x=\"4\" y=\"4\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"14\" y=\"4\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"4\" y=\"14\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"6\" height=\"6\" rx=\"1\"/>", "تطويل": "<path d=\"M4 12h9\"/><path d=\"M13 12h7\"/><path d=\"M17 9l3 3-3 3\"/><circle cx=\"4\" cy=\"12\" r=\"1.4\"/>", "شد": "<path d=\"M4 12h16\"/><path d=\"M8 8l-4 4 4 4M16 8l4 4-4 4\"/>", "تعديل المنحني": "<path d=\"M4 18c4-10 12-10 16 0\"/><circle cx=\"4\" cy=\"18\" r=\"1.6\"/><circle cx=\"20\" cy=\"18\" r=\"1.6\"/><path d=\"M12 9v-5\"/>", "تعديل نص": "<path d=\"M4 6h10M9 6v13\"/><path d=\"M15 20l5-5-2-2-5 5z\"/>", "تقسيم": "<path d=\"M4 12h16\"/><path d=\"M7 9v6M12 8v8M17 9v6\"/>", "تفكيك": "<path d=\"M12 3l9 5-9 5-9-5z\"/><path d=\"M6 13l6 3.4 6-3.4\" stroke-dasharray=\"2 2\"/>", "ترتيب الرسم": "<path d=\"M4 8h10M4 12h16M4 16h7\"/><path d=\"M17 4v5h5\"/>", "توحيد البولي لاين": "<path d=\"M3 16 9 8l5 5 7-8\"/><path d=\"M3 20h18\"/>", "خط": "<path d=\"M4 20 20 4\"/><circle cx=\"4\" cy=\"20\" r=\"1.4\"/><circle cx=\"20\" cy=\"4\" r=\"1.4\"/>", "بولي لاين": "<path d=\"M3 18 8 7l6 6 7-9\"/>", "دائرة": "<circle cx=\"12\" cy=\"12\" r=\"8\"/>", "قوس": "<path d=\"M4 18A10 10 0 0 1 18 4\"/>", "مستطيل": "<rect x=\"4\" y=\"6\" width=\"16\" height=\"12\" rx=\"1\"/>", "مضلع": "<path d=\"M12 3l8 6-3 10H7L4 9z\"/>", "نص": "<path d=\"M4 6h16\"/><path d=\"M12 6v13\"/>", "تهشير": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"1.5\"/><path d=\"M7.5 16.5 16.5 7.5M11 16.5 16.5 11\"/>", "نقطة": "<circle cx=\"12\" cy=\"12\" r=\"2.4\"/><path d=\"M12 3v4M12 17v4M3 12h4M17 12h4\"/>", "خط منحني": "<path d=\"M4 18c2-9 6-12 8-12s6 3 8 12\"/>", "قطع ناقص": "<ellipse cx=\"12\" cy=\"12\" rx=\"9\" ry=\"6\"/>", "حلقة": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "خط لا نهائي": "<path d=\"M2 12h20\"/><path d=\"M6 8.5 2.5 12 6 15.5M18 8.5 21.5 12 18 15.5\"/>"};
