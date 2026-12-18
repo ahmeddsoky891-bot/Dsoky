@@ -62,8 +62,8 @@
   <h1>تطبيق Dsoky</h1>
   <p class="sub">افتح رسومات DXF و DWG (ملفات أوتوكاد) من الموبايل، قيس المسافات، رقّم القوائم، ارسم وعدّل على الرسمة، واحسب الحصر والكميات.</p>
 
-  <a class="dl" href="Dsoky-v116.apk" download onclick="try{fetch('https://abacus.jasoncameron.dev/hit/ahmeddsoky-dsoky/apk',{cache:'no-store'}).catch(function(){})}catch(e){}">تحميل APK</a>
-  <div class="meta">الإصدار 5.7 &middot; 3 ميجا &middot; أندرويد 8 وأحدث</div>
+  <a class="dl" id="dlA" href="Dsoky-v141.apk" download onclick="try{fetch('https://abacus.jasoncameron.dev/hit/ahmeddsoky-dsoky/apk',{cache:'no-store'}).catch(function(){})}catch(e){}">تحميل APK</a>
+  <div class="meta" id="metaV">الإصدار v141 &middot; 3.1 ميجا &middot; أندرويد 8 وأحدث</div>
 
   <div class="note">لو المتصفح قال إن الملف «غير معروف»، اختار «تنزيل على أي حال» — ده بيظهر لأي تطبيق مش من متجر Play. لكن لو التحذير بيقول إن الملف خطر أو مشبوه، متكملش التحميل. تحت فيه بصمة الملف عشان تتأكد إنه سليم.</div>
 
@@ -79,13 +79,13 @@
 
   <div class="trust">
     <div class="tt">قبل ما تحمّل</div>
-    <div class="row"><span>الإصدار</span><b>2.3</b></div>
-    <div class="row"><span>آخر تحديث</span><b>18 ديسمبر 2026</b></div>
-    <div class="row"><span>حجم الملف</span><b>3.1 ميجا</b></div>
+    <div class="row"><span>الإصدار</span><b id="rowV">v141</b></div>
+    <div class="row"><span>آخر تحديث</span><b id="rowD">18 ديسمبر 2026</b></div>
+    <div class="row"><span>حجم الملف</span><b id="rowS">3.1 ميجا</b></div>
     <div class="row"><span>يعمل على</span><b>أندرويد 8 وأحدث</b></div>
     <div class="row2">
       <div>بصمة الملف SHA-256</div>
-      <code>a3ae626df89eaffc91e9ce2b021fe146c21acd01769c908400be5a9bbdf5bc7f</code>
+      <code id="rowSha">4288b741afa8b45eaef18596b7fc162fd52e17e6ba461e885050fad3876ee6f1</code>
       <div class="hint">لو حبيت تتأكد إن الملف سليم ومعدّلش، قارن البصمة بأي أداة على الموبايل.</div>
     </div>
     <div class="row2">
@@ -99,6 +99,24 @@
   </div>
 
   <div class="foot">Dsoky &copy; 2026 Ahmed Dsoky</div>
+<script src="version.js"></script>
+<script>
+(function(){
+  try{
+    var L=window.DSOKY_LATEST||{};
+    var v=L.v?'v'+L.v:'';
+    if(v){
+      var a=document.getElementById('dlA'); if(a&&L.apk) a.setAttribute('href',L.apk);
+      var m=document.getElementById('metaV');
+      if(m) m.innerHTML='الإصدار '+v+' &middot; '+(L.mb||'')+' ميجا &middot; أندرويد 8 وأحدث';
+      var rv=document.getElementById('rowV'); if(rv) rv.textContent=v;
+      var rd=document.getElementById('rowD'); if(rd&&L.d) rd.textContent=L.d;
+      var rs=document.getElementById('rowS'); if(rs&&L.mb) rs.textContent=L.mb+' ميجا';
+      var rsh=document.getElementById('rowSha'); if(rsh&&L.sha) rsh.textContent=L.sha;
+    }
+  }catch(e){}
+})();
+</script>
 <script>
 (function(){
   if(window.Android) return;
