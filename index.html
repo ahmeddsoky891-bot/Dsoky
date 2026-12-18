@@ -2385,7 +2385,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=119;
+var APP_VER=120;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 function showUpdateBar(L,force){
   try{
@@ -5288,6 +5288,41 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
 
   /* ---------- مؤشر إحداثي نقطة (يتحرك مع الصباع) ---------- */
   var idCross=null, idLast=null, ID_OFF=-38;
+  function idBottom(txt){
+    try{ coord.value=txt; }catch(e){}
+  }
+  var idLoupe=null;
+  function idLoupeMake(){
+    if(idLoupe) return idLoupe;
+    var d=document.createElement('div');
+    d.id='idLoupeWrap';
+    d.style.cssText='position:fixed;left:10px;top:62px;width:134px;height:134px;border-radius:50%;overflow:hidden;border:2px solid #57aab4;box-shadow:0 8px 22px rgba(0,0,0,.6);z-index:75;pointer-events:none;display:none;background:#0d1116';
+    var c=document.createElement('canvas');
+    c.width=268; c.height=268; c.style.cssText='width:134px;height:134px;display:block';
+    d.appendChild(c);
+    var v=document.createElement('div');
+    v.style.cssText='position:absolute;left:66px;top:0;width:1px;height:134px;background:#57aab4;opacity:.85';
+    var h=document.createElement('div');
+    h.style.cssText='position:absolute;left:0;top:66px;width:134px;height:1px;background:#57aab4;opacity:.85';
+    var o=document.createElement('div');
+    o.style.cssText='position:absolute;left:59px;top:59px;width:14px;height:14px;border:1.5px solid #eef3f7;border-radius:50%';
+    d.appendChild(v); d.appendChild(h); d.appendChild(o);
+    document.body.appendChild(d);
+    idLoupe={wrap:d,cv:c};
+    return idLoupe;
+  }
+  function idLoupeDraw(x,y){
+    var L=idLoupeMake();
+    var r=cv.getBoundingClientRect();
+    var k=cv.width/Math.max(1,r.width);
+    var ZOOM=4, disp=134, srcCSS=disp/ZOOM;
+    var sx=(x-r.left)*k-(srcCSS*k)/2, sy=(y-r.top)*k-(srcCSS*k)/2;
+    var g=L.cv.getContext('2d');
+    g.fillStyle='#0d1116'; g.fillRect(0,0,L.cv.width,L.cv.height);
+    try{ g.drawImage(cv, sx, sy, srcCSS*k, srcCSS*k, 0,0, L.cv.width, L.cv.height); }catch(e){}
+    L.wrap.style.display='block';
+  }
+  function idLoupeHide(){ if(idLoupe) idLoupe.wrap.style.display='none'; }
   function idCrossShow(x,y){
     var cy=y+ID_OFF;
     idLast=[x,cy];
@@ -5303,10 +5338,11 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
       '<div style="position:fixed;left:0;top:'+cy+'px;width:100vw;height:1px;background:#57aab4;opacity:.9"></div>'
      +'<div style="position:fixed;left:'+x+'px;top:0;width:1px;height:100vh;background:#57aab4;opacity:.9"></div>'
      +'<div style="position:fixed;left:'+(x-9)+'px;top:'+(cy-9)+'px;width:18px;height:18px;border:1.5px solid #eef3f7;border-radius:50%;background:rgba(87,170,180,.25)"></div>'
-    var lw=148, lx=(x+14+lw>window.innerWidth)?(x-14-lw):(x+14);
-    idCross.innerHTML+='<div style="position:fixed;left:'+lx+'px;top:'+(cy-34)+'px;width:'+lw+'px;text-align:center;background:#0d1116;border:1px solid #57aab4;border-radius:7px;padding:4px 0;font:600 11.5px -apple-system,system-ui;color:#e8eef5;white-space:nowrap;direction:ltr">X '+w[0].toFixed(3)+' &nbsp; Y '+w[1].toFixed(3)+'</div>';
+    idBottom('X= '+w[0].toFixed(3)+'   Y= '+w[1].toFixed(3));
+    idLoupeDraw(x,cy);
+
   }
-  function idCrossHide(){ if(idCross){ idCross.style.display='none'; idCross.innerHTML=''; } idLast=null; }
+  function idCrossHide(){ if(idCross){ idCross.style.display='none'; idCross.innerHTML=''; } idLast=null; try{idLoupeHide();}catch(e){} }
 
   document.addEventListener('pointerdown',function(e){
     if(!overCanvas(e)) return;
@@ -5708,17 +5744,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     switch(f.id){
       case 'id': {
         var ix=w[0], iy=w[1];
-        openPanel('إحداثيات النقطة',
-          '<div class="card">'
-          +'<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #212c38;padding:9px 2px">'
-          +'<span style="font-size:12px;color:#9fb0c4">X (E)</span>'
-          +'<b style="font-size:16px;color:#e8eef5;letter-spacing:.5px">'+ix.toFixed(3)+'</b></div>'
-          +'<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 2px">'
-          +'<span style="font-size:12px;color:#9fb0c4">Y (N)</span>'
-          +'<b style="font-size:16px;color:#e8eef5;letter-spacing:.5px">'+iy.toFixed(3)+'</b></div>'
-          +'</div>'
-          +'<div class="card"><button onclick="closePanel()">تمام</button></div>');
-        note('X= '+ix.toFixed(3)+'   Y= '+iy.toFixed(3),3000);
+        idBottom('X= '+ix.toFixed(3)+'   Y= '+iy.toFixed(3));
         return;
       }
       case 'point':
