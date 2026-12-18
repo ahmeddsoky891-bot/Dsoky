@@ -2473,7 +2473,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=144;
+var APP_VER=147;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -7543,48 +7543,66 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
 })();
 </script>
 <script>
-/* ================= DSOKY-110 : مجسم 3D ================= */
+/* ================= DSOKY-111 : مجسم 3D + الحصر ================= */
 (function(){
-  var W=24, D=16, H=17, F=5;
+  var S={W:24,D:16,H:17,F:5,sp:1.5,base:1.5,E0:0,N0:0,sys:'mixed',
+    cells:{front:[],back:[],right:[],left:[]},side:'front'};
+  var MATS=['glass','spandrel','clad','open'];
+  var MCOL={glass:'#6fb7e0',spandrel:'#2f6f8f',clad:'#b9c3cc',open:'#f4f9fd'};
+  var MNAME={glass:'إزاز',spandrel:'سباندريل',clad:'كلادينج',open:'فتحة'};
   var yaw=-0.62, pitch=0.42, solid=true, spin=false, spinT=null;
-  var el=null, cv3=null, g3=null, raf=null;
+  var el=null, cv3=null, g3=null, cellRects=[];
 
   function css(){
     var s=document.createElement('style');
-    s.textContent='#m3{position:fixed;inset:0;width:100vw;max-width:100vw;overflow:hidden;z-index:220;background:#0b1016;display:none;flex-direction:column;direction:rtl;font-family:system-ui,sans-serif}'
-    +'#m3.on{display:flex}'
-    +'#m3hd{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #1d2b38}'
-    +'#m3hd b{font-size:15px;color:#eaf3fb;flex:1}'
-    +'#m3x{background:#1b2733;color:#dfe7ef;border:0;border-radius:9px;width:34px;height:34px;font-size:18px}'
-    +'#m3tabs{display:flex;gap:6px;padding:8px 10px;overflow-x:auto;border-bottom:1px solid #1d2b38;min-width:0;width:100%;box-sizing:border-box}'
-    +'#m3tabs::-webkit-scrollbar{display:none}#m3tabs{scrollbar-width:none}'+'#m3tabs button{flex:0 0 auto;background:#141d26;color:#a9bccb;border:1px solid #22303c;border-radius:10px;padding:7px 11px;font-size:12px}'
-    +'#m3tabs button.on{background:#1f7a8c;color:#fff;border-color:#57aab4}'
-    +'#m3body{flex:1;min-width:0;width:100%;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;padding:10px}'
-    +'#m3cvw{background:#0e1720;border:1px solid #22303c;border-radius:14px;overflow:hidden}'
-    +'#m3cv{position:static!important;left:auto!important;top:auto!important;width:100%!important;height:auto;display:block;touch-action:none}'
-    +'#m3chip{margin:8px 0 0;background:#123a4a;color:#bfeaf5;border:1px solid #1d5f74;border-radius:10px;padding:7px 10px;font-size:12px;text-align:center;direction:ltr}'
-    +'#m3views{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:10px}'
-    +'#m3views button{background:#16222d;color:#cfe0ee;border:1px solid #243441;border-radius:10px;padding:9px 4px;font-size:12px}'
-    +'#m3views button.on{background:#57aab4;color:#08222a;border-color:#8fe0e8;font-weight:700}'
-    +'#m3in{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}'
-    +'#m3in label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#9db3c4}'
-    +'#m3in input{background:#101a23;border:1px solid #22303c;border-radius:9px;color:#eaf3fb;padding:9px;font-size:14px;direction:ltr;text-align:center}'
-    +'.m3row{display:flex;gap:8px;margin-top:10px}'
-    +'.m3row button{flex:1;background:#1b2733;color:#dfe7ef;border:1px solid #243441;border-radius:10px;padding:10px;font-size:13px}'
-    +'#m3tab2d,#m3tabcalc,#m3tabexp,#m3tabhelp,#m3taelev{display:none}'+'#m3elevw{background:#0e1720;border:1px solid #22303c;border-radius:14px;overflow:hidden}'+'#m3ecv{position:static!important;left:auto!important;top:auto!important;width:100%!important;height:auto;display:block}'
-    +'#m3tabcalc table{width:100%;border-collapse:collapse;margin-top:8px}'
-    +'#m3tabcalc td{padding:9px;border-bottom:1px solid #1d2b38;font-size:13px;color:#cfe0ee}'
-    +'#m3tabcalc td:first-child{color:#9db3c4;font-size:12px}'
-    +'#m3tabhelp{font-size:13px;color:#c6d6e2;line-height:2}';
+    s.textContent=[
+'#m3{position:fixed;inset:0;width:100vw;max-width:100vw;overflow:hidden;z-index:220;background:#0b1016;display:none;flex-direction:column;direction:rtl;font-family:system-ui,sans-serif}',
+'#m3.on{display:flex}',
+'#m3hd{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #1d2b38}',
+'#m3hd b{font-size:15px;color:#eaf3fb;flex:1}',
+'#m3x{background:#1b2733;color:#dfe7ef;border:0;border-radius:9px;width:34px;height:34px;font-size:18px}',
+'#m3tabs{display:flex;gap:6px;padding:8px 10px;overflow-x:auto;border-bottom:1px solid #1d2b38;min-width:0;width:100%;box-sizing:border-box;scrollbar-width:none}',
+'#m3tabs::-webkit-scrollbar{display:none}',
+'#m3tabs button{flex:0 0 auto;background:#141d26;color:#a9bccb;border:1px solid #22303c;border-radius:10px;padding:7px 11px;font-size:12px}',
+'#m3tabs button.on{background:#1f7a8c;color:#fff;border-color:#57aab4}',
+'#m3body{flex:1;min-width:0;width:100%;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;padding:10px}',
+'#m3cvw,#m3elevw,#m3planw{background:#0e1720;border:1px solid #22303c;border-radius:14px;overflow:hidden}',
+'#m3cv,#m3ecv,#m3pcv{position:static!important;left:auto!important;top:auto!important;width:100%!important;height:auto;display:block;touch-action:none}',
+'#m3chip{margin:8px 0 0;background:#123a4a;color:#bfeaf5;border:1px solid #1d5f74;border-radius:10px;padding:7px 10px;font-size:12px;text-align:center;direction:ltr}',
+'#m3views{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:10px}',
+'#m3views button,#m3sides button{background:#16222d;color:#cfe0ee;border:1px solid #243441;border-radius:10px;padding:9px 4px;font-size:12px}',
+'#m3views button.on,#m3sides button.on,#m3sys button.on{background:#57aab4;color:#08222a;border-color:#8fe0e8;font-weight:700}',
+'#m3sys{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:8px}',
+'#m3sys button{background:#16222d;color:#cfe0ee;border:1px solid #243441;border-radius:10px;padding:9px 4px;font-size:12px}',
+'#m3sides{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-top:8px}',
+'#m3in{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}',
+'#m3in label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#9db3c4}',
+'#m3in input,#m3in select{background:#101a23;border:1px solid #22303c;border-radius:9px;color:#eaf3fb;padding:9px;font-size:14px;direction:ltr;text-align:center}',
+'.m3row{display:flex;gap:8px;margin-top:10px}',
+'.m3row button{flex:1;background:#1b2733;color:#dfe7ef;border:1px solid #243441;border-radius:10px;padding:10px;font-size:13px}',
+'.m3row button.pri{background:#1f7a8c;color:#fff;border-color:#57aab4;font-weight:700}',
+'#m3taelev,#m3tabcalc,#m3tabhelp,#m3tabexp,#m3tabplan,#m3tab2d{display:none}',
+'#m3tbl{width:100%;border-collapse:collapse;margin-top:6px}',
+'#m3tbl td{padding:8px;border-bottom:1px solid #1d2b38;font-size:13px;color:#cfe0ee}',
+'#m3tbl td:first-child{color:#9db3c4;font-size:12px}',
+'#m3tbl tr.h td{color:#8fe0e8;font-weight:700;font-size:12px;border-bottom:1px solid #2b6b7a}',
+'#m3cut{width:100%;border-collapse:collapse}',
+'#m3cut th{color:#9db3c4;font-size:11px;font-weight:600;text-align:right;padding:6px 4px;border-bottom:1px solid #2b6b7a}',
+'#m3cut td{padding:7px 4px;border-bottom:1px solid #1d2b38;font-size:12px;color:#cfe0ee;direction:ltr;text-align:left}',
+'#m3cut td:first-child{direction:rtl;text-align:right;color:#cfe0ee}',
+'#m3cut tr.h td{color:#8fe0e8;font-weight:700;direction:rtl;text-align:right}',
+'#m3tabhelp{font-size:13px;color:#c6d6e2;line-height:2}',
+'.m3note{margin-top:10px;background:#2a2417;border:1px solid #6b5a20;border-radius:10px;padding:9px;color:#f0dfa8;font-size:12px;line-height:1.8}'
+    ].join('');
     document.head.appendChild(s);
   }
 
   function html(){
     return '<div id="m3">'
-    +'<div id="m3hd"><b>مجسم 3D</b><button id="m3x">×</button></div>'
+    +'<div id="m3hd"><b>مجسم 3D والحصر</b><button id="m3x">×</button></div>'
     +'<div id="m3tabs">'
-    +'<button data-t="3d" class="on">المجسم 3D</button>'
-    +'<button data-t="elev">الرفع</button>'
+    +'<button data-t="elev" class="on">الرفع</button>'
+    +'<button data-t="3d">المجسم 3D</button>'
     +'<button data-t="2d">الواجهة 2D</button>'
     +'<button data-t="plan">المسقط</button>'
     +'<button data-t="calc">الحسابات</button>'
@@ -7592,215 +7610,514 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
     +'<button data-t="help">الشرح</button>'
     +'</div>'
     +'<div id="m3body">'
-    +'  <div id="m3tab3d">'
-    +'    <div id="m3cvw"><canvas id="m3cv"></canvas></div>'
-    +'    <div id="m3chip">—</div>'
-    +'    <div id="m3views">'
-    +'      <button data-v="persp" class="on">منظور</button>'
-    +'      <button data-v="front">أمامي</button>'
-    +'      <button data-v="side">جانبي</button>'
-    +'      <button data-v="top">علوي</button>'
-    +'      <button data-v="spin">تدوير تلقائي</button>'
-    +'      <button data-v="wire">سلكي / مصمت</button>'
-    +'    </div>'
-    +'    <div id="m3in">'
-    +'      <label>العرض (م)<input id="m3W" type="number" step="0.1" value="24"></label>'
-    +'      <label>العمق (م)<input id="m3D" type="number" step="0.1" value="16"></label>'
-    +'      <label>الارتفاع (م)<input id="m3H" type="number" step="0.1" value="17"></label>'
-    +'      <label>عدد الأدوار<input id="m3F" type="number" step="1" value="5"></label>'
-    +'    </div>'
-    +'    <div class="m3row"><button id="m3from">خد الأبعاد من الرسمة</button><button id="m3reset">إرجاع الأرقام</button></div>'
-    +'    <div class="m3row"><button id="m3add">أضف رسمة (DXF/DWG)</button></div>'
+
+    +'<div id="m3taelev">'
+    +'  <div class="m3row" style="margin-top:0"><button id="m3pickPts">ملف نقاط (رفع)</button><button id="m3pickDxf">ملف DXF</button></div>'
+    +'  <div id="m3in">'
+    +'    <label>ترتيب ملف النقط<select id="m3ord"><option value="ENZ">شرق · شمال · منسوب</option><option value="NEZ">شمال · شرق · منسوب</option></select></label>'
+    +'    <label>نظام الواجهة<select id="m3sysSel"><option value="mixed">مختلط</option><option value="glass">ستائر زجاج</option><option value="clad">كلادينج</option></select></label>'
     +'  </div>'
-    +'  <div id="m3taelev">'
-    +'    <div id="m3elevw"><canvas id="m3ecv"></canvas></div>'
-    +'    <div class="m3row"><button id="m3ecopy">نسخ الصورة</button><button id="m3esave">حفظ صورة</button></div>'
-    +'    <div class="m3row"><button id="m3eadd">أضف رسمة (DXF/DWG)</button></div>'
+    +'  <div class="m3row"><button id="m3build" class="pri">ابني المبنى من النقط</button></div>'
+    +'  <div class="m3row"><button id="m3pasteBox">لصق النقط</button></div>'
+    +'  <div id="m3in" style="margin-top:10px">'
+    +'    <label>العرض (م)<input id="m3W" type="number" step="0.1" value="24"></label>'
+    +'    <label>العمق (م)<input id="m3D" type="number" step="0.1" value="16"></label>'
+    +'    <label>الارتفاع الكلي (م)<input id="m3H" type="number" step="0.1" value="17"></label>'
+    +'    <label>عدد الأدوار<input id="m3F" type="number" step="1" value="5"></label>'
+    +'    <label>ارتفاع الدور (م)<input id="m3fh" type="number" step="0.1" value="3.4"></label>'
+    +'    <label>مسافة القوائم (م)<input id="m3sp" type="number" step="0.1" value="1.5"></label>'
+    +'    <label>إحداثي الأصل شرق (E)<input id="m3E0" type="number" step="0.001" value="0"></label>'
+    +'    <label>إحداثي الأصل شمال (N)<input id="m3N0" type="number" step="0.001" value="0"></label>'
     +'  </div>'
-    +'  <div id="m3tabcalc"><table id="m3tbl"></table></div>'
-    +'  <div id="m3tabhelp">١. اكتب العرض والعمق والارتفاع وعدد الأدوار.<br>٢. اسحب بإيدك على المجسم عشان تدوّره.<br>٣. «المسقط» بيعرضه من فوق، و«أمامي» و«جانبي» بيعرضوه من الناحية.<br>٤. «التصدير» بينزّل صورة PNG للمجسم.<br>٥. «خد الأبعاد من الرسمة» بيجيب العرض والعمق من حدود الرسمة المفتوحة.</div>'
+    +'  <div class="m3note">إحداثي الأصل هو نقطة ركن المبنى على الرفع الحقيقي. بيتحط في تصدير النقط (CSV / FBK / LandXML / SCR) عشان تفتحها في Civil أو AutoCAD على نفس إحداثيات الموقع.</div>'
+    +'  <div class="m3row"><button id="m3apply" class="pri">طبّق الأبعاد</button><button id="m3from">خد الأبعاد من الرسمة</button></div>'
+    +'</div>'
+
+    +'<div id="m3tab3d">'
+    +'  <div id="m3cvw"><canvas id="m3cv"></canvas></div>'
+    +'  <div id="m3chip">—</div>'
+    +'  <div id="m3sys"><button data-s="glass">ستائر زجاج</button><button data-s="clad">كلادينج</button><button data-s="mixed" class="on">مختلط</button></div>'
+    +'  <div id="m3views">'
+    +'    <button data-v="persp" class="on">منظور</button><button data-v="front">أمامي</button><button data-v="side">جانبي</button>'
+    +'    <button data-v="top">علوي</button><button data-v="spin">تدوير تلقائي</button><button data-v="wire">سلكي / مصمت</button>'
+    +'  </div>'
+    +'</div>'
+
+    +'<div id="m3tab2d">'
+    +'  <div id="m3sides">'
+    +'    <button data-side="front" class="on">أمامية</button><button data-side="back">خلفية</button>'
+    +'    <button data-side="right">يمين</button><button data-side="left">شمال</button>'
+    +'  </div>'
+    +'  <div id="m3elevw" style="margin-top:8px"><canvas id="m3ecv"></canvas></div>'
+    +'  <div class="m3row"><button id="m3undo">تراجع</button><button id="m3resetMat">إرجاع الخامات</button></div>'
+    +'  <div class="m3note">دوس على أي خانة في الواجهة عشان تغيّر خامتها: إزاز ← سباندريل ← كلادينج ← فتحة.</div>'
+    +'</div>'
+
+    +'<div id="m3tabplan">'
+    +'  <div id="m3planw"><canvas id="m3pcv"></canvas></div>'
+    +'  <div id="m3chip2" style="margin:8px 0 0;background:#123a4a;color:#bfeaf5;border:1px solid #1d5f74;border-radius:10px;padding:7px 10px;font-size:12px;text-align:center">—</div>'
+    +'</div>'
+
+    +'<div id="m3tabcalc"><table id="m3tbl"></table>'
+    +'  <div style="margin:14px 0 4px;color:#8fe0e8;font-weight:700;font-size:13px">جدول التقطيع</div>'
+    +'  <table id="m3cut"></table>'
+    +'  <div class="m3note">النتائج تقديرية — راجع نظام القطاعات والرسومات المعتمدة قبل القص أو التنفيذ. أطوال القص على أطوال ستوك ٦ م.</div></div>'
+
+    +'<div id="m3tabexp">'
+    +'  <div class="m3row" style="margin-top:0"><button id="m3png">صورة PNG</button><button id="m3dxf">لوحة DXF (٤ واجهات)</button></div>'
+    +'  <div class="m3row"><button id="m3pts">نقط PNEZD (CSV)</button><button id="m3fbk">ملف FBK (Civil)</button></div>'
+    +'  <div class="m3row"><button id="m3lxml">LandXML (XML)</button><button id="m3scr">سكربت AutoCAD (SCR)</button></div>'
+    +'  <div class="m3row"><button id="m3save">حفظ المشروع</button><button id="m3load">فتح مشروع محفوظ</button></div>'
+    +'  <div class="m3row"><button id="m3sum">ملخص الشغل</button><button id="m3cut">جدول التقطيع (نص)</button></div>'
+    +'  <div class="m3note">النقط بتطلع بإحداثيات حقيقية = إحداثي الأصل + أبعاد المبنى. الشبكة مستطيلة وموازية للشرق والشمال، فقبل التوقيع في الموقع راجع الأصل والاتجاه والمناسيب على الرفع الحقيقي.</div>'
+    +'</div>'
+
+    +'<div id="m3tabhelp">١. في «الرفع» اختار ملف النقط أو DXF أو اكتب الأبعاد يدوي واضغط «طبّق الأبعاد».<br>٢. في «المجسم 3D» اسحب بإيدك تلفّه، واختار نظام الواجهة (زجاج / كلادينج / مختلط).<br>٣. في «الواجهة 2D» دوس على الخانة تغيّر خامتها، و«تراجع» بيرجع آخر تعديل.<br>٤. «المسقط» بيوريك حدود المبنى ومحاور القوائم واتجاه الشمال.<br>٥. «الحسابات» فيها مساحات الخامات وأطوال القوائم والعوارض والأوزان وجدول التقطيع.<br>٦. «التصدير» ينزّل صورة أو لوحة DXF أو نقط الواجهات CSV، ويحفظ المشروع.</div>'
+
     +'</div></div>';
   }
 
-  function val(id,def){ var e=document.getElementById(id); var v=parseFloat(e&&e.value); return (isFinite(v)&&v>0)?v:def; }
-  function readIn(){ W=val('m3W',24); D=val('m3D',16); H=val('m3H',17); F=Math.max(1,Math.round(val('m3F',5))); }
+  function $(id){ return document.getElementById(id); }
+  var noteT=null;
+  function note(msg,ms){
+    var n=document.getElementById('toast'); if(!n||!msg) return;
+    n.style.zIndex='400'; n.textContent=msg; n.classList.add('show');
+    clearTimeout(noteT); noteT=setTimeout(function(){ n.classList.remove('show'); }, ms||2000);
+  }
+  function val(id,def){ var e=$(id); var v=parseFloat(e&&e.value); return (isFinite(v)&&v>0)?v:def; }
+  function readIn(){
+    S.W=val('m3W',24); S.D=val('m3D',16); S.H=val('m3H',17);
+    S.F=Math.max(1,Math.round(val('m3F',5)));
+    S.sp=val('m3sp',1.5); S.base=val('m3fh',S.H/S.F);
+    var e0=$('m3E0'), n0=$('m3N0');
+    if(e0){ var ve=parseFloat(e0.value); S.E0=isFinite(ve)?ve:0; }
+    if(n0){ var vn=parseFloat(n0.value); S.N0=isFinite(vn)?vn:0; }
+    buildCells();
+  }
+  function syncInputs(){
+    if(!$('m3W')) return;
+    $('m3W').value=S.W; $('m3D').value=S.D; $('m3H').value=S.H; $('m3F').value=S.F;
+    $('m3sp').value=S.sp; $('m3fh').value=(S.H/S.F).toFixed(2);
+    if($('m3E0')) $('m3E0').value=S.E0||0;
+    if($('m3N0')) $('m3N0').value=S.N0||0;
+  }
+  function facadeLen(side){ return (side==='front'||side==='back')?S.W:S.D; }
+  function colsFor(side){ return Math.max(1,Math.round(facadeLen(side)/S.sp)); }
+  function buildCells(){
+    ['front','back','right','left'].forEach(function(side){
+      var c=colsFor(side), r=S.F, arr=[];
+      for(var r0=0;r0<r;r0++){
+        var row=[];
+        for(var c0=0;c0<c;c0++){
+          var m='glass';
+          if(S.sys==='clad') m='clad';
+          else if(S.sys==='mixed') m=(r0===0)?'spandrel':'glass';
+          row.push(m);
+        }
+        arr.push(row);
+      }
+      S.cells[side]=arr;
+    });
+  }
 
+  /* ---------- 3D ---------- */
   function proj(x,y,z,cy,sy,cp,sp){ var X=x*cy-y*sy, Y=x*sy+y*cy; return [X, Y*sp - z*cp]; }
   function area2(q){ var a=0; for(var i=0;i<q.length;i++){ var j=(i+1)%q.length; a+=q[i][0]*q[j][1]-q[j][0]*q[i][1]; } return a/2; }
 
-  function render(){
+  function render3d(){
     if(!cv3||!g3) return;
     var cssw=cv3.clientWidth||330, dpr=Math.min(2,window.devicePixelRatio||1);
     var cssh=Math.round(Math.min(360,Math.max(220,cssw*0.86)));
     if(cv3.width!==Math.round(cssw*dpr)||cv3.height!==Math.round(cssh*dpr)){ cv3.width=Math.round(cssw*dpr); cv3.height=Math.round(cssh*dpr); cv3.style.height=cssh+'px'; }
-    var w=cv3.width, h=cv3.height;
+    var w=cv3.width,h=cv3.height;
     g3.setTransform(1,0,0,1,0,0); g3.clearRect(0,0,w,h);
     var bg=g3.createLinearGradient(0,0,0,h); bg.addColorStop(0,'#eaf5ff'); bg.addColorStop(1,'#ffffff');
     g3.fillStyle=bg; g3.fillRect(0,0,w,h);
     var cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
-    var hw=W/2, hd=D/2;
-    var pts=[], i, x, y, z;
+    var hw=S.W/2, hd=S.D/2, H=S.H;
+    var pts=[],i,x,y,z;
     for(i=0;i<8;i++){ x=(i&1)?hw:-hw; y=(i&2)?hd:-hd; z=(i&4)?H:0; pts.push(proj(x,y,z,cy,sy,cp,sp)); }
     var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(i=0;i<8;i++){ var c=pts[i]; if(c[0]<x0)x0=c[0]; if(c[0]>x1)x1=c[0]; if(c[1]<y0)y0=c[1]; if(c[1]>y1)y1=c[1]; }
     var sc=Math.min(w/Math.max(x1-x0,1e-6), h/Math.max(y1-y0,1e-6))*0.72;
     var ox=w/2-((x0+x1)/2)*sc, oy=h/2-((y0+y1)/2)*sc;
-    function S(p){ return [p[0]*sc+ox, p[1]*sc+oy]; }
-    // ground shadow
-    var gp=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(function(q){ return S(proj(q[0],q[1],0,cy,sy,cp,sp)); });
+    function P(q){ var p=proj(q[0],q[1],q[2],cy,sy,cp,sp); return [p[0]*sc+ox,p[1]*sc+oy]; }
+    var gp=[[-hw,-hd,0],[hw,-hd,0],[hw,hd,0],[-hw,hd,0]].map(P);
     g3.save(); g3.globalAlpha=0.10; g3.fillStyle='#0b2a3a';
     g3.beginPath(); g3.moveTo(gp[0][0],gp[0][1]+8); for(var b=1;b<4;b++) g3.lineTo(gp[b][0],gp[b][1]+8); g3.closePath(); g3.fill(); g3.restore();
-    var sides=[
-      {a:[-hw,-hd], b:[ hw,-hd]},
-      {a:[ hw,-hd], b:[ hw, hd]},
-      {a:[ hw, hd], b:[-hw, hd]},
-      {a:[-hw, hd], b:[-hw,-hd]}
-    ];
-    var drawnSides=[];
+    var sides=[{k:'front',a:[-hw,-hd],b:[hw,-hd]},{k:'right',a:[hw,-hd],b:[hw,hd]},{k:'back',a:[hw,hd],b:[-hw,hd]},{k:'left',a:[-hw,hd],b:[-hw,-hd]}];
     for(var si=0;si<4;si++){
       var sd=sides[si];
-      var q=[S(proj(sd.a[0],sd.a[1],0,cy,sy,cp,sp)),S(proj(sd.b[0],sd.b[1],0,cy,sy,cp,sp)),
-             S(proj(sd.b[0],sd.b[1],H,cy,sy,cp,sp)),S(proj(sd.a[0],sd.a[1],H,cy,sy,cp,sp))];
+      var q=[P([sd.a[0],sd.a[1],0]),P([sd.b[0],sd.b[1],0]),P([sd.b[0],sd.b[1],H]),P([sd.a[0],sd.a[1],H])];
       if(area2(q)<=0) continue;
-      drawnSides.push({q:q,a:sd.a,b:sd.b,si:si});
-    }
-    for(var di=0;di<drawnSides.length;di++){
-      var f=drawnSides[di], qq=f.q;
-      g3.beginPath(); g3.moveTo(qq[0][0],qq[0][1]); for(var k=1;k<4;k++) g3.lineTo(qq[k][0],qq[k][1]); g3.closePath();
+      var cells=S.cells[sd.k]||[], rows=cells.length, cols=rows?cells[0].length:1;
+      g3.beginPath(); g3.moveTo(q[0][0],q[0][1]); for(var k=1;k<4;k++) g3.lineTo(q[k][0],q[k][1]); g3.closePath();
       if(solid){
-        g3.fillStyle=(f.si===0||f.si===1)?'#63b3e0':'#3f86b4'; g3.fill();
-        g3.save(); g3.clip();
-        var n=Math.max(3,Math.round(Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1])/1.7));
-        g3.strokeStyle='rgba(255,255,255,.5)'; g3.lineWidth=1;
-        for(var m=1;m<n;m++){
-          var tt=m/n, bx=f.a[0]+(f.b[0]-f.a[0])*tt, by=f.a[1]+(f.b[1]-f.a[1])*tt;
-          var pa=S(proj(bx,by,0,cy,sy,cp,sp)), pb=S(proj(bx,by,H,cy,sy,cp,sp));
-          g3.beginPath(); g3.moveTo(pa[0],pa[1]); g3.lineTo(pb[0],pb[1]); g3.stroke();
-        }
-        for(var fl=1;fl<=F;fl++){
-          var zz=H*fl/F;
-          var ba=S(proj(f.a[0],f.a[1],zz,cy,sy,cp,sp)), bb=S(proj(f.b[0],f.b[1],zz,cy,sy,cp,sp));
-          g3.strokeStyle=(fl===F)?'#e8871e':'#f2f8fd'; g3.lineWidth=(fl===F)?2.8:1.7;
-          g3.beginPath(); g3.moveTo(ba[0],ba[1]); g3.lineTo(bb[0],bb[1]); g3.stroke();
+        g3.fillStyle='#cfe3f0'; g3.fill(); g3.save(); g3.clip();
+        for(var r0=0;r0<rows;r0++){
+          for(var c0=0;c0<cols;c0++){
+            var u0=c0/cols, u1=(c0+1)/cols, v0=r0/rows, v1=(r0+1)/rows;
+            var pa=[sd.a[0]+(sd.b[0]-sd.a[0])*u0, sd.a[1]+(sd.b[1]-sd.a[1])*u0];
+            var pb=[sd.a[0]+(sd.b[0]-sd.a[0])*u1, sd.a[1]+(sd.b[1]-sd.a[1])*u1];
+            var za=H*v0, zb=H*v1;
+            var p1=P([pa[0],pa[1],za]), p2=P([pb[0],pb[1],za]), p3=P([pb[0],pb[1],zb]), p4=P([pa[0],pa[1],zb]);
+            g3.beginPath(); g3.moveTo(p1[0],p1[1]); g3.lineTo(p2[0],p2[1]); g3.lineTo(p3[0],p3[1]); g3.lineTo(p4[0],p4[1]); g3.closePath();
+            g3.fillStyle=MCOL[cells[r0][c0]]||'#6fb7e0'; g3.fill();
+          }
         }
         g3.restore();
       }
-      g3.strokeStyle=solid?'#24506e':'#1f7a8c'; g3.lineWidth=1.6;
-      g3.beginPath(); g3.moveTo(qq[0][0],qq[0][1]); for(var k2=1;k2<4;k2++) g3.lineTo(qq[k2][0],qq[k2][1]); g3.closePath(); g3.stroke();
+      g3.strokeStyle=solid?'#24506e':'#1f7a8c'; g3.lineWidth=1.5;
+      g3.beginPath(); g3.moveTo(q[0][0],q[0][1]); for(var k2=1;k2<4;k2++) g3.lineTo(q[k2][0],q[k2][1]); g3.closePath(); g3.stroke();
     }
-    // top
-    var tp=[[-hw,-hd,H],[hw,-hd,H],[hw,hd,H],[-hw,hd,H]].map(function(q){ return S(proj(q[0],q[1],q[2],cy,sy,cp,sp)); });
+    var tp=[[-hw,-hd,H],[hw,-hd,H],[hw,hd,H],[-hw,hd,H]].map(P);
     g3.beginPath(); g3.moveTo(tp[0][0],tp[0][1]); for(var t2=1;t2<4;t2++) g3.lineTo(tp[t2][0],tp[t2][1]); g3.closePath();
     if(solid){ g3.fillStyle='#93a1ae'; g3.fill(); }
     g3.strokeStyle='#5b6b7a'; g3.lineWidth=1.6; g3.stroke();
-    var chip=document.getElementById('m3chip');
-    if(chip) chip.textContent=W.toFixed(1)+' × '+D.toFixed(1)+' m  |  H '+H.toFixed(1)+' m  |  '+F+' floors';
-    fillCalc();
+    var chip=$('m3chip');
+    if(chip) chip.textContent=S.W.toFixed(1)+' × '+S.D.toFixed(1)+' m  |  H '+S.H.toFixed(1)+' m  |  '+S.F+' floors';
   }
 
+  /* ---------- elevation ---------- */
   function renderElev(){
-    var c=document.getElementById('m3ecv'); if(!c) return;
+    var c=$('m3ecv'); if(!c) return;
+    var g=c.getContext('2d');
+    var cssw=c.clientWidth||330, dpr=Math.min(2,window.devicePixelRatio||1);
+    var cssh=Math.round(Math.min(340,Math.max(210,cssw*0.82)));
+    if(c.width!==Math.round(cssw*dpr)||c.height!==Math.round(cssh*dpr)){ c.width=Math.round(cssw*dpr); c.height=Math.round(cssh*dpr); c.style.height=cssh+'px'; }
+    var w=c.width,h=c.height;
+    g.setTransform(1,0,0,1,0,0); g.fillStyle='#ffffff'; g.fillRect(0,0,w,h);
+    var side=S.side, len=facadeLen(side), cells=S.cells[side]||[], rows=cells.length, cols=rows?cells[0].length:1;
+    var m=Math.round(Math.min(w,h)*0.15);
+    var sc=Math.min((w-m*2)/len,(h-m*2)/S.H);
+    var bw=len*sc, bh=S.H*sc, x0=(w-bw)/2, y0=h-m;
+    g.strokeStyle='#9aa7b4'; g.lineWidth=2*dpr; g.beginPath(); g.moveTo(m*0.3,y0); g.lineTo(w-m*0.3,y0); g.stroke();
+    cellRects=[];
+    for(var r0=0;r0<rows;r0++){
+      for(var c0=0;c0<cols;c0++){
+        var xa=x0+bw*c0/cols, xb=x0+bw*(c0+1)/cols;
+        var ya=y0-bh*(r0+1)/rows, yb=y0-bh*r0/rows;
+        g.fillStyle=MCOL[cells[r0][c0]]||'#6fb7e0';
+        g.fillRect(xa,ya,xb-xa,yb-ya);
+        cellRects.push({x:xa,y:ya,w:xb-xa,h:yb-ya,r:r0,c:c0});
+      }
+    }
+    g.strokeStyle='#24506e'; g.lineWidth=1.6*dpr; g.strokeRect(x0,y0-bh,bw,bh);
+    g.strokeStyle='rgba(255,255,255,.75)'; g.lineWidth=1*dpr;
+    for(var r1=1;r1<rows;r1++){ var yy=y0-bh*r1/rows; g.beginPath(); g.moveTo(x0,yy); g.lineTo(x0+bw,yy); g.stroke(); }
+    for(var c1=1;c1<cols;c1++){ var xx=x0+bw*c1/cols; g.beginPath(); g.moveTo(xx,y0-bh); g.lineTo(xx,y0); g.stroke(); }
+    g.fillStyle='#12303f'; g.font='bold '+(12*dpr)+'px system-ui,sans-serif'; g.textAlign='center';
+    g.fillText(len.toFixed(1)+' m', x0+bw/2, y0+Math.round(m*0.62));
+    g.save(); g.translate(x0-Math.round(m*0.55), y0-bh/2); g.rotate(-Math.PI/2); g.fillText(S.H.toFixed(1)+' m',0,0); g.restore();
+    g.direction='rtl'; g.textAlign='right'; g.fillStyle='#5a6b7a'; g.font=(11*dpr)+'px system-ui,sans-serif';
+    g.fillText(S.F+' أدوار · '+cols+' قوائم · '+MNAME[cells[0]&&cells[0][0]||'glass'], x0+bw, y0-bh-Math.round(9*dpr));
+    g.direction='ltr'; g.textAlign='left';
+  }
+
+  /* ---------- plan ---------- */
+  function renderPlan(){
+    var c=$('m3pcv'); if(!c) return;
     var g=c.getContext('2d');
     var cssw=c.clientWidth||330, dpr=Math.min(2,window.devicePixelRatio||1);
     var cssh=Math.round(Math.min(320,Math.max(200,cssw*0.8)));
     if(c.width!==Math.round(cssw*dpr)||c.height!==Math.round(cssh*dpr)){ c.width=Math.round(cssw*dpr); c.height=Math.round(cssh*dpr); c.style.height=cssh+'px'; }
-    var w=c.width, h=c.height;
+    var w=c.width,h=c.height;
     g.setTransform(1,0,0,1,0,0); g.fillStyle='#ffffff'; g.fillRect(0,0,w,h);
     var m=Math.round(Math.min(w,h)*0.16);
-    var s=Math.min((w-m*2)/W,(h-m*2)/H);
-    var bw=W*s, bh=H*s, x0=(w-bw)/2, y0=h-m;
-    g.strokeStyle='#9aa7b4'; g.lineWidth=2*dpr;
-    g.beginPath(); g.moveTo(m*0.35,y0); g.lineTo(w-m*0.35,y0); g.stroke();
-    g.fillStyle='#eaf4fb'; g.fillRect(x0,y0-bh,bw,bh);
-    g.strokeStyle='#24506e'; g.lineWidth=1.6*dpr; g.strokeRect(x0,y0-bh,bw,bh);
-    for(var i=1;i<=F;i++){
-      var yy=y0-bh*i/F;
-      g.strokeStyle=(i===F)?'#e8871e':'#8db8d4'; g.lineWidth=(i===F)?2.6*dpr:1.2*dpr;
-      g.beginPath(); g.moveTo(x0,yy); g.lineTo(x0+bw,yy); g.stroke();
-    }
-    g.strokeStyle='rgba(90,140,180,.5)'; g.lineWidth=1*dpr;
-    var n=Math.max(4,Math.round(W/1.7));
-    for(var k=1;k<n;k++){ var xx=x0+bw*k/n; g.beginPath(); g.moveTo(xx,y0-bh); g.lineTo(xx,y0); g.stroke(); }
-    g.fillStyle='#12303f'; g.font='bold '+(12*dpr)+'px system-ui,sans-serif'; g.textAlign='center';
-    g.fillText(W.toFixed(1)+' m', x0+bw/2, y0+Math.round(m*0.62));
-    g.save(); g.translate(x0-Math.round(m*0.55), y0-bh/2); g.rotate(-Math.PI/2); g.fillText(H.toFixed(1)+' m',0,0); g.restore();
-    g.textAlign='left'; g.fillStyle='#5a6b7a'; g.font=(11*dpr)+'px system-ui,sans-serif';
-    g.direction='rtl'; g.textAlign='right';
-    g.fillText(F+' أدوار · ارتفاع الدور '+(H/F).toFixed(2)+' م', x0+bw, y0-bh-Math.round(9*dpr));
-    g.direction='ltr'; g.textAlign='left';
+    var sc=Math.min((w-m*2)/S.W,(h-m*2)/S.D);
+    var bw=S.W*sc, bh=S.D*sc, x0=(w-bw)/2, y0=(h-bh)/2;
+    g.fillStyle='#eef7fd'; g.fillRect(x0,y0,bw,bh);
+    g.strokeStyle='#24506e'; g.lineWidth=2*dpr; g.strokeRect(x0,y0,bw,bh);
+    g.strokeStyle='#8db8d4'; g.lineWidth=1*dpr;
+    var cf=colsFor('front'), cr=colsFor('right');
+    for(var i=1;i<cf;i++){ var xx=x0+bw*i/cf; g.beginPath(); g.moveTo(xx,y0); g.lineTo(xx,y0+bh); g.stroke(); }
+    for(var j=1;j<cr;j++){ var yy=y0+bh*j/cr; g.beginPath(); g.moveTo(x0,yy); g.lineTo(x0+bw,yy); g.stroke(); }
+    // north arrow
+    var ax=x0+bw+Math.round(m*0.35), ay=y0+Math.round(bh*0.15);
+    g.strokeStyle='#e8871e'; g.fillStyle='#e8871e'; g.lineWidth=2*dpr;
+    g.beginPath(); g.moveTo(ax,ay+Math.round(m*0.5)); g.lineTo(ax,ay); g.stroke();
+    g.beginPath(); g.moveTo(ax,ay-Math.round(m*0.1)); g.lineTo(ax-Math.round(m*0.16),ay+Math.round(m*0.16)); g.lineTo(ax+Math.round(m*0.16),ay+Math.round(m*0.16)); g.closePath(); g.fill();
+    g.font='bold '+(11*dpr)+'px system-ui,sans-serif'; g.textAlign='center'; g.fillText('N',ax,ay+Math.round(m*0.75));
+    g.fillStyle='#12303f'; g.font='bold '+(12*dpr)+'px system-ui,sans-serif';
+    g.fillText(S.W.toFixed(1)+' m', x0+bw/2, y0+bh+Math.round(m*0.55));
+    g.save(); g.translate(x0-Math.round(m*0.5), y0+bh/2); g.rotate(-Math.PI/2); g.fillText(S.D.toFixed(1)+' m',0,0); g.restore();
+    var chip=$('m3chip2');
+    if(chip) chip.textContent='مساحة الأرضية '+ (S.W*S.D).toFixed(1)+' م²  ·  قوائم '+cf+' × '+cr;
   }
 
-  function elevBlob(cb){
-    var c=document.getElementById('m3ecv'); if(!c) return;
-    try{ c.toBlob(cb,'image/png'); }catch(e){}
-  }
-  function elevSave(){
-    elevBlob(function(b){
-      if(!b) return;
-      var a=document.createElement('a'); a.download='dsoky-elevation.png'; a.href=URL.createObjectURL(b); a.click();
-      try{ note('اتحفظت صورة الرفع',2000); }catch(e){}
+  /* ---------- calculations ---------- */
+  function matAreas(){
+    var out={glass:0,spandrel:0,clad:0,open:0};
+    ['front','back','right','left'].forEach(function(side){
+      var cells=S.cells[side]||[], rows=cells.length, cols=rows?cells[0].length:1;
+      var cellW=facadeLen(side)/cols, cellH=S.H/rows;
+      for(var r=0;r<rows;r++) for(var c=0;c<cols;c++){ var m=cells[r][c]; out[m]=(out[m]||0)+cellW*cellH; }
     });
+    return out;
   }
-  function elevCopy(){
-    elevBlob(function(b){
-      if(!b) return;
-      try{
-        if(navigator.clipboard && window.ClipboardItem && window.ClipboardItem.supports && ClipboardItem.supports('image/png')){
-          navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(function(){ note('اتنسخت — الصقها في أي مكان',2200); },function(){ elevSave(); });
-          return;
-        }
-      }catch(e){}
-      elevSave();
+  function linearTotals(){
+    var v=0,h2=0,per=0;
+    ['front','back','right','left'].forEach(function(side){
+      var len=facadeLen(side), cols=colsFor(side), rows=S.F;
+      v += (cols-1)*S.H;
+      h2 += (rows+1)*len;
+      per += 2*(len+S.H);
     });
+    return {vert:v,horiz:h2,perim:per};
   }
-
-  function fillCalc(){
-    var t=document.getElementById('m3tbl'); if(!t) return;
-    var foot=W*D, tot=foot*F, vol=foot*H, per=2*(W+D), facade=per*H;
-    t.innerHTML='<tr><td>مساحة الأرضية</td><td>'+foot.toFixed(1)+' م²</td></tr>'
-      +'<tr><td>إجمالي المساحات</td><td>'+tot.toFixed(1)+' م²</td></tr>'
-      +'<tr><td>الحجم</td><td>'+vol.toFixed(1)+' م³</td></tr>'
-      +'<tr><td>محيط الأرضية</td><td>'+per.toFixed(1)+' م</td></tr>'
-      +'<tr><td>مساحة الواجهات</td><td>'+facade.toFixed(1)+' م²</td></tr>'
-      +'<tr><td>ارتفاع الدور</td><td>'+(H/F).toFixed(2)+' م</td></tr>';
-  }
-
-  function tab(t){
-    var ids={'3d':'m3tab3d','elev':'m3taelev','2d':'m3tab2d','plan':'m3tab3d','calc':'m3tabcalc','exp':'m3tab3d','help':'m3tabhelp'};
-    var tabs=document.querySelectorAll('#m3tabs button');
-    for(var i=0;i<tabs.length;i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-t')===t);
-    ['m3tab3d','m3taelev','m3tabcalc','m3tabhelp'].forEach(function(id){
-      var e=document.getElementById(id); if(e) e.style.display=(ids[t]===id)?'block':'none';
+  function cutData(){
+    var kgm=1.6, waste=0.05, stock=6;
+    var rows=[], nV=0,nH=0,vLen=0,hLen=0,vPc=0,hPc=0,corner=0;
+    ['front','back','right','left'].forEach(function(side){
+      var len=facadeLen(side), cols=colsFor(side);
+      nV+=(cols-1); vLen+=(cols-1)*S.H; vPc+=(cols-1)*Math.ceil(S.H/stock);
+      nH+=(S.F+1); hLen+=(S.F+1)*len; hPc+=(S.F+1)*Math.ceil(len/stock);
+      corner+=len;
     });
-    if(t==='2d'){ close(); try{ note('رجعت للواجهة 2D',1800); }catch(e){} return; }
-    if(t==='elev'){ renderElev(); return; }
-    if(t==='plan'){ pitch=Math.PI/2-0.02; yaw=-0.0001; render(); return; }
-    if(t==='calc'){ fillCalc(); return; }
-    if(t==='exp'){ exportPng(); return; }
+    var a=matAreas();
+    var cells=0, gl=0, sp2=0, cl=0, op=0;
+    ['front','back','right','left'].forEach(function(side){
+      var arr=S.cells[side]||[];
+      for(var r=0;r<arr.length;r++) for(var c=0;c<arr[r].length;c++){
+        cells++;
+        var m=arr[r][c];
+        if(m==='glass') gl++; else if(m==='spandrel') sp2++; else if(m==='clad') cl++; else op++;
+      }
+    });
+    rows.push({k:'قوائم رأسية (Mullions)',len:vLen,pc:vPc,kg:vLen*kgm*(1+waste),n:nV});
+    rows.push({k:'عوارض أفقية (Transoms)',len:hLen,pc:hPc,kg:hLen*kgm*(1+waste),n:nH});
+    rows.push({k:'إطار أرضي / زاوية (Base)',len:corner,pc:corner*4/stock,kg:corner*0.9*(1+waste),n:4});
+    return {rows:rows, cells:cells, glass:gl, spandrel:sp2, clad:cl, open:op, areas:a, kgm:kgm, waste:waste, stock:stock};
   }
 
-  function exportPng(){
+  function renderCalc(){
+    var t=$('m3tbl'); if(!t) return;
+    var a=matAreas(), L=linearTotals(), C=cutData();
+    var facadeArea=a.glass+a.spandrel+a.clad+a.open;
+    var kgm=1.6, waste=0.05;
+    var prof=(L.vert+L.horiz);
+    var kg=prof*kgm*(1+waste);
+    var glassA=a.glass, spanA=a.spandrel, cladA=a.clad;
+    var rows=[
+      ['h','مساحات الواجهات'],
+      ['الواجهات الأربعة', facadeArea.toFixed(1)+' م²'],
+      ['إزاز', glassA.toFixed(1)+' م²'],
+      ['سباندريل', spanA.toFixed(1)+' م²'],
+      ['كلادينج', cladA.toFixed(1)+' م²'],
+      ['فتحات', a.open.toFixed(1)+' م²'],
+      ['h','القوائم والعوارض'],
+      ['أطوال القوائم', L.vert.toFixed(1)+' م'],
+      ['أطوال العوارض', L.horiz.toFixed(1)+' م'],
+      ['محيط الأدوار', L.perim.toFixed(1)+' م'],
+      ['عدد الخانات', C.cells+' خانة'],
+      ['h','أوزان ومواصفات'],
+      ['وزن القطاع', kgm.toFixed(2)+' كجم/م'],
+      ['الهالك', (waste*100).toFixed(0)+'%'],
+      ['إجمالي وزن القطاعات', kg.toFixed(0)+' كجم'],
+      ['h','ملخص'],
+      ['عدد الأدوار', S.F+''],
+      ['ارتفاع الدور', (S.H/S.F).toFixed(2)+' م'],
+      ['مسافة القوائم', S.sp.toFixed(2)+' م'],
+      ['مساحة الأرضية', (S.W*S.D).toFixed(1)+' م²'],
+      ['إجمالي المساحات', (S.W*S.D*S.F).toFixed(1)+' م²'],
+      ['الحجم', (S.W*S.D*S.H).toFixed(1)+' م³']
+    ];
+    t.innerHTML=rows.map(function(r){
+      return r[0]==='h' ? '<tr class="h"><td colspan="2">'+r[1]+'</td></tr>' : '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';
+    }).join('');
+
+    var ct=$('m3cut'); if(!ct) return;
+    var head='<tr><th>البند</th><th>الطول (م)</th><th>قطع ٦ م</th><th>الوزن (كجم)</th></tr>';
+    var body=C.rows.map(function(r){
+      return '<tr><td>'+r.k+'</td><td>'+r.len.toFixed(1)+'</td><td>'+Math.ceil(r.pc)+'</td><td>'+r.kg.toFixed(0)+'</td></tr>';
+    }).join('');
+    var pan='<tr class="h"><td colspan="4">ألواح وخامات</td></tr>'
+      +'<tr><td>ألواح إزاز</td><td>'+C.glass+' لوح</td><td>'+C.areas.glass.toFixed(1)+' م²</td><td>—</td></tr>'
+      +'<tr><td>ألواح سباندريل</td><td>'+C.spandrel+' لوح</td><td>'+C.areas.spandrel.toFixed(1)+' م²</td><td>—</td></tr>'
+      +'<tr><td>ألواح كلادينج</td><td>'+C.clad+' لوح</td><td>'+C.areas.clad.toFixed(1)+' م²</td><td>—</td></tr>'
+      +'<tr><td>فتحات</td><td>'+C.open+' فتحة</td><td>'+C.areas.open.toFixed(1)+' م²</td><td>—</td></tr>';
+    var tot='<tr class="h"><td colspan="4">إجمالي القطاعات: '+C.rows.reduce(function(s,r){return s+r.kg;},0).toFixed(0)+' كجم (بالهالك ٥٪)</td></tr>';
+    ct.innerHTML=head+body+pan+tot;
+  }
+
+  function cutText(){
+    var C=cutData();
+    var t='جدول التقطيع — Dsoky\n'
+      +'المبنى: '+S.W.toFixed(2)+' × '+S.D.toFixed(2)+' م · ارتفاع '+S.H.toFixed(2)+' م · '+S.F+' أدوار\n'
+      +'البند | الطول (م) | قطع ٦ م | الوزن (كجم)\n';
+    C.rows.forEach(function(r){ t+=r.k+' | '+r.len.toFixed(1)+' | '+Math.ceil(r.pc)+' | '+r.kg.toFixed(0)+'\n'; });
+    t+='ألواح إزاز | '+C.glass+' لوح | '+C.areas.glass.toFixed(1)+' م²\n';
+    t+='ألواح سباندريل | '+C.spandrel+' لوح | '+C.areas.spandrel.toFixed(1)+' م²\n';
+    t+='ألواح كلادينج | '+C.clad+' لوح | '+C.areas.clad.toFixed(1)+' م²\n';
+    t+='فتحات | '+C.open+' فتحة | '+C.areas.open.toFixed(1)+' م²\n';
+    t+='إجمالي وزن القطاعات | '+C.rows.reduce(function(s,r){return s+r.kg;},0).toFixed(0)+' كجم\n';
+    return t;
+  }
+
+  /* ---------- exports ---------- */
+  function dl(name, text, mime){
     try{
-      var a=document.createElement('a');
-      a.download='dsoky-3d.png'; a.href=cv3.toDataURL('image/png'); a.click();
-      try{ note('اتنزّلت صورة المجسم',2000); }catch(e){}
+      var b=new Blob([text],{type:mime||'text/plain;charset=utf-8'});
+      var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.click();
     }catch(e){}
   }
+  function exportPng(){
+    try{
+      var c=$('m3cv'); var a=document.createElement('a');
+      a.download='dsoky-3d.png'; a.href=c.toDataURL('image/png'); a.click();
+      note('اتنزّلت صورة المجسم',2000);
+    }catch(e){}
+  }
+  function fx(v){ return (Math.round(v*1000)/1000).toFixed(3); }
 
-  function view(v){
-    var bs=document.querySelectorAll('#m3views button');
-    for(var i=0;i<bs.length;i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-v')===v || (v==='spin'&&bs[i].getAttribute('data-v')==='spin') || (v==='wire'&&bs[i].getAttribute('data-v')==='wire'));
-    if(v==='persp'){ yaw=-0.62; pitch=0.42; }
-    if(v==='front'){ yaw=0; pitch=0.001; }
-    if(v==='side'){ yaw=Math.PI/2; pitch=0.001; }
-    if(v==='top'){ yaw=-0.0001; pitch=Math.PI/2-0.02; }
-    if(v==='wire'){ solid=!solid; }
-    if(v==='spin'){
-      spin=!spin;
-      if(spin){ if(!spinT) spinT=setInterval(function(){ yaw+=0.022; render(); },40); }
-      else { if(spinT){ clearInterval(spinT); spinT=null; } }
+  function exportDxf(){
+    var out=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','6','0','ENDSEC'];
+    // tables: linetype + layers
+    var LAY=[['ELEV-FRAME',7],['ELEV-GLASS',5],['ELEV-SPANDREL',4],['ELEV-CLAD',8],['ELEV-OPEN',1],['ELEV-LEVEL',3],['ELEV-TEXT',2]];
+    out.push('0','SECTION','2','TABLES');
+    out.push('0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0');
+    out.push('0','ENDTAB');
+    out.push('0','TABLE','2','LAYER','70',String(LAY.length));
+    for(var li=0;li<LAY.length;li++){
+      out.push('0','LAYER','2',LAY[li][0],'70','0','62',String(LAY[li][1]),'6','CONTINUOUS');
     }
-    render();
+    out.push('0','ENDTAB','0','ENDSEC');
+    out.push('0','SECTION','2','ENTITIES');
+    function L(layer,x1,y1,x2,y2){
+      out.push('0','LINE','8',layer,'10',fx(x1),'20',fx(y1),'30','0','11',fx(x2),'21',fx(y2),'31','0');
+    }
+    function T(layer,x,y,txt,h){
+      out.push('0','TEXT','8',layer,'10',fx(x),'20',fx(y),'30','0','40',fx(h||0.4),'1',txt);
+    }
+    var LY={glass:'ELEV-GLASS',spandrel:'ELEV-SPANDREL',clad:'ELEV-CLAD',open:'ELEV-OPEN'};
+    var gap=6, gx=0;
+    var sides=[['front','FRONT'],['back','BACK'],['right','RIGHT'],['left','LEFT']];
+    for(var si=0;si<sides.length;si++){
+      var side=sides[si][0], nm=sides[si][1], len=facadeLen(side), cols=colsFor(side), rows=S.F;
+      var cells=S.cells[side]||[], cellW=len/cols, cellH=S.H/rows;
+      L('ELEV-FRAME',gx,0,gx+len,0); L('ELEV-FRAME',gx,S.H,gx+len,S.H);
+      L('ELEV-FRAME',gx,0,gx,S.H); L('ELEV-FRAME',gx+len,0,gx+len,S.H);
+      for(var r=0;r<rows;r++){
+        for(var c=0;c<cols;c++){
+          var m=(cells[r]&&cells[r][c])||'glass';
+          var x1=gx+c*cellW, y1=S.H-(r+1)*cellH, x2=x1+cellW, y2=y1+cellH;
+          var lay=LY[m]||'ELEV-FRAME';
+          L(lay,x1,y1,x2,y1); L(lay,x2,y1,x2,y2); L(lay,x2,y2,x1,y2); L(lay,x1,y2,x1,y1);
+          if(m==='open'){ L('ELEV-OPEN',x1,y1,x2,y2); L('ELEV-OPEN',x1,y2,x2,y1); }
+        }
+      }
+      for(var f0=0;f0<=rows;f0++){
+        var yy=S.H*f0/rows;
+        L('ELEV-LEVEL',gx-1.2,yy,gx+len+1.2,yy);
+        T('ELEV-TEXT',gx-4.6,yy-0.14,'+'+yy.toFixed(2));
+      }
+      T('ELEV-TEXT',gx+len/2,-1.5,nm+'  '+len.toFixed(2)+' m');
+      gx+=len+gap;
+    }
+    T('ELEV-TEXT',0,-3.4,'DSOKY CAD - FACADE BOARD');
+    T('ELEV-TEXT',0,-4.1,'BLDG '+S.W.toFixed(2)+' x '+S.D.toFixed(2)+' m   H '+S.H.toFixed(2)+' m   FLOORS '+S.F);
+    T('ELEV-TEXT',0,-4.8,'MULLION '+S.sp.toFixed(2)+' m   SYSTEM '+String(S.sys).toUpperCase());
+    out.push('0','ENDSEC','0','EOF');
+    dl('dsoky-facades.dxf', out.join('\r\n'), 'application/dxf');
+    note('اتنزّلت لوحة DXF بأربع واجهات',2200);
+  }
+
+  function facadePoints(){
+    var pts=[], n=0, E0=S.E0||0, N0=S.N0||0, W=S.W, D=S.D;
+    function add(E,N,Z,code){ n++; pts.push({n:n,E:E,N:N,Z:Z,code:code}); }
+    var sides=[['front','FRONT'],['back','BACK'],['right','RIGHT'],['left','LEFT']];
+    for(var si=0;si<sides.length;si++){
+      var side=sides[si][0], code=sides[si][1], cols=colsFor(side), len=facadeLen(side);
+      for(var i=0;i<=cols;i++){
+        var u=len*i/cols;
+        var E,N;
+        if(side==='front'){ E=E0+u; N=N0; }
+        else if(side==='back'){ E=E0+W-u; N=N0+D; }
+        else if(side==='right'){ E=E0+W; N=N0+u; }
+        else { E=E0; N=N0+D-u; }
+        for(var f=0;f<=S.F;f++){ add(E,N,S.H*f/S.F,code); }
+      }
+    }
+    return pts;
+  }
+
+  function exportPts(){
+    var pts=facadePoints();
+    var rows=['P,E,N,Z,CODE'];
+    pts.forEach(function(p){ rows.push(p.n+','+fx(p.E)+','+fx(p.N)+','+fx(p.Z)+','+p.code); });
+    dl('dsoky-points-pnezd.csv', rows.join('\n'), 'text/csv;charset=utf-8');
+    note('اتنزّل '+pts.length+' نقطة PNEZD',2200);
+  }
+
+  function exportFbk(){
+    var pts=facadePoints();
+    var L=['[Job]','Name=DSOKY FACADE','[Units]','Linear=Meters','[Coordinate System]',
+      'Name=Local','[Points]'];
+    pts.forEach(function(p){ L.push(p.n+','+fx(p.N)+','+fx(p.E)+','+fx(p.Z)+','+p.code); });
+    dl('dsoky-points.fbk', L.join('\r\n'), 'text/plain;charset=utf-8');
+    note('اتنزّل ملف FBK — '+pts.length+' نقطة',2200);
+  }
+
+  function exportLandxml(){
+    var pts=facadePoints(), now=new Date();
+    var d=now.toISOString().slice(0,10), t=now.toISOString().slice(11,19);
+    var L=['<?xml version="1.0" encoding="UTF-8"?>',
+      '<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2" date="'+d+'" time="'+t+'">',
+      '  <Units><Metric linearUnit="meter" areaUnit="squareMeter" volumeUnit="cubicMeter" angularUnit="decimal degrees" directionUnit="decimal degrees"/></Units>',
+      '  <CgPoints name="DSOKY Facade Points">'];
+    pts.forEach(function(p){
+      L.push('    <CgPoint name="'+p.n+'" code="'+p.code+'" desc="'+p.code+'">'+fx(p.N)+' '+fx(p.E)+' '+fx(p.Z)+'</CgPoint>');
+    });
+    L.push('  </CgPoints>','</LandXML>');
+    dl('dsoky-points.xml', L.join('\n'), 'application/xml');
+    note('اتنزّل LandXML — '+pts.length+' نقطة',2200);
+  }
+
+  function exportScr(){
+    var pts=facadePoints();
+    var L=['_UCS','_World','_OSMODE','0','_PDMODE','34','_PDSIZE','0.15','_-LAYER','_Make','DSOKY-POINTS',''];
+    pts.forEach(function(p){ L.push('_POINT',fx(p.E)+','+fx(p.N)+','+fx(p.Z)); });
+    L.push('_ZOOM','_Extents','');
+    dl('dsoky-points.scr', L.join('\r\n'), 'text/plain;charset=utf-8');
+    note('اتنزّل سكربت SCR — '+pts.length+' نقطة',2200);
+  }
+
+  function saveProj(){
+    try{ localStorage.setItem('dsoky_mass3d', JSON.stringify(S)); note('اتحفظ المشروع',2000); }catch(e){}
+  }
+  function loadProj(){
+    try{
+      var raw=localStorage.getItem('dsoky_mass3d'); if(!raw){ note('مفيش مشروع محفوظ',2200); return; }
+      var o=JSON.parse(raw); if(!o||!o.W){ note('الملف مش سليم',2200); return; }
+      S.W=o.W; S.D=o.D; S.H=o.H; S.F=o.F; S.sp=o.sp||1.5; S.sys=o.sys||'mixed'; S.E0=o.E0||0; S.N0=o.N0||0;
+      S.cells=o.cells||S.cells; S.side=o.side||'front';
+      syncInputs(); renderAll(); note('اتفتح المشروع',2000);
+    }catch(e){}
+  }
+  function summary(){
+    var a=matAreas();
+    var txt='ملخص الشغل — Dsoky\n'
+      +'الأبعاد: '+S.W.toFixed(1)+' × '+S.D.toFixed(1)+' م · ارتفاع '+S.H.toFixed(1)+' م · '+S.F+' أدوار\n'
+      +'مساحة الواجهات: '+(a.glass+a.spandrel+a.clad+a.open).toFixed(1)+' م²\n'
+      +'إزاز '+a.glass.toFixed(1)+' · سباندريل '+a.spandrel.toFixed(1)+' · كلادينج '+a.clad.toFixed(1)+' م²\n'
+      +'مساحة الأرضية: '+(S.W*S.D).toFixed(1)+' م² · إجمالي المساحات: '+(S.W*S.D*S.F).toFixed(1)+' م²\n'
+      +'إحداثي الأصل: E '+(S.E0||0).toFixed(3)+' · N '+(S.N0||0).toFixed(3)+'\n\n'+cutText();
+    dl('dsoky-summary.txt', txt, 'text/plain;charset=utf-8');
+    note('اتنزّل الملخص',2000);
+  }
+
+  /* ---------- tabs / wiring ---------- */
+  function renderAll(){ render3d(); renderElev(); renderPlan(); renderCalc(); }
+
+  function tab(t){
+    var map={elev:'m3taelev','3d':'m3tab3d','2d':'m3tab2d',plan:'m3tabplan',calc:'m3tabcalc',exp:'m3tabexp',help:'m3tabhelp'};
+    var bs=document.querySelectorAll('#m3tabs button');
+    for(var i=0;i<bs.length;i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-t')===t);
+    Object.keys(map).forEach(function(k){ var e=$(map[k]); if(e) e.style.display=(k===t)?'block':'none'; });
+    if(t==='3d') render3d();
+    if(t==='elev'||t==='2d') renderElev();
+    if(t==='plan') renderPlan();
+    if(t==='calc') renderCalc();
   }
 
   function open(){
@@ -7808,54 +8125,154 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
       css();
       var d=document.createElement('div'); d.innerHTML=html();
       document.body.appendChild(d.firstChild);
-      el=document.getElementById('m3');
-      cv3=document.getElementById('m3cv'); g3=cv3.getContext('2d');
-      document.getElementById('m3x').addEventListener('click',close);
-      document.getElementById('m3tabs').addEventListener('click',function(e){
-        var b=e.target.closest('button'); if(!b) return; tab(b.getAttribute('data-t'));
+      el=$('m3'); cv3=$('m3cv'); g3=cv3.getContext('2d');
+      $('m3x').addEventListener('click',close);
+      $('m3tabs').addEventListener('click',function(e){ var b=e.target.closest('button'); if(b) tab(b.getAttribute('data-t')); });
+      $('m3views').addEventListener('click',function(e){ var b=e.target.closest('button'); if(b) view(b.getAttribute('data-v')); });
+      $('m3sys').addEventListener('click',function(e){
+        var b=e.target.closest('button'); if(!b) return;
+        S.sys=b.getAttribute('data-s'); buildCells(); syncSys(); renderAll();
       });
-      document.getElementById('m3views').addEventListener('click',function(e){
-        var b=e.target.closest('button'); if(!b) return; view(b.getAttribute('data-v'));
+      $('m3sides').addEventListener('click',function(e){
+        var b=e.target.closest('button'); if(!b) return;
+        S.side=b.getAttribute('data-side');
+        var all=document.querySelectorAll('#m3sides button');
+        for(var i=0;i<all.length;i++) all[i].classList.toggle('on', all[i]===b);
+        renderElev();
       });
-      ['m3W','m3D','m3H','m3F'].forEach(function(id){
-        document.getElementById(id).addEventListener('input',function(){ readIn(); render(); });
+      ['m3W','m3D','m3H','m3F','m3sp','m3fh','m3E0','m3N0'].forEach(function(id){
+        $(id).addEventListener('input',function(){ readIn(); syncSys(); renderAll(); });
       });
-      document.getElementById('m3from').addEventListener('click',function(){
+      $('m3apply').addEventListener('click',function(){ readIn(); syncSys(); renderAll(); note('اتطبقت الأبعاد',1800); });
+      $('m3from').addEventListener('click',function(){
         try{
           if(!bounds) computeBounds();
           if(!bounds){ note('مفيش رسمة مفتوحة',2200); return; }
           var w=(bounds.maxX-bounds.minX), h=(bounds.maxY-bounds.minY);
           var k=(w>800||h>800)?0.001:1;
-          document.getElementById('m3W').value=(w*k).toFixed(1);
-          document.getElementById('m3D').value=(h*k).toFixed(1);
-          readIn(); render(); note('خدت الأبعاد من الرسمة',2000);
+          $('m3W').value=(w*k).toFixed(1); $('m3D').value=(h*k).toFixed(1);
+          readIn(); syncSys(); renderAll(); note('خدت الأبعاد من الرسمة',2000);
         }catch(e){}
       });
-      var addB=document.getElementById('m3add');
-      if(addB) addB.addEventListener('click',function(){ var f=document.getElementById('fileDxf'); if(f) f.click(); });
-      var addB2=document.getElementById('m3eadd');
-      if(addB2) addB2.addEventListener('click',function(){ var f=document.getElementById('fileDxf'); if(f) f.click(); });
-      var cpB=document.getElementById('m3ecopy'); if(cpB) cpB.addEventListener('click',elevCopy);
-      var svB=document.getElementById('m3esave'); if(svB) svB.addEventListener('click',elevSave);
-      document.getElementById('m3reset').addEventListener('click',function(){
-        document.getElementById('m3W').value=24; document.getElementById('m3D').value=16;
-        document.getElementById('m3H').value=17; document.getElementById('m3F').value=5;
-        readIn(); render();
+      $('m3pickDxf').addEventListener('click',function(){ var f=$('fileDxf'); if(f) f.click(); });
+      $('m3pickPts').addEventListener('click',function(){ var f=$('m3ptsFile'); if(f) f.click(); });
+      $('m3build').addEventListener('click',buildFromPoints);
+      $('m3pasteBox').addEventListener('click',pastePoints);
+      $('m3undo').addEventListener('click',function(){
+        if(!S.hist||!S.hist.length){ note('مفيش تعديل ترجعله',1800); return; }
+        S.cells=S.hist.pop(); renderAll(); note('رجعت خطوة',1600);
       });
-      // drag to rotate
-      var dg=false, lx=0, ly=0;
+      $('m3resetMat').addEventListener('click',function(){ buildCells(); renderAll(); note('الخامات رجعت',1800); });
+      $('m3png').addEventListener('click',exportPng);
+      $('m3dxf').addEventListener('click',exportDxf);
+      $('m3pts').addEventListener('click',exportPts);
+      $('m3fbk').addEventListener('click',exportFbk);
+      $('m3lxml').addEventListener('click',exportLandxml);
+      $('m3scr').addEventListener('click',exportScr);
+      $('m3cut').addEventListener('click',function(){ dl('dsoky-cut-list.txt', cutText(), 'text/plain;charset=utf-8'); note('اتنزّل جدول التقطيع',2000); });
+      $('m3save').addEventListener('click',saveProj);
+      $('m3load').addEventListener('click',loadProj);
+      $('m3sum').addEventListener('click',summary);
+      var ecv=$('m3ecv');
+      ecv.addEventListener('click',function(e){
+        var r=ecv.getBoundingClientRect();
+        var x=(e.clientX-r.left)*(ecv.width/r.width), y=(e.clientY-r.top)*(ecv.height/r.height);
+        for(var i=0;i<cellRects.length;i++){
+          var cr=cellRects[i];
+          if(x>=cr.x&&x<=cr.x+cr.w&&y>=cr.y&&y<=cr.y+cr.h){
+            S.hist=S.hist||[]; S.hist.push(JSON.parse(JSON.stringify(S.cells)));
+            if(S.hist.length>40) S.hist.shift();
+            var arr=S.cells[S.side];
+            var cur=arr[cr.r][cr.c];
+            arr[cr.r][cr.c]=MATS[(MATS.indexOf(cur)+1)%MATS.length];
+            renderAll(); return;
+          }
+        }
+      });
+      // 3D drag
+      var dg=false,lx=0,ly=0;
       cv3.addEventListener('pointerdown',function(e){ dg=true; lx=e.clientX; ly=e.clientY; });
       cv3.addEventListener('pointermove',function(e){
         if(!dg) return;
         yaw+=(e.clientX-lx)*0.01; pitch=Math.max(-1.35,Math.min(1.45,pitch+(e.clientY-ly)*0.006));
-        lx=e.clientX; ly=e.clientY; render(); e.preventDefault();
+        lx=e.clientX; ly=e.clientY; render3d(); e.preventDefault();
       });
       cv3.addEventListener('pointerup',function(){ dg=false; });
       cv3.addEventListener('pointercancel',function(){ dg=false; });
+      syncSys();
     }
     el.classList.add('on');
     try{ closePanel(); }catch(e){}
-    setTimeout(render,30);
+    syncInputs();
+    if(!S.cells.front||!S.cells.front.length) buildCells();
+    setTimeout(function(){ tab('elev'); renderAll(); },40);
+  }
+
+  function syncSys(){
+    var bs=document.querySelectorAll('#m3sys button');
+    for(var i=0;i<bs.length;i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-s')===S.sys);
+    var sel=$('m3sysSel'); if(sel) sel.value=S.sys;
+  }
+
+  function view(v){
+    var bs=document.querySelectorAll('#m3views button');
+    for(var i=0;i<bs.length;i++){
+      var k=bs[i].getAttribute('data-v');
+      if(k==='spin'||k==='wire') continue;
+      bs[i].classList.toggle('on', k===v);
+    }
+    if(v==='persp'){ yaw=-0.62; pitch=0.42; }
+    if(v==='front'){ yaw=0; pitch=0.001; }
+    if(v==='side'){ yaw=Math.PI/2; pitch=0.001; }
+    if(v==='top'){ yaw=-0.0001; pitch=Math.PI/2-0.02; }
+    if(v==='wire'){ solid=!solid; }
+    if(v==='spin'){
+      spin=!spin;
+      if(spin){ if(!spinT) spinT=setInterval(function(){ yaw+=0.022; render3d(); },40); }
+      else if(spinT){ clearInterval(spinT); spinT=null; }
+    }
+    render3d();
+  }
+
+  /* ---------- points ---------- */
+  function parsePoints(text,order){
+    var rows=String(text||'').split(/\r?\n/), out=[];
+    for(var i=0;i<rows.length;i++){
+      var t=rows[i].trim(); if(!t) continue;
+      var p=t.split(/[\s,;\t]+/).map(parseFloat).filter(function(v){ return isFinite(v); });
+      if(p.length<2) continue;
+      out.push({a:p[0],b:p[1],z:p.length>2?p[2]:0});
+    }
+    return out.map(function(q){ return order==='NEZ' ? {x:q.b,y:q.a,z:q.z} : {x:q.a,y:q.b,z:q.z}; });
+  }
+  function buildFromPoints(){
+    var f=$('m3ptsFile');
+    if(!f||!f.files||!f.files.length){ note('اختار ملف النقط الأول',2200); return; }
+    var rd=new FileReader();
+    rd.onload=function(){
+      var pts=parsePoints(rd.result,$('m3ord').value);
+      if(pts.length<3){ note('الملف فيه أقل من ٣ نقط',2400); return; }
+      applyPoints(pts);
+    };
+    rd.readAsText(f.files[0]);
+  }
+  function pastePoints(){
+    var t=prompt('الصق النقط هنا (كل سطر: إحداثي، إحداثي، منسوب اختياري)');
+    if(!t) return;
+    var pts=parsePoints(t,$('m3ord').value);
+    if(pts.length<3){ note('اللصق فيه أقل من ٣ نقط',2400); return; }
+    applyPoints(pts);
+  }
+  function applyPoints(pts){
+    var xs=pts.map(function(p){return p.x;}), ys=pts.map(function(p){return p.y;}), zs=pts.map(function(p){return p.z;});
+    var w=Math.max.apply(null,xs)-Math.min.apply(null,xs);
+    var d=Math.max.apply(null,ys)-Math.min.apply(null,ys);
+    var hz=Math.max.apply(null,zs)-Math.min.apply(null,zs);
+    var k=(w>800||d>800)?0.001:1;
+    S.W=Math.max(0.5,w*k); S.D=Math.max(0.5,d*k);
+    if(hz>0.5) S.H=hz; else S.H=S.F*(S.H/S.F);
+    syncInputs(); readIn(); renderAll(); tab('3d');
+    note('اتبنى المبنى من '+pts.length+' نقطة',2400);
   }
 
   function close(){
@@ -7867,20 +8284,23 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
 
   function addBtn(){
     try{
-      var bb=document.getElementById('bbScroll'); if(!bb) return;
-      if(document.getElementById('bb3d')) return;
+      var bb=document.getElementById('bbScroll'); if(!bb||document.getElementById('bb3d')) return;
       var b=document.createElement('button');
       b.className='bb'; b.id='bb3d';
       b.innerHTML='<span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></span><span class="lb2">مجسم 3D</span>';
       b.addEventListener('click',open);
       bb.appendChild(b);
+      if(!document.getElementById('m3ptsFile')){
+        var inp=document.createElement('input'); inp.type='file'; inp.id='m3ptsFile';
+        inp.accept='.txt,.csv,.pts'; inp.style.display='none';
+        document.body.appendChild(inp);
+      }
     }catch(e){}
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',addBtn);
   else addBtn();
   setTimeout(addBtn,800);
 })();
-
 </script>
 </body>
 </html>
