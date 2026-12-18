@@ -2473,7 +2473,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=141;
+var APP_VER=144;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -4676,9 +4676,17 @@ document.getElementById('panelBody').addEventListener('click',function(e){
   if(act==='noteGps'){
     if(!navigator.geolocation){ toast('المكان مش متاح'); return; }
     toast('بجيب مكانك...');
-    navigator.geolocation.getCurrentPosition(function(p){
-      pendingGps={lat:p.coords.latitude,lon:p.coords.longitude}; noteAttachTxt(); toast('تم');
-    },function(){ toast('مقدرتش أجيب المكان'); },{enableHighAccuracy:true,timeout:12000});
+    var gpsTry=0;
+    function askGps(){
+      gpsTry++;
+      navigator.geolocation.getCurrentPosition(function(p){
+        pendingGps={lat:p.coords.latitude,lon:p.coords.longitude}; noteAttachTxt(); toast('تم');
+      },function(){
+        if(gpsTry<2){ setTimeout(askGps,1800); toast('بستنى إذن الموقع...'); }
+        else { toast('مقدرتش أجيب المكان — اتأكد إن إذن الموقع مسموح للتطبيق'); }
+      },{enableHighAccuracy:true,timeout:12000});
+    }
+    askGps();
     return;
   }
   if(act==='noteSave'){
@@ -7533,6 +7541,346 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
     });
   });
 })();
+</script>
+<script>
+/* ================= DSOKY-110 : مجسم 3D ================= */
+(function(){
+  var W=24, D=16, H=17, F=5;
+  var yaw=-0.62, pitch=0.42, solid=true, spin=false, spinT=null;
+  var el=null, cv3=null, g3=null, raf=null;
+
+  function css(){
+    var s=document.createElement('style');
+    s.textContent='#m3{position:fixed;inset:0;width:100vw;max-width:100vw;overflow:hidden;z-index:220;background:#0b1016;display:none;flex-direction:column;direction:rtl;font-family:system-ui,sans-serif}'
+    +'#m3.on{display:flex}'
+    +'#m3hd{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #1d2b38}'
+    +'#m3hd b{font-size:15px;color:#eaf3fb;flex:1}'
+    +'#m3x{background:#1b2733;color:#dfe7ef;border:0;border-radius:9px;width:34px;height:34px;font-size:18px}'
+    +'#m3tabs{display:flex;gap:6px;padding:8px 10px;overflow-x:auto;border-bottom:1px solid #1d2b38;min-width:0;width:100%;box-sizing:border-box}'
+    +'#m3tabs::-webkit-scrollbar{display:none}#m3tabs{scrollbar-width:none}'+'#m3tabs button{flex:0 0 auto;background:#141d26;color:#a9bccb;border:1px solid #22303c;border-radius:10px;padding:7px 11px;font-size:12px}'
+    +'#m3tabs button.on{background:#1f7a8c;color:#fff;border-color:#57aab4}'
+    +'#m3body{flex:1;min-width:0;width:100%;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;padding:10px}'
+    +'#m3cvw{background:#0e1720;border:1px solid #22303c;border-radius:14px;overflow:hidden}'
+    +'#m3cv{position:static!important;left:auto!important;top:auto!important;width:100%!important;height:auto;display:block;touch-action:none}'
+    +'#m3chip{margin:8px 0 0;background:#123a4a;color:#bfeaf5;border:1px solid #1d5f74;border-radius:10px;padding:7px 10px;font-size:12px;text-align:center;direction:ltr}'
+    +'#m3views{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:10px}'
+    +'#m3views button{background:#16222d;color:#cfe0ee;border:1px solid #243441;border-radius:10px;padding:9px 4px;font-size:12px}'
+    +'#m3views button.on{background:#57aab4;color:#08222a;border-color:#8fe0e8;font-weight:700}'
+    +'#m3in{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}'
+    +'#m3in label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#9db3c4}'
+    +'#m3in input{background:#101a23;border:1px solid #22303c;border-radius:9px;color:#eaf3fb;padding:9px;font-size:14px;direction:ltr;text-align:center}'
+    +'.m3row{display:flex;gap:8px;margin-top:10px}'
+    +'.m3row button{flex:1;background:#1b2733;color:#dfe7ef;border:1px solid #243441;border-radius:10px;padding:10px;font-size:13px}'
+    +'#m3tab2d,#m3tabcalc,#m3tabexp,#m3tabhelp,#m3taelev{display:none}'+'#m3elevw{background:#0e1720;border:1px solid #22303c;border-radius:14px;overflow:hidden}'+'#m3ecv{position:static!important;left:auto!important;top:auto!important;width:100%!important;height:auto;display:block}'
+    +'#m3tabcalc table{width:100%;border-collapse:collapse;margin-top:8px}'
+    +'#m3tabcalc td{padding:9px;border-bottom:1px solid #1d2b38;font-size:13px;color:#cfe0ee}'
+    +'#m3tabcalc td:first-child{color:#9db3c4;font-size:12px}'
+    +'#m3tabhelp{font-size:13px;color:#c6d6e2;line-height:2}';
+    document.head.appendChild(s);
+  }
+
+  function html(){
+    return '<div id="m3">'
+    +'<div id="m3hd"><b>مجسم 3D</b><button id="m3x">×</button></div>'
+    +'<div id="m3tabs">'
+    +'<button data-t="3d" class="on">المجسم 3D</button>'
+    +'<button data-t="elev">الرفع</button>'
+    +'<button data-t="2d">الواجهة 2D</button>'
+    +'<button data-t="plan">المسقط</button>'
+    +'<button data-t="calc">الحسابات</button>'
+    +'<button data-t="exp">التصدير</button>'
+    +'<button data-t="help">الشرح</button>'
+    +'</div>'
+    +'<div id="m3body">'
+    +'  <div id="m3tab3d">'
+    +'    <div id="m3cvw"><canvas id="m3cv"></canvas></div>'
+    +'    <div id="m3chip">—</div>'
+    +'    <div id="m3views">'
+    +'      <button data-v="persp" class="on">منظور</button>'
+    +'      <button data-v="front">أمامي</button>'
+    +'      <button data-v="side">جانبي</button>'
+    +'      <button data-v="top">علوي</button>'
+    +'      <button data-v="spin">تدوير تلقائي</button>'
+    +'      <button data-v="wire">سلكي / مصمت</button>'
+    +'    </div>'
+    +'    <div id="m3in">'
+    +'      <label>العرض (م)<input id="m3W" type="number" step="0.1" value="24"></label>'
+    +'      <label>العمق (م)<input id="m3D" type="number" step="0.1" value="16"></label>'
+    +'      <label>الارتفاع (م)<input id="m3H" type="number" step="0.1" value="17"></label>'
+    +'      <label>عدد الأدوار<input id="m3F" type="number" step="1" value="5"></label>'
+    +'    </div>'
+    +'    <div class="m3row"><button id="m3from">خد الأبعاد من الرسمة</button><button id="m3reset">إرجاع الأرقام</button></div>'
+    +'    <div class="m3row"><button id="m3add">أضف رسمة (DXF/DWG)</button></div>'
+    +'  </div>'
+    +'  <div id="m3taelev">'
+    +'    <div id="m3elevw"><canvas id="m3ecv"></canvas></div>'
+    +'    <div class="m3row"><button id="m3ecopy">نسخ الصورة</button><button id="m3esave">حفظ صورة</button></div>'
+    +'    <div class="m3row"><button id="m3eadd">أضف رسمة (DXF/DWG)</button></div>'
+    +'  </div>'
+    +'  <div id="m3tabcalc"><table id="m3tbl"></table></div>'
+    +'  <div id="m3tabhelp">١. اكتب العرض والعمق والارتفاع وعدد الأدوار.<br>٢. اسحب بإيدك على المجسم عشان تدوّره.<br>٣. «المسقط» بيعرضه من فوق، و«أمامي» و«جانبي» بيعرضوه من الناحية.<br>٤. «التصدير» بينزّل صورة PNG للمجسم.<br>٥. «خد الأبعاد من الرسمة» بيجيب العرض والعمق من حدود الرسمة المفتوحة.</div>'
+    +'</div></div>';
+  }
+
+  function val(id,def){ var e=document.getElementById(id); var v=parseFloat(e&&e.value); return (isFinite(v)&&v>0)?v:def; }
+  function readIn(){ W=val('m3W',24); D=val('m3D',16); H=val('m3H',17); F=Math.max(1,Math.round(val('m3F',5))); }
+
+  function proj(x,y,z,cy,sy,cp,sp){ var X=x*cy-y*sy, Y=x*sy+y*cy; return [X, Y*sp - z*cp]; }
+  function area2(q){ var a=0; for(var i=0;i<q.length;i++){ var j=(i+1)%q.length; a+=q[i][0]*q[j][1]-q[j][0]*q[i][1]; } return a/2; }
+
+  function render(){
+    if(!cv3||!g3) return;
+    var cssw=cv3.clientWidth||330, dpr=Math.min(2,window.devicePixelRatio||1);
+    var cssh=Math.round(Math.min(360,Math.max(220,cssw*0.86)));
+    if(cv3.width!==Math.round(cssw*dpr)||cv3.height!==Math.round(cssh*dpr)){ cv3.width=Math.round(cssw*dpr); cv3.height=Math.round(cssh*dpr); cv3.style.height=cssh+'px'; }
+    var w=cv3.width, h=cv3.height;
+    g3.setTransform(1,0,0,1,0,0); g3.clearRect(0,0,w,h);
+    var bg=g3.createLinearGradient(0,0,0,h); bg.addColorStop(0,'#eaf5ff'); bg.addColorStop(1,'#ffffff');
+    g3.fillStyle=bg; g3.fillRect(0,0,w,h);
+    var cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
+    var hw=W/2, hd=D/2;
+    var pts=[], i, x, y, z;
+    for(i=0;i<8;i++){ x=(i&1)?hw:-hw; y=(i&2)?hd:-hd; z=(i&4)?H:0; pts.push(proj(x,y,z,cy,sy,cp,sp)); }
+    var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(i=0;i<8;i++){ var c=pts[i]; if(c[0]<x0)x0=c[0]; if(c[0]>x1)x1=c[0]; if(c[1]<y0)y0=c[1]; if(c[1]>y1)y1=c[1]; }
+    var sc=Math.min(w/Math.max(x1-x0,1e-6), h/Math.max(y1-y0,1e-6))*0.72;
+    var ox=w/2-((x0+x1)/2)*sc, oy=h/2-((y0+y1)/2)*sc;
+    function S(p){ return [p[0]*sc+ox, p[1]*sc+oy]; }
+    // ground shadow
+    var gp=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(function(q){ return S(proj(q[0],q[1],0,cy,sy,cp,sp)); });
+    g3.save(); g3.globalAlpha=0.10; g3.fillStyle='#0b2a3a';
+    g3.beginPath(); g3.moveTo(gp[0][0],gp[0][1]+8); for(var b=1;b<4;b++) g3.lineTo(gp[b][0],gp[b][1]+8); g3.closePath(); g3.fill(); g3.restore();
+    var sides=[
+      {a:[-hw,-hd], b:[ hw,-hd]},
+      {a:[ hw,-hd], b:[ hw, hd]},
+      {a:[ hw, hd], b:[-hw, hd]},
+      {a:[-hw, hd], b:[-hw,-hd]}
+    ];
+    var drawnSides=[];
+    for(var si=0;si<4;si++){
+      var sd=sides[si];
+      var q=[S(proj(sd.a[0],sd.a[1],0,cy,sy,cp,sp)),S(proj(sd.b[0],sd.b[1],0,cy,sy,cp,sp)),
+             S(proj(sd.b[0],sd.b[1],H,cy,sy,cp,sp)),S(proj(sd.a[0],sd.a[1],H,cy,sy,cp,sp))];
+      if(area2(q)<=0) continue;
+      drawnSides.push({q:q,a:sd.a,b:sd.b,si:si});
+    }
+    for(var di=0;di<drawnSides.length;di++){
+      var f=drawnSides[di], qq=f.q;
+      g3.beginPath(); g3.moveTo(qq[0][0],qq[0][1]); for(var k=1;k<4;k++) g3.lineTo(qq[k][0],qq[k][1]); g3.closePath();
+      if(solid){
+        g3.fillStyle=(f.si===0||f.si===1)?'#63b3e0':'#3f86b4'; g3.fill();
+        g3.save(); g3.clip();
+        var n=Math.max(3,Math.round(Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1])/1.7));
+        g3.strokeStyle='rgba(255,255,255,.5)'; g3.lineWidth=1;
+        for(var m=1;m<n;m++){
+          var tt=m/n, bx=f.a[0]+(f.b[0]-f.a[0])*tt, by=f.a[1]+(f.b[1]-f.a[1])*tt;
+          var pa=S(proj(bx,by,0,cy,sy,cp,sp)), pb=S(proj(bx,by,H,cy,sy,cp,sp));
+          g3.beginPath(); g3.moveTo(pa[0],pa[1]); g3.lineTo(pb[0],pb[1]); g3.stroke();
+        }
+        for(var fl=1;fl<=F;fl++){
+          var zz=H*fl/F;
+          var ba=S(proj(f.a[0],f.a[1],zz,cy,sy,cp,sp)), bb=S(proj(f.b[0],f.b[1],zz,cy,sy,cp,sp));
+          g3.strokeStyle=(fl===F)?'#e8871e':'#f2f8fd'; g3.lineWidth=(fl===F)?2.8:1.7;
+          g3.beginPath(); g3.moveTo(ba[0],ba[1]); g3.lineTo(bb[0],bb[1]); g3.stroke();
+        }
+        g3.restore();
+      }
+      g3.strokeStyle=solid?'#24506e':'#1f7a8c'; g3.lineWidth=1.6;
+      g3.beginPath(); g3.moveTo(qq[0][0],qq[0][1]); for(var k2=1;k2<4;k2++) g3.lineTo(qq[k2][0],qq[k2][1]); g3.closePath(); g3.stroke();
+    }
+    // top
+    var tp=[[-hw,-hd,H],[hw,-hd,H],[hw,hd,H],[-hw,hd,H]].map(function(q){ return S(proj(q[0],q[1],q[2],cy,sy,cp,sp)); });
+    g3.beginPath(); g3.moveTo(tp[0][0],tp[0][1]); for(var t2=1;t2<4;t2++) g3.lineTo(tp[t2][0],tp[t2][1]); g3.closePath();
+    if(solid){ g3.fillStyle='#93a1ae'; g3.fill(); }
+    g3.strokeStyle='#5b6b7a'; g3.lineWidth=1.6; g3.stroke();
+    var chip=document.getElementById('m3chip');
+    if(chip) chip.textContent=W.toFixed(1)+' × '+D.toFixed(1)+' m  |  H '+H.toFixed(1)+' m  |  '+F+' floors';
+    fillCalc();
+  }
+
+  function renderElev(){
+    var c=document.getElementById('m3ecv'); if(!c) return;
+    var g=c.getContext('2d');
+    var cssw=c.clientWidth||330, dpr=Math.min(2,window.devicePixelRatio||1);
+    var cssh=Math.round(Math.min(320,Math.max(200,cssw*0.8)));
+    if(c.width!==Math.round(cssw*dpr)||c.height!==Math.round(cssh*dpr)){ c.width=Math.round(cssw*dpr); c.height=Math.round(cssh*dpr); c.style.height=cssh+'px'; }
+    var w=c.width, h=c.height;
+    g.setTransform(1,0,0,1,0,0); g.fillStyle='#ffffff'; g.fillRect(0,0,w,h);
+    var m=Math.round(Math.min(w,h)*0.16);
+    var s=Math.min((w-m*2)/W,(h-m*2)/H);
+    var bw=W*s, bh=H*s, x0=(w-bw)/2, y0=h-m;
+    g.strokeStyle='#9aa7b4'; g.lineWidth=2*dpr;
+    g.beginPath(); g.moveTo(m*0.35,y0); g.lineTo(w-m*0.35,y0); g.stroke();
+    g.fillStyle='#eaf4fb'; g.fillRect(x0,y0-bh,bw,bh);
+    g.strokeStyle='#24506e'; g.lineWidth=1.6*dpr; g.strokeRect(x0,y0-bh,bw,bh);
+    for(var i=1;i<=F;i++){
+      var yy=y0-bh*i/F;
+      g.strokeStyle=(i===F)?'#e8871e':'#8db8d4'; g.lineWidth=(i===F)?2.6*dpr:1.2*dpr;
+      g.beginPath(); g.moveTo(x0,yy); g.lineTo(x0+bw,yy); g.stroke();
+    }
+    g.strokeStyle='rgba(90,140,180,.5)'; g.lineWidth=1*dpr;
+    var n=Math.max(4,Math.round(W/1.7));
+    for(var k=1;k<n;k++){ var xx=x0+bw*k/n; g.beginPath(); g.moveTo(xx,y0-bh); g.lineTo(xx,y0); g.stroke(); }
+    g.fillStyle='#12303f'; g.font='bold '+(12*dpr)+'px system-ui,sans-serif'; g.textAlign='center';
+    g.fillText(W.toFixed(1)+' m', x0+bw/2, y0+Math.round(m*0.62));
+    g.save(); g.translate(x0-Math.round(m*0.55), y0-bh/2); g.rotate(-Math.PI/2); g.fillText(H.toFixed(1)+' m',0,0); g.restore();
+    g.textAlign='left'; g.fillStyle='#5a6b7a'; g.font=(11*dpr)+'px system-ui,sans-serif';
+    g.direction='rtl'; g.textAlign='right';
+    g.fillText(F+' أدوار · ارتفاع الدور '+(H/F).toFixed(2)+' م', x0+bw, y0-bh-Math.round(9*dpr));
+    g.direction='ltr'; g.textAlign='left';
+  }
+
+  function elevBlob(cb){
+    var c=document.getElementById('m3ecv'); if(!c) return;
+    try{ c.toBlob(cb,'image/png'); }catch(e){}
+  }
+  function elevSave(){
+    elevBlob(function(b){
+      if(!b) return;
+      var a=document.createElement('a'); a.download='dsoky-elevation.png'; a.href=URL.createObjectURL(b); a.click();
+      try{ note('اتحفظت صورة الرفع',2000); }catch(e){}
+    });
+  }
+  function elevCopy(){
+    elevBlob(function(b){
+      if(!b) return;
+      try{
+        if(navigator.clipboard && window.ClipboardItem && window.ClipboardItem.supports && ClipboardItem.supports('image/png')){
+          navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(function(){ note('اتنسخت — الصقها في أي مكان',2200); },function(){ elevSave(); });
+          return;
+        }
+      }catch(e){}
+      elevSave();
+    });
+  }
+
+  function fillCalc(){
+    var t=document.getElementById('m3tbl'); if(!t) return;
+    var foot=W*D, tot=foot*F, vol=foot*H, per=2*(W+D), facade=per*H;
+    t.innerHTML='<tr><td>مساحة الأرضية</td><td>'+foot.toFixed(1)+' م²</td></tr>'
+      +'<tr><td>إجمالي المساحات</td><td>'+tot.toFixed(1)+' م²</td></tr>'
+      +'<tr><td>الحجم</td><td>'+vol.toFixed(1)+' م³</td></tr>'
+      +'<tr><td>محيط الأرضية</td><td>'+per.toFixed(1)+' م</td></tr>'
+      +'<tr><td>مساحة الواجهات</td><td>'+facade.toFixed(1)+' م²</td></tr>'
+      +'<tr><td>ارتفاع الدور</td><td>'+(H/F).toFixed(2)+' م</td></tr>';
+  }
+
+  function tab(t){
+    var ids={'3d':'m3tab3d','elev':'m3taelev','2d':'m3tab2d','plan':'m3tab3d','calc':'m3tabcalc','exp':'m3tab3d','help':'m3tabhelp'};
+    var tabs=document.querySelectorAll('#m3tabs button');
+    for(var i=0;i<tabs.length;i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-t')===t);
+    ['m3tab3d','m3taelev','m3tabcalc','m3tabhelp'].forEach(function(id){
+      var e=document.getElementById(id); if(e) e.style.display=(ids[t]===id)?'block':'none';
+    });
+    if(t==='2d'){ close(); try{ note('رجعت للواجهة 2D',1800); }catch(e){} return; }
+    if(t==='elev'){ renderElev(); return; }
+    if(t==='plan'){ pitch=Math.PI/2-0.02; yaw=-0.0001; render(); return; }
+    if(t==='calc'){ fillCalc(); return; }
+    if(t==='exp'){ exportPng(); return; }
+  }
+
+  function exportPng(){
+    try{
+      var a=document.createElement('a');
+      a.download='dsoky-3d.png'; a.href=cv3.toDataURL('image/png'); a.click();
+      try{ note('اتنزّلت صورة المجسم',2000); }catch(e){}
+    }catch(e){}
+  }
+
+  function view(v){
+    var bs=document.querySelectorAll('#m3views button');
+    for(var i=0;i<bs.length;i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-v')===v || (v==='spin'&&bs[i].getAttribute('data-v')==='spin') || (v==='wire'&&bs[i].getAttribute('data-v')==='wire'));
+    if(v==='persp'){ yaw=-0.62; pitch=0.42; }
+    if(v==='front'){ yaw=0; pitch=0.001; }
+    if(v==='side'){ yaw=Math.PI/2; pitch=0.001; }
+    if(v==='top'){ yaw=-0.0001; pitch=Math.PI/2-0.02; }
+    if(v==='wire'){ solid=!solid; }
+    if(v==='spin'){
+      spin=!spin;
+      if(spin){ if(!spinT) spinT=setInterval(function(){ yaw+=0.022; render(); },40); }
+      else { if(spinT){ clearInterval(spinT); spinT=null; } }
+    }
+    render();
+  }
+
+  function open(){
+    if(!el){
+      css();
+      var d=document.createElement('div'); d.innerHTML=html();
+      document.body.appendChild(d.firstChild);
+      el=document.getElementById('m3');
+      cv3=document.getElementById('m3cv'); g3=cv3.getContext('2d');
+      document.getElementById('m3x').addEventListener('click',close);
+      document.getElementById('m3tabs').addEventListener('click',function(e){
+        var b=e.target.closest('button'); if(!b) return; tab(b.getAttribute('data-t'));
+      });
+      document.getElementById('m3views').addEventListener('click',function(e){
+        var b=e.target.closest('button'); if(!b) return; view(b.getAttribute('data-v'));
+      });
+      ['m3W','m3D','m3H','m3F'].forEach(function(id){
+        document.getElementById(id).addEventListener('input',function(){ readIn(); render(); });
+      });
+      document.getElementById('m3from').addEventListener('click',function(){
+        try{
+          if(!bounds) computeBounds();
+          if(!bounds){ note('مفيش رسمة مفتوحة',2200); return; }
+          var w=(bounds.maxX-bounds.minX), h=(bounds.maxY-bounds.minY);
+          var k=(w>800||h>800)?0.001:1;
+          document.getElementById('m3W').value=(w*k).toFixed(1);
+          document.getElementById('m3D').value=(h*k).toFixed(1);
+          readIn(); render(); note('خدت الأبعاد من الرسمة',2000);
+        }catch(e){}
+      });
+      var addB=document.getElementById('m3add');
+      if(addB) addB.addEventListener('click',function(){ var f=document.getElementById('fileDxf'); if(f) f.click(); });
+      var addB2=document.getElementById('m3eadd');
+      if(addB2) addB2.addEventListener('click',function(){ var f=document.getElementById('fileDxf'); if(f) f.click(); });
+      var cpB=document.getElementById('m3ecopy'); if(cpB) cpB.addEventListener('click',elevCopy);
+      var svB=document.getElementById('m3esave'); if(svB) svB.addEventListener('click',elevSave);
+      document.getElementById('m3reset').addEventListener('click',function(){
+        document.getElementById('m3W').value=24; document.getElementById('m3D').value=16;
+        document.getElementById('m3H').value=17; document.getElementById('m3F').value=5;
+        readIn(); render();
+      });
+      // drag to rotate
+      var dg=false, lx=0, ly=0;
+      cv3.addEventListener('pointerdown',function(e){ dg=true; lx=e.clientX; ly=e.clientY; });
+      cv3.addEventListener('pointermove',function(e){
+        if(!dg) return;
+        yaw+=(e.clientX-lx)*0.01; pitch=Math.max(-1.35,Math.min(1.45,pitch+(e.clientY-ly)*0.006));
+        lx=e.clientX; ly=e.clientY; render(); e.preventDefault();
+      });
+      cv3.addEventListener('pointerup',function(){ dg=false; });
+      cv3.addEventListener('pointercancel',function(){ dg=false; });
+    }
+    el.classList.add('on');
+    try{ closePanel(); }catch(e){}
+    setTimeout(render,30);
+  }
+
+  function close(){
+    if(spin){ spin=false; if(spinT){ clearInterval(spinT); spinT=null; } }
+    if(el) el.classList.remove('on');
+  }
+
+  window.__dsoky3d=open;
+
+  function addBtn(){
+    try{
+      var bb=document.getElementById('bbScroll'); if(!bb) return;
+      if(document.getElementById('bb3d')) return;
+      var b=document.createElement('button');
+      b.className='bb'; b.id='bb3d';
+      b.innerHTML='<span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></span><span class="lb2">مجسم 3D</span>';
+      b.addEventListener('click',open);
+      bb.appendChild(b);
+    }catch(e){}
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',addBtn);
+  else addBtn();
+  setTimeout(addBtn,800);
+})();
+
 </script>
 </body>
 </html>
