@@ -712,11 +712,6 @@ body.bbhide #quickbar{display:none}
   <button id="btnCopy">نسخ</button>
 </div>
 <div id="pickbar">
-  <div id="pickkind">
-    <button data-k="centre" class="on">مركز</button>
-    <button data-k="right">جنب يمين</button>
-    <button data-k="left">جنب شمال</button>
-  </div>
   <button id="pickOk">✔ تأكيد النقطة</button>
   <button id="pickCancel">✕ إلغاء</button>
 </div>
@@ -2510,7 +2505,7 @@ document.getElementById('pickOk').addEventListener('click',()=>{
 });
 document.getElementById('pickCancel').addEventListener('click',()=>{ clearPick(); draw(); });
 
-window.__pickKind='centre';
+window.__pickKind='centre';   /* centre-only: the face modes are off */
 (function(){
   var pk=document.getElementById('pickkind'); if(!pk) return;
   pk.addEventListener('click',function(e){
@@ -2718,7 +2713,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=161;
+var APP_VER=163;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -4561,7 +4556,7 @@ function applySnap(x,y){
   var want=window.__pickKind||'centre';
   var s=null;
   if(want==='centre'){
-    s=nearestSnap(x,y, 64/view.scale, 3);        /* the centre dot: a POINT entity */
+    s=nearestSnap(x,y, 120/view.scale, 3);       /* the centre dot: a POINT entity */
     if(!s) s=nearestSnap(x,y, 34/view.scale, null);
   } else {
     var ln=nearestOnLine(x,y, 40/view.scale);    /* a face: the nearest point on the line itself */
@@ -4574,9 +4569,10 @@ function applySnap(x,y){
     var k=(s[2]||0);
     var lab;
     if(k===3) lab='مركز';
+    else if(want==='centre') lab='نقطة';          /* no centre dot here: say so, do not pretend */
     else if(k===2) lab='مركز دايرة';
     else if(k===1) lab='منتصف';
-    else lab=(window.__pickKind==='right'?'جنب يمين':(window.__pickKind==='left'?'جنب شمال':'مركز'));
+    else lab=(want==='right'?'جنب يمين':(want==='left'?'جنب شمال':'نقطة'));
     window.__pickMark={x:s[0],y:s[1],label:lab};
     if(want!=='centre'){
       window.__faceBase=[s[0],s[1]];
