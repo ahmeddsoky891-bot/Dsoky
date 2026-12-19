@@ -2132,7 +2132,7 @@ cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;
 });
 let pick=null;
 function needsPoint(){ return shift.active || drawing.active || collecting || measuring || !!profPick; }
-function pickLive(){ try{ return needsPoint() || !!window.__flowActive || !!window.__idMode; }catch(e){ return needsPoint(); } }
+function pickLive(){ try{ return needsPoint() || !!window.__flowActive || !!window.__idMode || !!flow; }catch(e){ return needsPoint(); } }
 function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) return;
   if(v){
     try{
@@ -2150,12 +2150,13 @@ function clearPick(){ pick=null; snapHit=null; window.__pickMark=null; showPickB
 cv.addEventListener('pointermove',e=>{
   if(pinch) return;
   if(!dragging) return;
-  if(pick && pickLive()){
+  if(pickLive()){
     const rr=cv.getBoundingClientRect();
     const p0=toWorld(e.clientX-rr.left, e.clientY-rr.top);
     if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>6) window.__pickDragged=1;
     if(window.__pickDragged){ pick=[p0[0],p0[1]]; snapHit=null; window.__pickMark=null; }
     else { pick=applySnap(p0[0],p0[1]); }
+    if(!pick) pick=[p0[0],p0[1]];
     coord.value='X= '+pick[0].toFixed(3)+'   Y= '+pick[1].toFixed(3);
     if(loupeOn) showLoupe(e.clientX,e.clientY);
     draw(); return;
@@ -2840,7 +2841,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=180;
+var APP_VER=181;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -6182,8 +6183,18 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
       if(!moved){
         var r=cv.getBoundingClientRect();
         var wpt=toWorld(p[0]-r.left, p[1]-r.top);
+        dragging=false; loupeOn=false;
+        try{ hideLoupe(); }catch(e0){}
         if(flow){ flowTap(wpt); }
-        else if(FLOW){ showPickBar(true); }
+        else if(FLOW){
+          try{
+            var sp=applySnap(wpt[0],wpt[1]);
+            if(!sp||!isFinite(sp[0])) sp=wpt;
+            pick=[sp[0],sp[1]];
+            coord.value='X= '+sp[0].toFixed(3)+'   Y= '+sp[1].toFixed(3);
+          }catch(e1){}
+          showPickBar(true); draw();
+        }
         else { tflowTap(wpt); }
       }
       return;
