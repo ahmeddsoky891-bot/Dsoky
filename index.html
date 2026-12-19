@@ -841,6 +841,7 @@ body.bbhide #quickbar{display:none}
   <div class="row">
     <button id="lispSave" class="primary">حفظ</button>
     <button id="lispCopy">نسخ</button>
+    <button id="lispImport">إضافة ملف .lsp</button>
     <button id="lispClear" class="danger">مسح</button>
   </div>
   <div id="lispList"></div>
@@ -3591,7 +3592,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=197;
+var APP_VER=198;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -5216,9 +5217,16 @@ function featsPanel(){
     'فتح DXF و DWG وتصدير DXF',
     'طباعة PDF ومعاينة الطباعة وتصدير صورة PNG',
     'رسوماتي: حفظ الرسمات على التليفون وفتحها من غير رفع تاني',
-    'ملاحظات الموقع بالصور، وتشغيل ليسب (سكربتات)',
+    'ملاحظات الموقع بالصور',
     'السطح والمناسيب والقطاع العرضي'
   ],'#c4a7ff');
+
+  h+=grp('ليسب',[
+    'مكتبة ليسب جوه التطبيق: الصق الكود واحفظه، وبيتخزن على التليفون',
+    'إضافة ملف .lsp من التليفون مباشرة (بيقرا اسم الأمر من defun لوحده)',
+    'تعديل ونسخ وتنزيل أي ليسب محفوظ',
+    'تشغيل مباشر: أوامر الليسب اللي التطبيق بيفهمها بتفتح أدواتها على طول (زي DESVCMP)'
+  ],'#7ee0a2');
 
   h+=grp('حاجات عملية في الاستخدام',[
     'عربي بالكامل وبمصطلحات الموقع: قايم، ثابتة، منسوب',
@@ -6402,9 +6410,11 @@ function lispRender(){
       lispRunShow();
       lispCopyText(it.code);
     });
+    var dl=document.createElement('button'); dl.textContent='تنزيل';
+    dl.addEventListener('click',function(){ if(window.__lispDownload) window.__lispDownload(i); });
     var x=document.createElement('button'); x.textContent='حذف'; x.className='danger';
     x.addEventListener('click',function(){ var b=lispLoad(); b.splice(i,1); lispSaveAll(b); lispEditCancel(); lispRender(); });
-    d.appendChild(nm); d.appendChild(e); d.appendChild(c); d.appendChild(x); box.appendChild(d);
+    d.appendChild(nm); d.appendChild(e); d.appendChild(c); d.appendChild(dl); d.appendChild(x); box.appendChild(d);
   });
 }
 function lispRunShow(){
@@ -6454,6 +6464,43 @@ document.getElementById('btnLisp').addEventListener('click', function(){
   this.classList.toggle('on',on);
   if(on) lispRender();
 });
+/* إضافة ملف ليسب من التليفون (.lsp أو .txt) وتنزيله تاني */
+(function(){
+  var inp=document.createElement('input');
+  inp.type='file'; inp.accept='.lsp,.txt,.lisp,text/plain'; inp.id='lispFile'; inp.style.display='none';
+  document.body.appendChild(inp);
+  inp.addEventListener('change',function(){
+    var f=inp.files&&inp.files[0]; inp.value='';
+    if(!f) return;
+    var rd=new FileReader();
+    rd.onload=function(){
+      var code=String(rd.result||'').trim();
+      if(!code){ toast('الملف فاضي'); return; }
+      var a=lispLoad();
+      var m=code.match(/\(defun\s+c:([^\s\)]+)/i);
+      var nm=m?m[1]:(f.name.replace(/\.(lsp|lisp|txt)$/i,'')||('ليسب '+(a.length+1)));
+      var k=-1;
+      for(var j=0;j<a.length;j++){ if(a[j].name===nm){ k=j; break; } }
+      var rec={name:nm, code:code, ts:Date.now(), file:f.name};
+      if(k>=0) a[k]=rec; else a.push(rec);
+      lispSaveAll(a);
+      lispRender(); lispRunShow();
+      document.getElementById('lispIn').value=code;
+      toast('اتضاف: '+nm+' ('+Math.round(code.length/1024*10)/10+' كيلو)');
+    };
+    rd.readAsText(f,'utf-8');
+  });
+  document.getElementById('lispImport').addEventListener('click',function(){
+    toast('اختار ملف الليسب من التليفون');
+    inp.click();
+  });
+  window.__lispDownload=function(i){
+    var a=lispLoad(); if(!a[i]) return;
+    var name=(a[i].name||'lisp')+'.lsp';
+    try{ download(name, a[i].code, 'text/plain;charset=utf-8'); }catch(e){ lispCopyText(a[i].code); }
+  };
+})();
+
 document.getElementById('lispSave').addEventListener('click', function(){
   var t=document.getElementById('lispIn').value.trim();
   if(!t){ toast('الصق الكود الأول'); return; }
