@@ -1049,6 +1049,7 @@ body.bbhide #quickbar{display:none}
       <option value="1">م</option>
     </select>
     <button data-m="clear">مسح</button>
+    <button data-m="undo">تراجع</button>
     <button data-m="copy">نسخ</button>
     <button data-m="done">تم</button>
   </div>
@@ -2839,7 +2840,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=179;
+var APP_VER=180;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -5486,6 +5487,12 @@ document.querySelector('#meas .row').addEventListener('click',function(e){
   var b=e.target.closest('[data-m]'); if(!b) return;
   var m=b.getAttribute('data-m');
   if(m==='clear'){ measurePts=[]; updateMeasure(); draw(); }
+  else if(m==='undo'){
+    if(measurePts.length){ measurePts.pop(); toast('اتشال آخر نقطة'); }
+    else if(measureDone.length){ measureDone.pop(); toast('اتشال آخر مقاس'); }
+    else { toast('مفيش حاجة تتمسح'); return; }
+    updateMeasure(); draw();
+  }
   else if(m==='copy'){
     var o=measureStats(); if(o.n<2){ toast('قيس الأول'); return; }
     var un=unitLabel();
