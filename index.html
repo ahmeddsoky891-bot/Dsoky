@@ -2519,17 +2519,17 @@ window.__pickKind='centre';
     window.__pickKind=b.getAttribute('data-k');
     [].forEach.call(pk.querySelectorAll('button'),function(x){ x.classList.toggle('on', x===b); });
     var raw=window.__lastPickRaw;
-    if(window.__pickKind!=='centre' && raw && window.__faceStore){
-      var other=(window.__pickKind==='right'?'left':'right');
-      if(!window.__faceStore[window.__pickKind] && window.__faceStore[other] && window.__faceC){
-        var Cc=window.__faceC, Pp=window.__faceStore[other];
-        window.__faceStore[window.__pickKind]=[2*Cc[0]-Pp[0], 2*Cc[1]-Pp[1]];
+    if(window.__pickKind!=='centre' && raw && window.__faceBase){
+      var base=window.__faceBase, Cc=window.__faceC;
+      var near=Math.hypot(base[0]-raw[0], base[1]-raw[1])<2;
+      var pt=base;
+      if(near && Cc && window.__pickKind!==window.__faceBaseKind){
+        pt=[2*Cc[0]-base[0], 2*Cc[1]-base[1]];
       }
-      var fp=window.__faceStore[window.__pickKind];
-      if(fp){
-        window.__faceOverride=fp;
-        var np0=applySnap(raw[0],raw[1]);
-        try{ coord.value='X= '+np0[0].toFixed(3)+'   Y= '+np0[1].toFixed(3); }catch(_){}
+      if(near && pt){
+        window.__faceOverride=pt;
+        window.__pickMark={x:pt[0],y:pt[1],label:(window.__pickKind==='right'?'جنب يمين':'جنب شمال')};
+        try{ coord.value='X= '+pt[0].toFixed(3)+'   Y= '+pt[1].toFixed(3); }catch(_){}
         try{ draw(); }catch(_){}
         return;
       }
@@ -2718,7 +2718,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=160;
+var APP_VER=161;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -4410,6 +4410,7 @@ var labelH=0.5;
 var redoStack=[];
 
 function buildSnapIdx(){
+  segIdx=null;                       /* the segment index belongs to the old geometry */
   var n=0,i,k;
   var _lk=loadList(LOCK_KEY);
   for(i=0;i<shapes.length;i++){
@@ -4578,13 +4579,10 @@ function applySnap(x,y){
     else lab=(window.__pickKind==='right'?'جنب يمين':(window.__pickKind==='left'?'جنب شمال':'مركز'));
     window.__pickMark={x:s[0],y:s[1],label:lab};
     if(want!=='centre'){
-      var C=nearestSnap(s[0],s[1], 220/view.scale, 3);
-      if(C){
-        if(window.__faceC && Math.hypot(C[0]-window.__faceC[0],C[1]-window.__faceC[1])>0.5){ window.__faceStore={}; }
-        window.__faceC=[C[0],C[1]];
-        window.__faceStore=window.__faceStore||{};
-        window.__faceStore[want]=[s[0],s[1]];
-      }
+      window.__faceBase=[s[0],s[1]];
+      window.__faceBaseKind=want;
+      var C=nearestSnap(s[0],s[1], 300/view.scale, 3);
+      window.__faceC=C?[C[0],C[1]]:null;
     }
     try{ showPickBar(true); }catch(e){}
     return [s[0],s[1]];
