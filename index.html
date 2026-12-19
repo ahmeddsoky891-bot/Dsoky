@@ -3856,7 +3856,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=221;
+var APP_VER=223;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -6957,23 +6957,64 @@ document.addEventListener('click',function(ev){
   if(b.getAttribute('data-civ')==='ptcsv'){ ev.stopPropagation(); ptCsv(); }
 },true);
 
+
+/* ===== ترجمة أسماء أدوات Civil للعربي ===== */
+window.__civAr={
+ 'Palettes':'لوحات','Toolspace':'مساحة العمل','Project Explorer':'مستكشف الرسمة',
+ 'Points':'نقط','Surfaces':'أسطح','Surface Analysis':'تحليل السطح','Feature Line':'خط مميز',
+ 'Grading':'تسوية','Traverse':'طريق مقفول','Breaklines':'خطوط الكسر',
+ 'Parcel':'مساحات','Alignment':'محور','Curve':'منحنى','Profile':'مقطع طولي',
+ 'Profile from Polyline':'بروفايل من بولي لاين','Assembly':'مقطع نموذجي','Corridor':'كوريدور',
+ 'Pipe Network':'شبكة مواسير','Intersections':'تقاطعات',
+ 'Profile View':'عرض المقطع','Sample Lines':'خطوط المقاطع','Section Views':'عرض المقاطع',
+ 'Line':'خط','Line by Bearing':'خط بزاوية ومسافة','Polyline':'بولي لاين','Circle':'دايرة',
+ 'Arc':'قوس','Rectangle':'مستطيل',
+ 'Move':'تحريك','Copy':'نسخ','Rotate':'تدوير','Erase':'حذف','Mirror':'مرايا','Scale':'مقياس',
+ 'Trim':'قص','Extend':'تمديد','Fillet':'فيليه','Chamfer':'شطف','Offset':'إزاحة',
+ 'Explode':'تفكيك','Join':'دمج','Properties':'خصائص',
+ 'Layer Properties':'خصائص الطبقات','Layer Off':'إطفاء طبقة','Freeze':'تجميد','Lock':'قفل',
+ 'Paste':'لصق','Match Properties':'نسخ الخصائص',
+ 'Text':'نص','Dimension':'بعد','Numbering':'ترقيم','Table':'جدول',
+ 'Station Labels':'تسمية المحطات','Segment Labels':'تسمية الأضلاع',
+ 'Quantity Report':'تقرير كميات','QTO Table':'جدول كميات','Cut & Fill':'حفر وردم',
+ 'Full Report':'تقرير كامل','Cross Sections':'مقاطع عرضية','Design vs Site':'تصميم مقابل موقع',
+ 'Levels':'مناسيب','Stakeout':'توقيع نقاط','Area Takeoff':'حصر مساحات',
+ '3D View':'منظور 3D','Zoom Fit':'ملاءمة','Zoom In':'تكبير','Zoom Out':'تصغير','Pan':'تحريك العرض',
+ 'Layers':'طبقات','Open DXF/DWG':'فتح DXF/DWG','Insert Block':'إدراج بلوك','Insert':'إدراج',
+ 'Points CSV/GSI':'نقط CSV/GSI','Point Table':'جدول النقط','LandXML':'LandXML',
+ 'Print PDF':'طباعة PDF','Export PNG':'تصدير صورة','Save':'حفظ','Export Points':'تصدير نقط',
+ 'كانت السكة':'كانت السكة','نصف قطر من وتر':'نصف قطر من وتر','مسار رحلات':'مسار رحلات',
+ 'Station / Offset':'محطات وإزاحات','حاسبة المناسيب':'حاسبة المناسيب','حصر الحديد':'حصر الحديد',
+ 'حصر المساحات':'حصر المساحات','توقيع النقاط':'توقيع النقاط','طبقات':'طبقات','نقاط':'نقط',
+ 'لوحة جديدة':'لوحة جديدة','رسوماتي':'رسوماتي',
+ 'Create Ground Data':'بيانات الأرض','Create Design':'التصميم','Profile & Section Views':'المقاطع',
+ 'Draw':'رسم','Modify':'تعديل','Clipboard':'قصاصة','Rail':'سكة حديد','Transit':'مسار',
+ 'Import':'استيراد','Data':'بيانات','Labels':'تسميات','Reports':'تقارير','Volumes & Sections':'كميات ومقاطع',
+ 'Survey':'مساحة','Plot':'طباعة','Export':'تصدير','View':'عرض','Selection':'تحديد'
+};
+
 function civilPanel(){
+  function arOf(t){ try{ return (window.__civAr&&window.__civAr[t])||''; }catch(e){ return ''; } }
   function t2(label,act,color){
+    var ar=arOf(label);
+    var sub=(ar&&ar!==label)?('<div style="font-size:9.5px;font-weight:400;color:#8fa2b8;margin-top:2px">'+ar+'</div>'):'';
     return '<button data-civ="'+act+'" style="flex:1 1 22%;min-width:78px;background:#16222d;color:'+(color||'#cfe0ee')
-      +';border:1px solid #243441;border-radius:10px;padding:8px 4px;font-size:10.5px;font-weight:600;line-height:1.4">'+label+'</button>';
+      +';border:1px solid #243441;border-radius:10px;padding:8px 4px;font-size:10.5px;font-weight:600;line-height:1.35">'+label+sub+'</button>';
   }
   function grp(title,color,items){
-    var h='<div class="card" style="margin-bottom:7px;padding:8px"><div class="ar" style="font-size:11.5px;font-weight:700;color:'+color+';margin-bottom:6px">'+title+'</div>'
+    var tar=arOf(title);
+    var th=title+(tar&&tar!==title?(' <span style="font-weight:400;color:#8fa2b8">'+tar+'</span>'):'');
+    var h='<div class="card" style="margin-bottom:7px;padding:8px"><div class="ar" style="font-size:11.5px;font-weight:700;color:'+color+';margin-bottom:6px">'+th+'</div>'
       +'<div style="display:flex;gap:5px;flex-wrap:wrap">';
     for(var i=0;i<items.length;i++) h+=t2(items[i][0],items[i][1],items[i][2]);
     return h+'</div></div>';
   }
   var TABS=[['home','Home'],['insert','Insert'],['annotate','Annotate'],['modify','Modify'],['analyze','Analyze'],['view','View'],['output','Output'],['survey','Survey'],['rail','Rail'],['transit','Transit']];
   var cur=window.__civilTab||'home';
-  var h='<div style="display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px">';
+  var h='<div style="flex:0 0 auto;display:flex;gap:5px;overflow-x:auto;padding:2px 0 8px;margin:0 0 6px;border-bottom:1px solid #1d2b38">';
   TABS.forEach(function(tb){
     var on=(tb[0]===cur);
-    h+='<button data-civ="ctab:'+tb[0]+'" style="padding:6px 10px;font-size:11px;white-space:nowrap;border-radius:9px;border:1px solid '+(on?'#3a6ea5':'#243441')
+    h+='<button data-civ="ctab:'+tb[0]+'" style="padding:8px 12px;font-size:12px;white-space:nowrap;border-radius:9px;border:1px solid '+(on?'#3a6ea5':'#243441')
       +';background:'+(on?'#1b3550':'#131c25')+';color:'+(on?'#9fd0ff':'#8fa2b8')+';font-weight:'+(on?'700':'500')+'">'+tb[1]+'</button>';
   });
   h+='</div>';
@@ -7015,6 +7056,7 @@ function civilPanel(){
   }
   openPanel('Civil 3D', h);
   lvlKeepOpen();
+  try{ var pb=document.getElementById('panelBody'); if(pb) pb.scrollTop=0; }catch(e){}
 }
 document.addEventListener('click',function(ev){
   var b=ev.target&&ev.target.closest?ev.target.closest('[data-civ]'):null;
