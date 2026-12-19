@@ -2624,6 +2624,15 @@ cv.addEventListener('touchend',e=>{
 
 document.getElementById('pickOk').addEventListener('click',()=>{
   if(!pick) return;
+  if(window.__idMode){
+    /* نقطة التعريف: الحفظ بيضيف النقطة لقائمة النقاط المرقّمة */
+    const q=[pick[0],pick[1]];
+    collected.push(q);
+    try{ coord.value='X= '+q[0].toFixed(3)+'   Y= '+q[1].toFixed(3); }catch(e){}
+    clearPick(); draw();
+    try{ note('اتحفظت النقطة '+collected.length+' — X= '+q[0].toFixed(3)+'  Y= '+q[1].toFixed(3),3000); }catch(e){}
+    return;
+  }
   const p=pick; clearPick(); commitPoint(p);
   try{
     if(measuring && measurePts.length>=2){
@@ -2909,7 +2918,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=186;
+var APP_VER=187;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -6214,7 +6223,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     }catch(err){}
     try{ coord.value='X= '+q[0].toFixed(3)+'   Y= '+q[1].toFixed(3); }catch(e3){}
     try{ window.__idMark=[q[0],q[1]]; }catch(e4){}
-    try{ hideLoupe(); showPickBar(false); clearPick(); }catch(e5){}
+    try{ hideLoupe(); pick=[q[0],q[1]]; showPickBar(true); }catch(e5){}
     try{ note('X= '+q[0].toFixed(3)+'   Y= '+q[1].toFixed(3)+'  — دوس تاني لأي نقطة، أو اقفل الأداة من الزرار',3500); }catch(e6){}
     try{ draw(); }catch(e7){}
   },false);
