@@ -3856,7 +3856,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=223;
+var APP_VER=224;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -6747,6 +6747,259 @@ document.addEventListener('click',function(ev){
   if(k==='profcsv2'){ ev.stopPropagation(); profXmlCsv(); }
 },true);
 
+
+/* ===== جدول الميزان (Level Book) ===== */
+window.__lvl={startRL:'100.000', endRL:'', rows:[
+  {name:'BM', bs:'', is:'', fs:'', dist:''},
+  {name:'', bs:'', is:'', fs:'', dist:''},
+  {name:'', bs:'', is:'', fs:'', dist:''}
+]};
+function lvlNum(v){ var x=parseFloat(String(v==null?'':v).replace(',','.')); return isFinite(x)?x:null; }
+function lvlPanel(){
+  var S=window.__lvl;
+  var h='<div class="card"><div class="ar" style="font-size:12.5px;color:#9fc6ea;line-height:1.8">اكتب منسوب أول نقطة، وبعدها القراءات: BS للشعاع الخلفي و IS للوسط و FS للأمام.</div>'
+   +'<div style="display:flex;gap:6px;margin-top:6px">'
+   +'<input id="lvStart" value="'+S.startRL+'" placeholder="منسوب البداية" inputmode="decimal" style="flex:1;padding:6px">'
+   +'<input id="lvEnd" value="'+S.endRL+'" placeholder="منسوب النهاية المعروف (اختياري)" inputmode="decimal" style="flex:1;padding:6px"></div></div>';
+  h+='<div class="card"><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px">'
+   +'<tr style="color:#8fa6bb"><td>النقطة</td><td>BS</td><td>IS</td><td>FS</td><td>المسافة</td></tr>';
+  for(var i=0;i<S.rows.length;i++){
+    var r=S.rows[i];
+    h+='<tr>'
+     +'<td style="border-top:1px solid #1d2b38"><input data-lv="name:'+i+'" value="'+esc(r.name||'')+'" style="width:56px;padding:3px;text-align:center"></td>'
+     +'<td style="border-top:1px solid #1d2b38"><input data-lv="bs:'+i+'" value="'+(r.bs||'')+'" inputmode="decimal" style="width:52px;padding:3px;text-align:center"></td>'
+     +'<td style="border-top:1px solid #1d2b38"><input data-lv="is:'+i+'" value="'+(r.is||'')+'" inputmode="decimal" style="width:52px;padding:3px;text-align:center"></td>'
+     +'<td style="border-top:1px solid #1d2b38"><input data-lv="fs:'+i+'" value="'+(r.fs||'')+'" inputmode="decimal" style="width:52px;padding:3px;text-align:center"></td>'
+     +'<td style="border-top:1px solid #1d2b38"><input data-lv="dist:'+i+'" value="'+(r.dist||'')+'" inputmode="decimal" style="width:52px;padding:3px;text-align:center"></td>'
+     +'</tr>';
+  }
+  h+='</table></div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'
+   +'<button data-civ="lvadd" style="flex:1 1 30%">+ صف</button>'
+   +'<button data-civ="lvdel" style="flex:1 1 30%">حذف صف</button>'
+   +'<button class="primary" data-civ="lvcalc" style="flex:1 1 30%">احسب</button></div>'
+   +'<div id="lvOut" class="small ar" style="margin-top:8px"></div></div>';
+  openPanel('جدول الميزان',h); lvlKeepOpen();
+  var ins=document.querySelectorAll('#panelBody [data-lv]');
+  for(var k=0;k<ins.length;k++){
+    ins[k].addEventListener('input',function(){
+      var spec=this.getAttribute('data-lv').split(':');
+      var idx=parseInt(spec[1],10);
+      if(window.__lvl.rows[idx]) window.__lvl.rows[idx][spec[0]]=this.value;
+    });
+  }
+  var st=document.getElementById('lvStart'), en=document.getElementById('lvEnd');
+  if(st) st.addEventListener('input',function(){ window.__lvl.startRL=this.value; });
+  if(en) en.addEventListener('input',function(){ window.__lvl.endRL=this.value; });
+}
+function lvlCompute(){
+  var S=window.__lvl;
+  var startRL=lvlNum(S.startRL); if(startRL==null) startRL=0;
+  var rows=S.rows, out=[], hi=null, prevRead=null, rf=0, cumDist=0;
+  for(var i=0;i<rows.length;i++){
+    var r=rows[i], bs=lvlNum(r.bs), is=lvlNum(r.is), fs=lvlNum(r.fs), d=lvlNum(r.dist)||0;
+    cumDist+=d;
+    var rl=null, used=null;
+    if(i===0){
+      if(bs==null && is==null && fs==null){ out.push({name:r.name,bs:bs,is:is,fs:fs,hi:null,rl:null,rf:null,cum:cumDist}); continue; }
+      rl=startRL;
+      if(bs!=null){ hi=rl+bs; used=bs; }
+    } else {
+      var read=(fs!=null)?fs:((is!=null)?is:null);
+      if(read!=null && hi!=null){
+        rl=hi-read; used=read;
+        if(prevRead!=null) rf=prevRead-read;
+        prevRead=read;
+      }
+      if(bs!=null && rl!=null){ hi=rl+bs; prevRead=bs; }
+    }
+    if(i===0 && used!=null) prevRead=used;
+    out.push({name:r.name, bs:bs, is:is, fs:fs, hi:hi, rl:rl, rf:(i===0?null:rf), cum:cumDist});
+  }
+  /* إغلاق */
+  var endKnown=lvlNum(S.endRL);
+  var lastRL=null;
+  for(var j=out.length-1;j>=0;j--){ if(out[j].rl!=null){ lastRL=out[j].rl; break; } }
+  var closure=(endKnown!=null && lastRL!=null)?(lastRL-endKnown):null;
+  /* توزيع التصحيح */
+  var totalDist=cumDist;
+  var nPts=out.filter(function(o){ return o.rl!=null; }).length;
+  for(var m=0;m<out.length;m++){
+    if(out[m].rl==null){ out[m].adj=null; continue; }
+    var share=0;
+    if(closure!=null){
+      share=(totalDist>0)?(out[m].cum/totalDist):((m+1)/Math.max(1,nPts));
+      out[m].adj=out[m].rl-closure*share;
+    } else out[m].adj=out[m].rl;
+  }
+  window.__lvlRes={rows:out, closure:closure, totalDist:totalDist, startRL:startRL, endRL:endKnown};
+  var h='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px">'
+   +'<tr style="color:#8fa6bb"><td>نقطة</td><td>HI</td><td>RL (HI)</td><td>+/-</td><td>RL معدّل</td></tr>';
+  for(var k=0;k<out.length;k++){
+    var o=out[k];
+    h+='<tr><td style="text-align:center;border-top:1px solid #1d2b38;color:#8fa6bb">'+esc(o.name||'')+'</td>'
+     +'<td style="text-align:center;border-top:1px solid #1d2b38;direction:ltr">'+(o.hi==null?'—':o.hi.toFixed(3))+'</td>'
+     +'<td style="text-align:center;border-top:1px solid #1d2b38;direction:ltr">'+(o.rl==null?'—':o.rl.toFixed(3))+'</td>'
+     +'<td style="text-align:center;border-top:1px solid #1d2b38;direction:ltr;color:'+(o.rf==null?'#6f869b':(o.rf>=0?'#7ee0a2':'#ff9aa2'))+'">'+(o.rf==null?'—':(o.rf>=0?'+':'')+o.rf.toFixed(3))+'</td>'
+     +'<td style="text-align:center;border-top:1px solid #1d2b38;direction:ltr;color:#ffd166">'+(o.adj==null?'—':o.adj.toFixed(3))+'</td></tr>';
+  }
+  h+='</table></div>';
+  h+='<div style="margin-top:6px;color:'+(closure==null?'#8fa2b8':(Math.abs(closure)<=0.01?'#7ee0a2':'#ff9aa2'))+'">'
+   +(closure==null?'مفيش منسوب نهاية معروف — مفيش حساب إغلاق':('فرق الإغلاق: '+closure.toFixed(3)+' م'+(Math.abs(closure)<=0.01?' (مقبول)':' (راجع الرصد)')))+'</div>';
+  h+='<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'
+   +'<button data-civ="lvcsv" style="flex:1 1 45%">تصدير CSV</button>'
+   +'<button data-civ="lvdraw" style="flex:1 1 45%">حط المناسيب على الرسمة</button></div>';
+  var box=document.getElementById('lvOut'); if(box) box.innerHTML=h;
+  lvlKeepOpen();
+}
+function lvlCsv(){
+  var R=window.__lvlRes; if(!R){ toast('احسب الأول'); return; }
+  var out='النقطة, BS, IS, FS, HI, RL, +/- , RL معدّل\n';
+  R.rows.forEach(function(o){
+    out+=(o.name||'')+', '+(o.bs==null?'':o.bs)+', '+(o.is==null?'':o.is)+', '+(o.fs==null?'':o.fs)+', '
+      +(o.hi==null?'':o.hi.toFixed(3))+', '+(o.rl==null?'':o.rl.toFixed(3))+', '+(o.rf==null?'':o.rf.toFixed(3))+', '+(o.adj==null?'':o.adj.toFixed(3))+'\n';
+  });
+  if(R.closure!=null) out+='فرق الإغلاق, '+R.closure.toFixed(3)+'\n';
+  download('dsoky-level-book.csv', out, 'text/csv;charset=utf-8');
+  lvlKeepOpen();
+}
+function lvlApplyToDrawing(){
+  var R=window.__lvlRes; if(!R){ toast('احسب الأول'); return; }
+  var u=(typeof unitM==='number'&&unitM>0)?unitM:0.001;
+  var hit=0, miss=0;
+  var plist=(typeof points!=='undefined'&&points)?points:[];
+  R.rows.forEach(function(o){
+    if(!o.name||o.adj==null) return;
+    var found=null;
+    for(var i=0;i<plist.length;i++){ if(String(plist[i].name)==String(o.name)){ found=plist[i]; break; } }
+    if(!found){ miss++; return; }
+    found.z=o.adj; hit++;
+    mutateShapes(function(){
+      var tx={kind:'text',p:[found.x,found.y],t:String(o.name)+' = '+o.adj.toFixed(3),h:0.1,fixed:true,fs:10,noclash:true,drn:19,
+              layer:'رسم',col:'#7ee0a2',dr:true,b:[found.x,found.y,found.x,found.y]};
+      shapes.push(tx); drawn.push(tx);
+    });
+  });
+  try{ surface=null; }catch(e){}
+  saveDrawn(); draw();
+  toast('اتحطت مناسيب '+hit+' نقطة'+(miss?(' • '+miss+' نقط مش موجودة في الرسمة'):''));
+  lvlKeepOpen();
+}
+document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('[data-civ]'):null;
+  if(!b) return;
+  var k=b.getAttribute('data-civ');
+  if(k==='lvadd'){ ev.stopPropagation(); window.__lvl.rows.push({name:'',bs:'',is:'',fs:'',dist:''}); lvlPanel(); }
+  if(k==='lvdel'){ ev.stopPropagation(); if(window.__lvl.rows.length>1) window.__lvl.rows.pop(); lvlPanel(); }
+  if(k==='lvcalc'){ ev.stopPropagation(); lvlCompute(); }
+  if(k==='lvcsv'){ ev.stopPropagation(); lvlCsv(); }
+  if(k==='lvdraw'){ ev.stopPropagation(); lvlApplyToDrawing(); }
+},true);
+
+
+/* ===== تصحيح الترافيرس (Bowditch) ===== */
+window.__tadj={startE:'0', startN:'0', endE:'', endN:'', legs:'90 100\n0 100\n270 100\n180 100'};
+function tadjPanel(){
+  var T=window.__tadj;
+  var h='<div class="card"><div class="ar" style="font-size:12.5px;color:#9fc6ea;line-height:1.8">تصحيح الترافيرس بقاعدة بولدتش: الخطأ بيتوزّع على الأضلاع بالنسبة لطول كل ضلع.</div>'
+   +'<div style="display:flex;gap:6px;margin-top:6px">'
+   +'<input id="taE" value="'+T.startE+'" placeholder="E البداية" inputmode="decimal" style="flex:1;padding:6px">'
+   +'<input id="taN" value="'+T.startN+'" placeholder="N البداية" inputmode="decimal" style="flex:1;padding:6px"></div>'
+   +'<div style="display:flex;gap:6px;margin-top:6px">'
+   +'<input id="taEE" value="'+T.endE+'" placeholder="E النهاية المعروفة (اختياري)" inputmode="decimal" style="flex:1;padding:6px">'
+   +'<input id="taNN" value="'+T.endN+'" placeholder="N النهاية المعروفة (اختياري)" inputmode="decimal" style="flex:1;padding:6px"></div>'
+   +'<textarea id="taLegs" rows="6" placeholder="زاوية من الشمال ومسافة في كل سطر" style="width:100%;margin-top:6px;padding:6px;font-size:12px">'+T.legs+'</textarea>'
+   +'<button class="primary" data-civ="tacalc" style="margin-top:6px">احسب وصحّح</button>'
+   +'<div id="taOut" class="small ar" style="margin-top:8px"></div></div>';
+  openPanel('تصحيح الترافيرس',h); lvlKeepOpen();
+  ['taE','taN','taEE','taNN','taLegs'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return;
+    el.addEventListener('input',function(){
+      if(id==='taE') window.__tadj.startE=this.value;
+      if(id==='taN') window.__tadj.startN=this.value;
+      if(id==='taEE') window.__tadj.endE=this.value;
+      if(id==='taNN') window.__tadj.endN=this.value;
+      if(id==='taLegs') window.__tadj.legs=this.value;
+    });
+  });
+}
+function tadjCompute(){
+  var T=window.__tadj;
+  var E0=lvlNum(T.startE)||0, N0=lvlNum(T.startN)||0;
+  var legs=[];
+  String(T.legs||'').split(/\n/).forEach(function(line){
+    var m=line.trim().split(/[\s,;]+/).filter(function(x){return x!=='';});
+    if(m.length<2) return;
+    var a=parseFloat(m[0].replace(',','.')), d=parseFloat(m[1].replace(',','.'));
+    if(isFinite(a)&&isFinite(d)&&d>0) legs.push({az:a, d:d});
+  });
+  if(legs.length<2){ var o0=document.getElementById('taOut'); if(o0) o0.textContent='اكتب ضلعين على الأقل'; return; }
+  var pts=[{n:0,E:E0,N:N0}], E=E0, N=N0, cum=0, total=0;
+  legs.forEach(function(l){ total+=l.d; });
+  var raw=[];
+  legs.forEach(function(l,i){
+    var a=l.az*Math.PI/180;
+    E+=l.d*Math.sin(a); N+=l.d*Math.cos(a); cum+=l.d;
+    raw.push({n:i+1,E:E,N:N,cum:cum,d:l.d,az:l.az});
+  });
+  var knownE=lvlNum(T.endE), knownN=lvlNum(T.endN);
+  var tgtE=(knownE!=null)?knownE:E0, tgtN=(knownN!=null)?knownN:N0;
+  var dE=tgtE-E, dN=tgtN-N;
+  var mis=Math.hypot(dE,dN);
+  var adj=raw.map(function(r){
+    var k=(total>0)?(r.cum/total):((r.n)/raw.length);
+    return {n:r.n, E:r.E+dE*k, N:r.N+dN*k, d:r.d, az:r.az, cE:dE*k, cN:dN*k};
+  });
+  window.__tadjRes={start:[E0,N0], raw:raw, adj:adj, mis:mis, total:total, dE:dE, dN:dN};
+  var h='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px">'
+   +'<tr style="color:#8fa6bb"><td>نقطة</td><td>E معدّل</td><td>N معدّل</td><td>تصحيح E</td><td>تصحيح N</td></tr>';
+  adj.forEach(function(r){
+    h+='<tr><td style="text-align:center;border-top:1px solid #1d2b38;color:#8fa6bb">'+r.n+'</td>'
+     +'<td style="text-align:center;border-top:1px solid #1d2b38;direction:ltr;color:#ffd166">'+r.E.toFixed(3)+'</td>'
+     +'<td style="text-align:center;border-top:1px solid #1d2b38;direction:ltr;color:#ffd166">'+r.N.toFixed(3)+'</td>'
+     +'<td style="text-align:center;border-top:1px solid #1d2b38;direction:ltr">'+r.cE.toFixed(3)+'</td>'
+     +'<td style="text-align:center;border-top:1px solid #1d2b38;direction:ltr">'+r.cN.toFixed(3)+'</td></tr>';
+  });
+  h+='</table></div><div style="margin-top:6px;color:'+(mis<0.02?'#7ee0a2':'#ff9aa2')+'">خطأ الإغلاق: '+mis.toFixed(3)+' م'
+   +' • الطول الكلي '+total.toFixed(2)+' م'+(mis>0.005?(' • الدقة 1 : '+Math.round(total/mis)):' • مقفول')+'</div>';
+  h+='<div style="display:flex;gap:6px;margin-top:8px"><button data-civ="tacsv" style="flex:1">تصدير CSV</button>'
+   +'<button data-civ="tadraw" style="flex:1">ارسم المعدّل</button></div>';
+  var box=document.getElementById('taOut'); if(box) box.innerHTML=h;
+  lvlKeepOpen();
+}
+function tadjCsv(){
+  var R=window.__tadjRes; if(!R){ toast('احسب الأول'); return; }
+  var out='النقطة, E معدّل, N معدّل, تصحيح E, تصحيح N\n';
+  R.adj.forEach(function(r){ out+=r.n+', '+r.E.toFixed(3)+', '+r.N.toFixed(3)+', '+r.cE.toFixed(3)+', '+r.cN.toFixed(3)+'\n'; });
+  out+='خطأ الإغلاق, '+R.mis.toFixed(3)+'\n';
+  download('dsoky-traverse-adjusted.csv', out, 'text/csv;charset=utf-8');
+  lvlKeepOpen();
+}
+function tadjDraw(){
+  var R=window.__tadjRes; if(!R){ toast('احسب الأول'); return; }
+  var u=(typeof unitM==='number'&&unitM>0)?unitM:0.001;
+  var pts=[[R.start[0]/u, R.start[1]/u]].concat(R.adj.map(function(r){ return [r.E/u, r.N/u]; }));
+  mutateShapes(function(){
+    var ln={kind:'poly',pts:pts,layer:'رسم',col:'#7ee0a2',dr:true,b:bboxOf(pts)};
+    shapes.push(ln); drawn.push(ln);
+    R.adj.forEach(function(r){
+      var p=[r.E/u, r.N/u];
+      var tx={kind:'text',p:p,t:String(r.n),h:0.1,fixed:true,fs:10,noclash:true,drn:20,layer:'رسم',col:'#7ee0a2',dr:true,b:[p[0],p[1],p[0],p[1]]};
+      shapes.push(tx); drawn.push(tx);
+    });
+  });
+  saveDrawn(); draw();
+  toast('اترسم الترافيرس المعدّل');
+  lvlKeepOpen();
+}
+document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('[data-civ]'):null;
+  if(!b) return;
+  var k=b.getAttribute('data-civ');
+  if(k==='tacalc'){ ev.stopPropagation(); tadjCompute(); }
+  if(k==='tacsv'){ ev.stopPropagation(); tadjCsv(); }
+  if(k==='tadraw'){ ev.stopPropagation(); tadjDraw(); }
+},true);
+
 function runToolAr(ar){
   var list=window.__DSOKY_TOOLS||[];
   var t=null;
@@ -7044,7 +7297,7 @@ function civilPanel(){
     h+=grp('Palettes','#c4a7ff',[['Project Explorer','pe'],['Layers','tool:طبقات']]);
   } else if(cur==='survey'){
     h+=grp('نقط وقياسات','#7ee0a2',[['Points CSV/GSI','pts'],['Point Table','pttable'],['Stakeout','tool:توقيع النقاط'],['Station / Offset','so'],['Line by Bearing','cogo']]);
-    h+=grp('حسابات مساحية','#8fd0ff',[['Traverse','traverse'],['Levels','tool:حاسبة المناسيب'],['Area Takeoff','tool:حصر المساحات'],['Design vs Site','cmp']]);
+    h+=grp('حسابات مساحية','#8fd0ff',[['Traverse','traverse'],['Traverse Adjustment','travadj'],['Level Book','lvlbook'],['Levels','tool:حاسبة المناسيب'],['Area Takeoff','tool:حصر المساحات'],['Design vs Site','cmp']]);
     h+=grp('سطح ومقاطع','#8fe0e8',[['Surfaces','surf'],['Feature Line','fl'],['Sections','xsec'],['Profile','prof']]);
   } else if(cur==='rail'){
     h+=grp('Rail','#ffd166',[['كانت السكة','railcant'],['نصف قطر من وتر','railrad'],['Profile','prof'],['Sections','xsec']]);
@@ -7071,6 +7324,8 @@ document.addEventListener('click',function(ev){
   if(k==='brk'){ try{ closePanel(); }catch(e){} breakPanel(); return; }
   if(k==='curve'){ try{ closePanel(); }catch(e){} curveRun(); return; }
   if(k==='profpoly'){ try{ closePanel(); }catch(e){} profFromPolyRun(); return; }
+  if(k==='lvlbook'){ try{ closePanel(); }catch(e){} lvlPanel(); return; }
+  if(k==='travadj'){ try{ closePanel(); }catch(e){} tadjPanel(); return; }
   if(k==='surfanal'){ try{ closePanel(); }catch(e){} surfAnalyzePanel(); return; }
   if(k==='railcant'){ try{ closePanel(); }catch(e){} railCantPanel(); return; }
   if(k==='railrad'){ try{ closePanel(); }catch(e){} railRadiusPanel(); return; }
