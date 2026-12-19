@@ -2731,7 +2731,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=166;
+var APP_VER=167;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -4668,6 +4668,20 @@ function hitShape(px,py,tol){
   return best;
 }
 
+function typicalTextH(x,y){
+  var arr=[];
+  for(var i=0;i<shapes.length;i++){
+    var sh=shapes[i];
+    if(sh.kind!=='text'||!sh.p||!sh.h||sh.dr) continue;
+    var d=Math.hypot(sh.p[0]-x, sh.p[1]-y);
+    if(d<20) arr.push({d:d, h:sh.h});
+  }
+  if(!arr.length) return null;
+  arr.sort(function(a,b){ return a.d-b.d; });
+  arr=arr.slice(0,9);
+  arr.sort(function(a,b){ return a.h-b.h; });
+  return arr[Math.floor(arr.length/2)].h;
+}
 function addNumber(p){
   drawing.numCount=(drawing.numCount||0)+1;
   var k=drawing.numCount;
@@ -4679,7 +4693,9 @@ function addNumber(p){
       gp.push(Math.hypot(drawing.numPts[gi][0]-drawing.numPts[gi-1][0], drawing.numPts[gi][1]-drawing.numPts[gi-1][1]));
     }
     var mg=Math.min.apply(null,gp);
-    if(mg>0) drawing.numH=mg*0.35;
+    var th0=typicalTextH(p[0],p[1]);
+    if(th0 && th0>0) drawing.numH=th0;
+    else if(mg>0) drawing.numH=mg*0.09;
     if(drawing.numShapes){
       for(var sj=0;sj<drawing.numShapes.length;sj++){
         var sjo=drawing.numShapes[sj];
@@ -4728,7 +4744,7 @@ function numDrawTable(){
   for(var i=1;i<pts.length;i++) gaps.push(Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y));
   var mg=Math.min.apply(null,gaps);
   if(!isFinite(mg)||mg<=0) mg=1;
-  var th=mg*0.09;
+  var th=(drawing.numH&&drawing.numH>0)?drawing.numH:(mg*0.09);
   var stepH=th*3.2;
   var minY=Math.min.apply(null, pts.map(function(q){return q.y;}));
   var baseY=minY-mg*0.45;
