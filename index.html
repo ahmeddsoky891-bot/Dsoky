@@ -22,16 +22,16 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Dsoky Cad">
+<meta name="apple-mobile-web-app-title" content="PEGCAD">
 <meta name="theme-color" content="#0e1720">
 <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <title>PEGCAD - فتح ملفات DXF و DWG (أوتوكاد) على الموبايل</title>
 <meta name="description" content="PEGCAD: افتح ملفات DXF و DWG بتاعت الشغل على الموبايل، شوف الرسمة، قيس المسافات، واحسب الحصر والكميات.">
-<meta name="application-name" content="Dsoky">
-<meta property="og:title" content="Dsoky">
-<meta property="og:site_name" content="Dsoky">
+<meta name="application-name" content="PEGCAD">
+<meta property="og:title" content="PEGCAD">
+<meta property="og:site_name" content="PEGCAD">
 <meta property="og:description" content="فتح ملفات DXF على الموبايل وعرض الإحداثيات.">
 <meta property="og:type" content="website">
 <style>
@@ -805,8 +805,8 @@ body.bbhide #quickbar{display:none}
   <div class="row" id="lispRunRow"><button id="lispRun" class="primary">بدء الاستخدام</button></div>
 </div>
 <div id="installGate">
-  <img class="gi" src="IMG_3422.jpeg" alt="Dsoky">
-  <div class="gt">Dsoky</div>
+  <img class="gi" src="icon-512.png" alt="PEGCAD" style="border-radius:22px">
+  <div class="gt">PEGCAD</div>
   <div class="gs">ثبّت التطبيق على الشاشة الرئيسية وافتحه زي أي تطبيق.</div>
   <button id="gateInstall">تثبيت التطبيق</button>
   <button id="gateSkip">استخدام من غير تثبيت</button>
@@ -2803,7 +2803,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=172;
+var APP_VER=174;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -8671,7 +8671,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
 
   function cutText(){
     var C=cutData();
-    var t='جدول التقطيع — Dsoky\n'
+    var t='جدول التقطيع — PEGCAD\n'
       +'المبنى: '+S.W.toFixed(2)+' × '+S.D.toFixed(2)+' م · ارتفاع '+S.H.toFixed(2)+' م · '+S.F+' أدوار\n'
       +'البند | الطول (م) | قطع ٦ م | الوزن (كجم)\n';
     C.rows.forEach(function(r){ t+=r.k+' | '+r.len.toFixed(1)+' | '+Math.ceil(r.pc)+' | '+r.kg.toFixed(0)+'\n'; });
@@ -8825,7 +8825,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
   }
   function summary(){
     var a=matAreas();
-    var txt='ملخص الشغل — Dsoky\n'
+    var txt='ملخص الشغل — PEGCAD\n'
       +'الأبعاد: '+S.W.toFixed(1)+' × '+S.D.toFixed(1)+' م · ارتفاع '+S.H.toFixed(1)+' م · '+S.F+' أدوار\n'
       +'مساحة الواجهات: '+(a.glass+a.spandrel+a.clad+a.open).toFixed(1)+' م²\n'
       +'إزاز '+a.glass.toFixed(1)+' · سباندريل '+a.spandrel.toFixed(1)+' · كلادينج '+a.clad.toFixed(1)+' م²\n'
@@ -9424,6 +9424,35 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
 <script>
 /* note() lives inside the CAD-page closure; callers outside it were throwing ReferenceError */
 window.note = window.note || function(m,ms){ try{ toast(m,ms); }catch(e){} };
+</script>
+<div id="wmCredit">م/ أحمد الدسوقي</div>
+<style>
+#wmCredit{position:fixed;right:9px;bottom:96px;z-index:70;pointer-events:none;
+  font:11px Tahoma,system-ui,sans-serif;color:rgba(201,214,226,.45);letter-spacing:.3px;
+  text-shadow:0 1px 3px #000a;direction:rtl;user-select:none;-webkit-user-select:none}
+</style>
+<script>
+(function(){
+  var d=document.getElementById('wmCredit');
+  var ids=['quickbar','readout','botbar','pickbar'];
+  function pos(){
+    try{
+      if(!d) return;
+      var top=Infinity;
+      for(var i=0;i<ids.length;i++){
+        var e=document.getElementById(ids[i]); if(!e) continue;
+        var st=getComputedStyle(e); if(st.display==='none'||st.visibility==='hidden') continue;
+        var r=e.getBoundingClientRect(); if(r.height>0&&r.top<top) top=r.top;
+      }
+      if(!isFinite(top)) top=window.innerHeight-100;
+      d.style.bottom=Math.max(6, Math.round(window.innerHeight-top)+6)+'px';
+    }catch(e){}
+  }
+  pos();
+  window.addEventListener('resize',pos);
+  window.addEventListener('orientationchange',pos);
+  setTimeout(pos,400); setTimeout(pos,1000); setTimeout(pos,2000); setTimeout(pos,3500);
+})();
 </script>
 </body>
 </html>
