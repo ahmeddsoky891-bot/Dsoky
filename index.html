@@ -2091,7 +2091,7 @@ function showLayerPanel(){
 
 // interaction
 let dragging=false,lastX=0,lastY=0,moved=false,downX=0,downY=0;
-cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;downX=e.clientX;downY=e.clientY;
+cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;downX=e.clientX;downY=e.clientY;window.__pickDragged=0;
   loupeOn=true; showLoupe(e.clientX,e.clientY);
   try{
     if(pickLive()){
@@ -2127,7 +2127,9 @@ cv.addEventListener('pointermove',e=>{
   if(pick && pickLive()){
     const rr=cv.getBoundingClientRect();
     const p0=toWorld(e.clientX-rr.left, e.clientY-rr.top);
-    pick=applySnap(p0[0],p0[1]);
+    if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>6) window.__pickDragged=1;
+    if(window.__pickDragged){ pick=[p0[0],p0[1]]; snapHit=null; window.__pickMark=null; }
+    else { pick=applySnap(p0[0],p0[1]); }
     coord.value='X= '+pick[0].toFixed(3)+'   Y= '+pick[1].toFixed(3);
     if(loupeOn) showLoupe(e.clientX,e.clientY);
     draw(); return;
@@ -2149,7 +2151,8 @@ cv.addEventListener('pointerup',e=>{
   }
   const r=cv.getBoundingClientRect();
   const p0=toWorld(e.clientX-r.left,e.clientY-r.top);
-  const p=applySnap(p0[0],p0[1]);
+  const p = window.__pickDragged ? [p0[0],p0[1]] : applySnap(p0[0],p0[1]);
+  window.__pickDragged=0;
   pick=[p[0],p[1]];
   showPickBar(needsPoint() || pickLive());
   coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
@@ -2803,7 +2806,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=174;
+var APP_VER=175;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -9452,6 +9455,7 @@ window.note = window.note || function(m,ms){ try{ toast(m,ms); }catch(e){} };
   window.addEventListener('resize',pos);
   window.addEventListener('orientationchange',pos);
   setTimeout(pos,400); setTimeout(pos,1000); setTimeout(pos,2000); setTimeout(pos,3500);
+  setInterval(pos,700);
 })();
 </script>
 </body>
