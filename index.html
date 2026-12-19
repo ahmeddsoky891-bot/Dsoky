@@ -1680,7 +1680,7 @@ function draw(){
       if(s.dr){
         var zrT=1; try{ zrT=view.scale/(view.fitScale||view.scale); }catch(e){}
         if(s.fixed){
-          th=12;                           /* pinned on the sheet: same size and always visible at any zoom */
+          th=(s.fs||12);                   /* pinned on the sheet: same size and always visible at any zoom */
         } else {
           th=26*zrT;
           if(th<6) continue;
@@ -1689,27 +1689,18 @@ function draw(){
         var ox=14, oy=-16;
         if(typeof s.nx==='number'){
           var nl=Math.hypot(s.nx,s.ny)||1;
-          ox=s.nx/nl*26; oy=-s.ny/nl*26;
+          var nd=(typeof s.nd==='number')?s.nd:26;
+          ox=s.nx/nl*nd; oy=-s.ny/nl*nd;
         }
         var lx2=p[0]+ox, ly2=p[1]+oy, clash=false;
         var lw=String(s.t).length*th*0.62+6, lhh=th+4;
         var r1=lx2-lw/2, r2=lx2+lw/2, t1=ly2-lhh/2, t2=ly2+lhh/2;
-        for(var li=0; li<labelPts.length; li++){
-          var L=labelPts[li];
-          if(r1<L[2] && r2>L[0] && t1<L[3] && t2>L[1]){ clash=true; break; }
-        }
-        if(clash){                          /* try another spot instead of dropping the number */
-          var offs=[[14,-16],[-14,-16],[14,16],[-14,16],[0,-26],[0,26]];
-          for(var oi=0; oi<offs.length; oi++){
-            lx2=p[0]+offs[oi][0]; ly2=p[1]+offs[oi][1];
-            r1=lx2-lw/2; r2=lx2+lw/2; t1=ly2-lhh/2; t2=ly2+lhh/2;
-            clash=false;
-            for(var lj=0; lj<labelPts.length; lj++){
-              var L2=labelPts[lj];
-              if(r1<L2[2] && r2>L2[0] && t1<L2[3] && t2>L2[1]){ clash=true; break; }
-            }
-            if(!clash) break;
+        if(!s.noclash){
+          for(var li=0; li<labelPts.length; li++){
+            var L=labelPts[li];
+            if(r1<L[2] && r2>L[0] && t1<L[3] && t2>L[1]){ clash=true; break; }
           }
+          if(clash) continue;               /* crowded at this zoom: it shows up when they zoom in, instead of piling up */
         }
         labelPts.push([r1,t1,r2,t2]);
         ctx.font='700 '+th+'px system-ui,sans-serif';
@@ -2120,21 +2111,15 @@ function commitPoint(p){
   if(drawing.active){
     coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
     if(drawing.tool==='numonly'){
-      var baseP=drawing.numFirst||null;
       addNumber([p[0],p[1]]);
-      if(baseP){
-        var kk=drawing.numCount;
-        var offPx=Math.min(160, 18+(kk-2)*15);
-        makeDim(baseP,[p[0],p[1]], offPx, true);
-      }
+      drawChain();
       var nm=document.getElementById('numMsg');
       if(nm) nm.textContent='اترقم '+drawing.numCount+' — كمّل أو دوس تم';
       draw(); return;
     }
     if(drawing.tool==='num'){
-      var prevP=drawing.numLast||null;
       addNumber([p[0],p[1]]);
-      if(prevP) makeDim(prevP,[p[0],p[1]], null, true);
+      drawChain();
       drawing.numLast=[p[0],p[1]];
       updateDrawPanel(); draw();
       return;
@@ -2740,7 +2725,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=168;
+var APP_VER=169;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -4740,6 +4725,57 @@ function addNumber(p){
   drawing.numRows.push(k+')   X= '+p[0].toFixed(3)+'    Y= '+p[1].toFixed(3)+'    dist= '+d0.toFixed(3));
   document.getElementById('drawMsg').textContent='اترقم '+k+' — دوس على القويم اللي بعده';
   draw();
+}
+
+function chainClear(){
+  /* only the chain (drn:2); the column numbers (drn:1) stay */
+  mutateShapes(function(){
+    for(var i=shapes.length-1;i>=0;i--){ if(shapes[i] && shapes[i].drn===2) shapes.splice(i,1); }
+    for(var j=drawn.length-1;j>=0;j--){ if(drawn[j] && drawn[j].drn===2) drawn.splice(j,1); }
+  });
+}
+function drawChain(){
+  var pts=(drawing.numPts||[]).slice();
+  chainClear();
+  if(pts.length<2){ saveDrawn(); return; }
+  var n=pts.length, offPx=46;
+  /* normal of each segment */
+  var nor=[];
+  for(var i=0;i<n-1;i++){
+    var dx=pts[i+1][0]-pts[i][0], dy=pts[i+1][1]-pts[i][1], L=Math.hypot(dx,dy)||1;
+    nor.push([-dy/L, dx/L]);
+  }
+  /* one outward normal per column, averaged where the facade bends */
+  var ctr=[(pts[0][0]+pts[n-1][0])/2,(pts[0][1]+pts[n-1][1])/2];
+  try{ if(bounds) ctr=[(bounds[0]+bounds[2])/2,(bounds[1]+bounds[3])/2]; }catch(e){}
+  var off=[];
+  for(var i2=0;i2<n;i2++){
+    var a=nor[Math.max(0,i2-1)], b=nor[Math.min(nor.length-1,i2)];
+    var nx=a[0]+b[0], ny=a[1]+b[1], nl=Math.hypot(nx,ny)||1; nx/=nl; ny/=nl;
+    if((pts[i2][0]-ctr[0])*nx+(pts[i2][1]-ctr[1])*ny < 0){ nx=-nx; ny=-ny; }  /* away from the building */
+    off.push([nx,ny]);
+  }
+  var d=offPx/view.scale;
+  var q=pts.map(function(p,i3){ return [p[0]+off[i3][0]*d, p[1]+off[i3][1]*d]; });
+  mutateShapes(function(){
+    for(var i4=0;i4<n;i4++){
+      shapes.push({kind:'line',pts:[[pts[i4][0],pts[i4][1]],q[i4]],layer:'رسم',col:'#00e676',dr:true,b:bboxOf([pts[i4],q[i4]]),drn:2});
+      drawn.push(shapes[shapes.length-1]);
+    }
+    for(var i5=0;i5<n-1;i5++){
+      shapes.push({kind:'line',pts:[q[i5],q[i5+1]],layer:'رسم',col:'#00e676',dr:true,b:bboxOf([q[i5],q[i5+1]]),drn:2});
+      drawn.push(shapes[shapes.length-1]);
+    }
+    var cum=0;
+    for(var i6=1;i6<n;i6++){
+      cum+=Math.hypot(pts[i6][0]-pts[i6-1][0], pts[i6][1]-pts[i6-1][1]);
+      var tp=q[i6];
+      shapes.push({kind:'text',p:[tp[0],tp[1]],t:cum.toFixed(3),h:0.1,fixed:true,fs:10,layer:'رسم',col:'#00e676',dr:true,drn:2,
+                   nx:off[i6][0], ny:off[i6][1], nd:(i6%2?36:18), b:[tp[0],tp[1],tp[0],tp[1]]});
+      drawn.push(shapes[shapes.length-1]);
+    }
+  });
+  saveDrawn();
 }
 function numSortedPts(){
   var arr=(drawing.numShapes||[]).slice();
