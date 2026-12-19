@@ -2518,7 +2518,12 @@ window.__pickKind='centre';
     e.stopPropagation();
     window.__pickKind=b.getAttribute('data-k');
     [].forEach.call(pk.querySelectorAll('button'),function(x){ x.classList.toggle('on', x===b); });
-    if(window.__pickMark){
+    var raw=window.__lastPickRaw;
+    if(raw && isFinite(raw[0])){
+      var np=applySnap(raw[0],raw[1]);
+      try{ coord.value='X= '+np[0].toFixed(3)+'   Y= '+np[1].toFixed(3); }catch(_){}
+      try{ draw(); }catch(_){}
+    } else if(window.__pickMark){
       window.__pickMark.label=(window.__pickKind==='right'?'جنب يمين':(window.__pickKind==='left'?'جنب شمال':'مركز'));
       try{ draw(); }catch(_){}
     }
@@ -2697,7 +2702,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=158;
+var APP_VER=159;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -4394,6 +4399,7 @@ function buildSnapIdx(){
   for(i=0;i<shapes.length;i++){
     var s=shapes[i];
     if(_lk.length && _lk.indexOf(s.layer)>=0) continue;
+    if(s.layer && /^defpoints$/i.test(String(s.layer))) continue;
     if((s.kind==='line'||s.kind==='poly')&&s.pts){ n+=s.pts.length; if(s.pts.length>1) n+=s.pts.length-1; }
     else if((s.kind==='circle'||s.kind==='arc')&&s.c) n+=1;
     else if((s.kind==='point'||s.kind==='text')&&s.p) n+=1;
@@ -4433,7 +4439,7 @@ function buildSnapIdx(){
   }
   snapIdx={gx:gx,gy:gy,cw:cw,ch:ch,minX:minX,minY:minY,xs:xs,ys:ys,tk:tk,grid:grid,count:m};
 }
-function nearestSnap(wx,wy,tol){
+function nearestSnap(wx,wy,tol,onlyTk){
   if(!snapOn) return null;
   if(!snapIdx) buildSnapIdx();
   var g=snapIdx; if(!g||g.empty) return null;
@@ -4444,7 +4450,9 @@ function nearestSnap(wx,wy,tol){
     if(X<0||Y<0||X>=g.gx||Y>=g.gy) continue;
     var arr=g.grid[Y*g.gx+X]; if(!arr) continue;
     for(var k=0;k<arr.length;k++){
-      var id=arr[k], ddx=g.xs[id]-wx, ddy=g.ys[id]-wy, d2=ddx*ddx+ddy*ddy;
+      var id=arr[k];
+      if(onlyTk!==undefined && onlyTk!==null && (g.tk?g.tk[id]:0)!==onlyTk) continue;
+      var ddx=g.xs[id]-wx, ddy=g.ys[id]-wy, d2=ddx*ddx+ddy*ddy;
       if(d2<bd){ bd=d2; best=id; }
     }
   }
@@ -4452,8 +4460,17 @@ function nearestSnap(wx,wy,tol){
 }
 function applySnap(x,y){
   snapHit=null;
+  window.__lastPickRaw=[x,y];
   if(!snapOn || !needsPoint()){ window.__pickMark=null; return [x,y]; }
-  var s=nearestSnap(x,y, 18/view.scale);
+  var want=window.__pickKind||'centre';
+  var s=null;
+  if(want==='centre'){
+    s=nearestSnap(x,y, 64/view.scale, 3);        /* the centre dot: a POINT entity */
+    if(!s) s=nearestSnap(x,y, 34/view.scale, null);
+  } else {
+    s=nearestSnap(x,y, 34/view.scale, 0);        /* a face: a line vertex */
+    if(!s) s=nearestSnap(x,y, 34/view.scale, null);
+  }
   if(s){
     snapHit=s;
     var k=(s[2]||0);
