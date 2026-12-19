@@ -1323,7 +1323,7 @@ const info=document.getElementById('info'), coord=document.getElementById('coord
 const toastEl=document.getElementById('toast');
 let shapes=[], fills=[], points=[], inserts=[], bounds=null;
 let view={scale:1,ox:0,oy:0};
-let measuring=false, measurePts=[];
+let measuring=false, measurePts=[], measureDone=[];
 let collecting=false, collected=[];
 let shift={active:false,d1:null,d2:null,dir:null,results:[]};
 let drawing={active:false,tool:'line',pts:[],target:null,base:null,grp:[]};
@@ -1871,6 +1871,19 @@ function draw(){
       ctx.fillStyle='#8ef2a4'; ctx.beginPath(); ctx.arc(q[0],q[1],4,0,Math.PI*2); ctx.fill();
       ctx.fillStyle='#b8ffca'; ctx.fillText(String(i+1), q[0]+6, q[1]-6);
     });
+  }
+
+  if(measureDone.length){
+    ctx.save();
+    measureDone.forEach(function(ch){
+      if(!ch || ch.length<2) return;
+      ctx.beginPath();
+      ch.forEach(function(p,i){ const q=toScreen(p[0],p[1]); if(i) ctx.lineTo(q[0],q[1]); else ctx.moveTo(q[0],q[1]); });
+      if(ch.length>=3){ ctx.closePath(); ctx.fillStyle='rgba(255,209,102,0.06)'; ctx.fill(); }
+      ctx.strokeStyle='rgba(255,209,102,0.45)'; ctx.lineWidth=1.1; ctx.stroke();
+      ch.forEach(function(p){ const q=toScreen(p[0],p[1]); ctx.fillStyle='rgba(255,209,102,0.5)'; ctx.beginPath(); ctx.arc(q[0],q[1],2.6,0,Math.PI*2); ctx.fill(); });
+    });
+    ctx.restore();
   }
 
   if(measurePts.length){
@@ -2523,7 +2536,7 @@ function zoomAt(mx,my,f){
   let ns=view.scale*f;
   if(!isFinite(ns)||ns<=0) return;
   const base=(view.fitScale&&view.fitScale>0)?view.fitScale:view.scale;
-  const lo=base*0.05, hi=base*300;
+  const lo=base*0.02, hi=base*6000;
   if(ns<lo) ns=lo;
   if(ns>hi) ns=hi;
   if(Math.abs(ns-view.scale)/view.scale < 1e-6) return;
@@ -2589,7 +2602,16 @@ cv.addEventListener('touchend',e=>{
 
 document.getElementById('pickOk').addEventListener('click',()=>{
   if(!pick) return;
-  const p=pick; clearPick(); commitPoint(p); draw();
+  const p=pick; clearPick(); commitPoint(p);
+  try{
+    if(measuring && measurePts.length>=2){
+      measureDone.push(measurePts.slice());
+      measurePts=[];
+      updateMeasure();
+      note('المقاس اتسجل — دوس على أول نقطة للمقاس الجديد',2200);
+    }
+  }catch(e){}
+  draw();
 });
 document.getElementById('pickCancel').addEventListener('click',()=>{
   clearPick();
@@ -2634,7 +2656,7 @@ window.__pickKind='centre';   /* centre-only: the face modes are off */
   });
 })();
 document.getElementById('btnMeasure').addEventListener('click',e=>{
-  measuring=!measuring; measurePts=[]; clearPick(); e.target.classList.toggle('on',measuring);
+  measuring=!measuring; measurePts=[]; measureDone=[]; clearPick(); e.target.classList.toggle('on',measuring);
   document.getElementById('meas').classList.toggle('open',measuring); updateMeasure();
   if(measuring){ shift.active=false; collecting=false;
     document.getElementById('btnShift').classList.remove('on');
@@ -2806,7 +2828,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=175;
+var APP_VER=178;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -9427,6 +9449,20 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
 <script>
 /* note() lives inside the CAD-page closure; callers outside it were throwing ReferenceError */
 window.note = window.note || function(m,ms){ try{ toast(m,ms); }catch(e){} };
+</script>
+<style id="noSelStyle">
+html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#cv,#quickbar,#botbar,#readout,#barTop,#pickbar,.qbic,.qblb{ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+textarea{-webkit-user-select:text !important;user-select:text !important;-webkit-touch-callout:default}
+</style>
+<script>
+(function(){
+  function keep(t){ return t && (t.tagName==='TEXTAREA'); }
+  document.addEventListener('contextmenu',function(e){ if(keep(e.target)) return; e.preventDefault(); },true);
+  document.addEventListener('selectstart',function(e){ if(keep(e.target)) return; e.preventDefault(); },true);
+  document.addEventListener('longpress',function(e){ e.preventDefault(); },true);
+})();
 </script>
 <div id="wmCredit">م/ أحمد الدسوقي</div>
 <style>
