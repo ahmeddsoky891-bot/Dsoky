@@ -1,7 +1,7 @@
 {
-  "name": "Dsoky Cad",
-  "short_name": "Dsoky Cad",
-  "description": "عرض وقياس رسومات DXF/DWG من الموبايل",
+  "name": "PEGCAD",
+  "short_name": "PEGCAD",
+  "description": "PEGCAD — عرض وقياس رسومات DXF/DWG من الموبايل",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -27,8 +27,8 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
 <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>Dsoky Cad - فتح ملفات DXF و DWG (أوتوكاد) على الموبايل</title>
-<meta name="description" content="DSOKY: افتح ملفات DXF و DWG بتاعت الشغل على الموبايل، شوف الرسمة، قيس المسافات، واحسب الحصر والكميات.">
+<title>PEGCAD - فتح ملفات DXF و DWG (أوتوكاد) على الموبايل</title>
+<meta name="description" content="PEGCAD: افتح ملفات DXF و DWG بتاعت الشغل على الموبايل، شوف الرسمة، قيس المسافات، واحسب الحصر والكميات.">
 <meta name="application-name" content="Dsoky">
 <meta property="og:title" content="Dsoky">
 <meta property="og:site_name" content="Dsoky">
@@ -609,6 +609,73 @@ body.bbhide #quickbar{display:none}
 </style>
 </head>
 <body>
+<div id="splash">
+<style>
+#splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+        padding:6vh 24px 3.5vh;box-sizing:border-box;background:radial-gradient(120% 80% at 50% 40%,#12202b 0%,#0b0f13 62%);
+        transition:opacity .45s ease}
+#splash .sp-top{display:flex;align-items:center;gap:9px;direction:ltr;flex:none}
+#splash .sp-top svg{width:40px;height:40px}
+#splash .sp-top span{font-family:system-ui,Segoe UI,sans-serif;font-weight:800;font-size:26px;letter-spacing:1px;color:#fff}
+#splash .sp-top span i{color:#ffd166;font-style:normal}
+#splash .sp-art{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0;padding:3vh 0}
+#splash .sp-art svg{width:min(84vw,340px);height:auto;max-height:100%}
+#splash .sp-bot{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;flex:none}
+#splash .sp-tag{font-family:Tahoma,system-ui,sans-serif;color:#e8eef5;font-size:22px;font-weight:600;text-align:center;line-height:1.5}
+#splash .sp-tag b{color:#ffd166}
+#splash .sp-name{width:100%;text-align:right;font-family:Tahoma,system-ui,sans-serif;color:#7f8fa0;font-size:12px}
+#splash.hide{opacity:0;pointer-events:none}
+</style>
+<div class="sp-top"><svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+        <path d="M112 320 A 144 144 0 0 1 400 320" fill="none" stroke="#2f9fae" stroke-width="34" stroke-linecap="round"/>
+        <line x1="112" y1="320" x2="112" y2="364" stroke="#4fd0e0" stroke-width="15" stroke-linecap="round" opacity=".85"/>
+        <line x1="400" y1="320" x2="400" y2="364" stroke="#4fd0e0" stroke-width="15" stroke-linecap="round" opacity=".85"/>
+        <rect x="218" y="136" width="76" height="32" rx="11" fill="#ffd166"/>
+        <path d="M231 168 h50 v118 l-25 58 -25 -58 z" fill="#ffd166"/>
+        <circle cx="256" cy="108" r="15" fill="#ffd166"/>
+        <circle cx="256" cy="108" r="29" fill="none" stroke="#ffd166" stroke-width="7" opacity=".55"/>
+      </svg><span>PEG<i>CAD</i></span></div>
+<div class="sp-art">
+    <svg viewBox="0 0 420 420" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="spt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fd0e0"/><stop offset="1" stop-color="#2f9fae"/></linearGradient>
+        <linearGradient id="spl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f7d8b"/><stop offset="1" stop-color="#145964"/></linearGradient>
+        <linearGradient id="spr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#186a76"/><stop offset="1" stop-color="#0e434c"/></linearGradient>
+      </defs>
+      <g stroke="#2b3b49" stroke-width="1.4" fill="none" stroke-dasharray="4 6" opacity=".85">
+        <path d="M210 60 L210 372"/><path d="M60 210 L360 210"/>
+        <path d="M78 92 L210 60 L342 92"/><path d="M78 92 L78 328"/><path d="M342 92 L342 328"/>
+        <path d="M78 328 L210 372 L342 328"/>
+      </g>
+      <polygon points="210,104 322,168 210,232 98,168" fill="url(#spt)"/>
+      <polygon points="98,168 210,232 210,360 98,296" fill="url(#spl)"/>
+      <polygon points="322,168 210,232 210,360 322,296" fill="url(#spr)"/>
+      <line x1="210" y1="104" x2="210" y2="386" stroke="#ffd166" stroke-width="2.6" stroke-dasharray="9 11" opacity=".8"/>
+      <circle cx="210" cy="104" r="27" fill="#0b0f13" fill-opacity=".6" stroke="#ffd166" stroke-width="4.5"/>
+      <circle cx="210" cy="104" r="8" fill="#ffd166"/>
+      <line x1="210" y1="60" x2="210" y2="80" stroke="#ffd166" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="166" y1="104" x2="186" y2="104" stroke="#ffd166" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="234" y1="104" x2="254" y2="104" stroke="#ffd166" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="98" y1="338" x2="322" y2="338" stroke="#ffd166" stroke-width="2.6" opacity=".55"/>
+      <line x1="98" y1="326" x2="98" y2="350" stroke="#ffd166" stroke-width="2.6" opacity=".85"/>
+      <line x1="322" y1="326" x2="322" y2="350" stroke="#ffd166" stroke-width="2.6" opacity=".85"/>
+    </svg>
+</div>
+<div class="sp-bot">
+  <div class="sp-tag">اعرض وعدّل وشارك<br><b>من الموقع نفسه</b></div>
+  <div class="sp-name">م/ أحمد الدسوقي</div>
+</div>
+</div>
+<script>
+(function(){
+  var sp=document.getElementById('splash');
+  function off(){ if(!sp||sp.__off) return; sp.__off=1; sp.classList.add('hide'); setTimeout(function(){ try{sp.parentNode.removeChild(sp);}catch(e){} },520); }
+  var t0=Date.now();
+  window.addEventListener('load',function(){ setTimeout(off, Math.max(500, 1150-(Date.now()-t0))); });
+  setTimeout(off,2600);
+})();
+</script>
+
 <noscript><div style="position:fixed;top:0;left:0;right:0;z-index:99;background:#7a1f1f;color:#fff;padding:10px;font:14px Tahoma">الجافاسكريبت مقفول في المتصفح ده</div></noscript>
 <style>
 #errbar{position:fixed;top:0;left:0;right:0;z-index:400;display:none;background:#7a1f1f;color:#fff;
@@ -667,7 +734,7 @@ body.bbhide #quickbar{display:none}
   
 </div><button id="btnHome" class="nav" title="الرجوع للبداية">✕</button></div></div>
 <div id="toolshelf" hidden>
-  <div id="barTop"><span id="brand">DSOKY</span><span id="info">DSOKY-105</span></div>
+  <div id="barTop"><span id="brand">PEGCAD</span><span id="info">DSOKY-105</span></div>
     <label for="fileDxf"><svg viewBox="0 0 24 24"><path d="M6.5 3h6.5l4.5 4.5V21h-11z"/><path d="M13 3v4.5h4.5"/><path d="M12 11.5v6M9 14.5h6"/></svg><span>أضف رسمة</span></label><input type="file" id="fileDxf">
   <label for="filePts"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="1.7"/><circle cx="15.5" cy="7" r="1.7"/><circle cx="9.5" cy="17" r="1.7"/><circle cx="17" cy="15" r="1.7"/></svg><span>نقاط</span></label><input type="file" id="filePts">
   <button id="btnMeasure"><svg viewBox="0 0 24 24"><path d="M5 3.2v5.6M19 3.2v5.6"/><path d="M5 6h14"/><path d="M8.2 4.2 5.6 6l2.6 1.8M15.8 4.2 18.4 6l-2.6 1.8"/><rect x="4" y="13" width="16" height="6.2" rx="1"/><path d="M7 13v2.6M10 13v3.6M13 13v2.6M16 13v3.6"/></svg><span>قياس</span></button>
@@ -808,7 +875,7 @@ body.bbhide #quickbar{display:none}
     <button id="cadpgMenu" title="القايمة"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div id="cadpgBrand">
       <svg class="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.4"/><path d="M12 1.6v4.6M12 17.8v4.6M1.6 12h4.6M17.8 12h4.6"/><circle cx="12" cy="12" r="1.5"/></svg>
-      <div class="tx"><b>DSOKY</b><span>كاد احترافي للمهندسين</span></div>
+      <div class="tx"><b>PEGCAD</b><span>للأعمال الهندسية</span></div>
     </div>
     <div id="cadpgTopActs">
       <button data-cadact="file" title="ملف"><svg viewBox="0 0 24 24"><path d="M6.5 3h7l4.5 4.5V21h-11z"/><path d="M13 3v4.5h4.5"/></svg><span>ملف</span></button>
@@ -992,7 +1059,7 @@ body.bbhide #quickbar{display:none}
 </div>
 <input type="file" id="filePhoto" accept="image/*">
 
-<div id="cr">&copy; 2026 E/ Ahmed Dsoky &middot; DSOKY</div>
+<div id="cr">&copy; 2026 E/ Ahmed Dsoky &middot; PEGCAD</div>
 <div id="toast"></div>
 
 <script>
@@ -2470,12 +2537,13 @@ cv.addEventListener('wheel',e=>{
 },{passive:false});
 
 // pinch
-let pinch=null;
+let pinch=null, pinchUsed=false;
 cv.addEventListener('touchstart',e=>{
   if(e.touches.length===2){
+    pinchUsed=true;                      /* a pinch is not a tap: stop the double-tap zoom from firing when it ends */
     dragging=false; loupeOn=false; hideLoupe();
     const rr=cv.getBoundingClientRect();
-    pinch={d:Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY),
+    pinch={d:Math.max(24,Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)),
            s:view.scale,
            mx:(e.touches[0].clientX+e.touches[1].clientX)/2-rr.left,
            my:(e.touches[0].clientY+e.touches[1].clientY)/2-rr.top};
@@ -2484,18 +2552,28 @@ cv.addEventListener('touchstart',e=>{
 cv.addEventListener('touchmove',e=>{
   if(e.touches.length===2 && pinch){
     e.preventDefault();
+    const rr2=cv.getBoundingClientRect();
+    const mx=(e.touches[0].clientX+e.touches[1].clientX)/2-rr2.left;
+    const my=(e.touches[0].clientY+e.touches[1].clientY)/2-rr2.top;
+    /* the sheet follows the two fingers, so it never slides away under them */
+    if(isFinite(mx)&&isFinite(my)){ view.ox+=mx-pinch.mx; view.oy+=my-pinch.my; pinch.mx=mx; pinch.my=my; }
     const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
     const want=pinch.s*Math.pow(d/(pinch.d||1), 0.85);
     if(isFinite(want) && want>0 && view.scale>0) zoomAt(pinch.mx,pinch.my,want/view.scale);
+    else draw();
   }
 },{passive:false});
 cv.addEventListener('touchend',()=>{pinch=null;});
+cv.addEventListener('touchstart',e=>{
+  if(e.touches.length===1 && !pinch) pinchUsed=false;
+},{passive:true});
 ['gesturestart','gesturechange','gestureend'].forEach(function(n){
   document.addEventListener(n,function(e){e.preventDefault();},{passive:false});
 });
 let dtTap=0,dtX=0,dtY=0;
 cv.addEventListener('touchend',e=>{
   if(e.touches.length||e.changedTouches.length!==1) return;
+  if(pinchUsed){ pinchUsed=false; dtTap=0; return; }
   const t=e.changedTouches[0], now=Date.now();
   if(now-dtTap<320 && Math.abs(t.clientX-dtX)<30 && Math.abs(t.clientY-dtY)<30){
     const r=cv.getBoundingClientRect();
@@ -2725,7 +2803,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=169;
+var APP_VER=172;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -4407,7 +4485,7 @@ function exportImage(){
   try{
     var url=cv.toDataURL('image/png');
     var w=window.open();
-    if(w){ w.document.write('<title>DSOKY</title><body style="margin:0;background:#101418"><img src="'+url+'" style="width:100%">'); return; }
+    if(w){ w.document.write('<title>PEGCAD</title><body style="margin:0;background:#101418"><img src="'+url+'" style="width:100%">'); return; }
     var a=document.createElement('a'); a.href=url; a.download='dsoky.png'; document.body.appendChild(a); a.click();
   }catch(e){ toast('مش عارف أحفظ الصورة'); }
 }
@@ -5640,7 +5718,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   /* ---------- إعدادات ---------- */
   function cadSettings(){
     openPanel('إعدادات كاد',
-      '<div class="card"><div class="small ar">DSOKY — إصدار '+APP_VER+'</div>'
+      '<div class="card"><div class="small ar">PEGCAD — إصدار '+APP_VER+'</div>'
      +'<button class="primary" id="cadSetLay">لوحة الطبقات: إظهار / طي</button>'
      +'<button id="cadSetSnap">التقاط النقط</button>'
      +'<button id="cadSetLisp">ليسب</button>'
