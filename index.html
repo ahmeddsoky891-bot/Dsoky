@@ -3856,7 +3856,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=224;
+var APP_VER=225;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -7228,6 +7228,7 @@ window.__civAr={
  'Layer Properties':'خصائص الطبقات','Layer Off':'إطفاء طبقة','Freeze':'تجميد','Lock':'قفل',
  'Paste':'لصق','Match Properties':'نسخ الخصائص',
  'Text':'نص','Dimension':'بعد','Numbering':'ترقيم','Table':'جدول',
+ 'Level Book':'جدول الميزان','Traverse Adjustment':'تصحيح الترافيرس',
  'Station Labels':'تسمية المحطات','Segment Labels':'تسمية الأضلاع',
  'Quantity Report':'تقرير كميات','QTO Table':'جدول كميات','Cut & Fill':'حفر وردم',
  'Full Report':'تقرير كامل','Cross Sections':'مقاطع عرضية','Design vs Site':'تصميم مقابل موقع',
@@ -7264,7 +7265,7 @@ function civilPanel(){
   }
   var TABS=[['home','Home'],['insert','Insert'],['annotate','Annotate'],['modify','Modify'],['analyze','Analyze'],['view','View'],['output','Output'],['survey','Survey'],['rail','Rail'],['transit','Transit']];
   var cur=window.__civilTab||'home';
-  var h='<div style="flex:0 0 auto;display:flex;gap:5px;overflow-x:auto;padding:2px 0 8px;margin:0 0 6px;border-bottom:1px solid #1d2b38">';
+  var h='<div style="flex:0 0 auto;display:flex;flex-wrap:wrap;gap:5px;padding:2px 0 8px;margin:0 0 6px;border-bottom:1px solid #1d2b38">';
   TABS.forEach(function(tb){
     var on=(tb[0]===cur);
     h+='<button data-civ="ctab:'+tb[0]+'" style="padding:8px 12px;font-size:12px;white-space:nowrap;border-radius:9px;border:1px solid '+(on?'#3a6ea5':'#243441')
@@ -7273,7 +7274,7 @@ function civilPanel(){
   h+='</div>';
   if(cur==='home'){
     h+=grp('Palettes','#8fd0ff',[['Toolspace','more'],['Project Explorer','pe'],['لوحة جديدة','sheetnew'],['رسوماتي','sheetlib']]);
-    h+=grp('Create Ground Data','#7ee0a2',[['Points','pts'],['Surfaces','surf'],['Surface Analysis','surfanal'],['Feature Line','fl'],['Grading','grade'],['Traverse','traverse'],['Breaklines','brk']]);
+    h+=grp('Create Ground Data','#7ee0a2',[['Points','pts'],['Surfaces','surf'],['Surface Analysis','surfanal'],['Feature Line','fl'],['Grading','grade'],['Traverse','traverse'],['Traverse Adjustment','travadj'],['Level Book','lvlbook'],['Breaklines','brk']]);
     h+=grp('Create Design','#8fe0e8',[['Parcel','parcel'],['Alignment','so'],['Curve','curve'],['Profile','prof'],['Profile from Polyline','profpoly'],['Assembly','assembly'],['Corridor','corridor'],['Pipe Network','pipes'],['Grading','grade'],['Intersections','int']]);
     h+=grp('Profile & Section Views','#8fe0e8',[['Profile View','prof'],['Profile from Polyline','profpoly'],['Sample Lines','xsec'],['Section Views','xsec']]);
     h+=grp('Draw','#ffd166',[['Line','tool:خط'],['Line by Bearing','cogo'],['Polyline','tool:بولي لاين'],['Circle','tool:دائرة'],['Arc','tool:قوس'],['Rectangle','tool:مستطيل']]);
