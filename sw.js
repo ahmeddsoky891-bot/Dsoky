@@ -1,5 +1,5 @@
 /* DSOKY service worker — offline app shell */
-var CACHE = 'dsoky-v187';
+var CACHE = 'dsoky-v188';
 var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json'];
 
 self.addEventListener('install', function(e){

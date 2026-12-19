@@ -2158,7 +2158,7 @@ function clearPick(){ pick=null; snapHit=null; window.__pickMark=null; showPickB
 cv.addEventListener('pointermove',e=>{
   if(pinch) return;
   if(!dragging) return;
-  if(pickLive()){
+  if(pickLive() && !window.__idMode){
     const rr=cv.getBoundingClientRect();
     const p0=toWorld(e.clientX-rr.left, e.clientY-rr.top);
     if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>6) window.__pickDragged=1;
@@ -2918,7 +2918,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=187;
+var APP_VER=188;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -6215,6 +6215,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   cv.addEventListener('pointerup',function(e){
     if(!idMode) return;
     if(e.isPrimary===false) return;
+    if(moved){ dragging=false; loupeOn=false; hideLoupe(); showPickBar(false); return; }
     var q=[0,0];
     try{
       var r1=cv.getBoundingClientRect();
