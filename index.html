@@ -92,10 +92,13 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
   #shift{position:fixed;bottom:60px;left:0;right:0;background:#18202aee;border-top:1px solid #2a3644;
          padding:8px 10px;display:none;z-index:21}
   #shift.open{display:block}
-  #shiftMsg{font-size:13px;color:#ffd166;margin-bottom:6px}
+  #shiftMsg{font-size:13px;color:#ffd166;margin-bottom:6px;padding-left:34px}
+  #shiftClose{position:absolute;top:6px;left:8px;width:30px;height:30px;border-radius:50%;background:#3a2733;color:#ff9aa2;border:1px solid #6a3a46;font-size:15px;line-height:1;padding:0;z-index:2}
   #shift .row{display:flex;gap:6px;margin-top:6px}
   #shift button{flex:1;background:#2a3644;border:0;color:#e8eef5;border-radius:8px;padding:9px;font-size:13px}
   #shift button.sel{background:#2f6fd0}
+  #panelBody button{transition:background .12s ease,color .12s ease}
+  #panelBody button.sel{background:#1f7a8c!important;color:#fff!important;border-color:#57aab4!important}
   #shift button[data-shift="clear"]{flex:0 0 60px;background:#3a2733;color:#ff9aa2}
   #shift input{width:70px;background:#101418;border:1px solid #2a3644;color:#7fd1ff;border-radius:8px;
          padding:8px;font-size:14px;text-align:center;direction:ltr}
@@ -608,6 +611,8 @@ body.bbhide #quickbar{display:none}
 #errbar .act{display:inline-block;margin-top:7px;background:#fff;color:#7a1f1f;border:0;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:700}
 #errbar.ok{background:#14532d}
 #errbar.ok .act{color:#14532d}
+#errbar.info{background:#0f3d5c}
+#errbar.info .act{color:#0f3d5c}
 </style>
 <div id="errbar"><button class="x" aria-label="إغلاق">&times;</button><b></b><span></span><br><button class="act" style="display:none"></button></div>
 <script>
@@ -620,6 +625,7 @@ body.bbhide #quickbar{display:none}
     opt=opt||{};
     bt.textContent=title||'حصل خطأ'; bs.textContent=msg||'';
     bar.classList.toggle('ok',!!opt.ok);
+    bar.classList.toggle('info',!!opt.info);
     if(opt.action){ ba.textContent=opt.action; ba.style.display='inline-block';
       ba.onclick=function(){ try{ opt.onAction&&opt.onAction(); }catch(e){} hide(); }; }
     else { ba.style.display='none'; ba.onclick=null; }
@@ -629,6 +635,7 @@ body.bbhide #quickbar{display:none}
   }
   window.appErr=function(t,m,o){ show(t,m,o); };
   window.appOk=function(t,m,o){ show(t,m,Object.assign({ok:true,ms:4000},o||{})); };
+  window.appInfo=function(t,m,o){ show(t,m,Object.assign({info:true,stay:true},o||{})); };
   window.appErrHide=hide;
   window.onerror=function(m,src2,l,c){
     try{ console.log('JS ERR',m,l); }catch(e){}
@@ -729,6 +736,7 @@ body.bbhide #quickbar{display:none}
 <button id="installBtn">تثبيت التطبيق</button>
 <div id="overlay"><textarea id="ovText" readonly></textarea><button id="ovDone">تم</button></div>
 <div id="shift">
+  <button id="shiftClose" title="إغلاق" aria-label="إغلاق">✕</button>
   <div id="shiftMsg">اضغط على أول قايم في الضلع</div>
   <div id="shiftPts"></div>
   <div class="row" id="shiftDirs" style="display:none">
@@ -2563,6 +2571,18 @@ window.loadGridSample=function(){
   toast('دي شبكة إحداثيات تجريبية — جرّب عليها مقارنة التصميم');
 };
 document.getElementById('btnSample').addEventListener('click',()=>loadSample(true));
+(function(){
+  var x=document.getElementById('shiftClose');
+  if(!x) return;
+  x.addEventListener('click',function(){
+    try{ if(typeof exitTools==='function') exitTools(); }catch(e){}
+    try{
+      document.getElementById('shift').classList.remove('open');
+      document.getElementById('btnShift').classList.remove('on');
+    }catch(e){}
+    toast('اتقفلت أداة التعديل');
+  });
+})();
 document.getElementById('btnHome').addEventListener('click',()=>{
   var b=document.getElementById('sampleExit');
   if(b && b.style.display!=='none' && window.__prevDraw){ sampleExit(); return; }
@@ -2583,7 +2603,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=154;
+var APP_VER=156;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -3962,6 +3982,7 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
           toast((asDwg?'اتحوّل من DWG — ':'')+"اتحمّلت "+shapes.length+" عنصر");
         }
         fit(); draw();
+        window.appErrHide&&appErrHide();
         saveDrawing(f.name, txt).catch(function(){});
       }catch(e){
         info.textContent='ملف غير مقروء';
@@ -3970,12 +3991,13 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
     };
     if(isDwg){
       info.textContent='بيحوّل DWG...';
-      window.appErr&&appErr('بيحوّل ملف DWG','الملف ده DWG — بتحوّله DXF الأول وبعدها بيرسمه. ممكن ياخد ٥–١٥ ثانية على الموبايل.',{ms:7000});
+      window.appInfo&&appInfo('بيحوّل ملف DWG…','الملف ده DWG، بتحوّله DXF الأول وبعدها بيرسمه. استنى شوية — بياخد من ٥ لـ ٣٠ ثانية حسب حجم الملف.');
       setTimeout(()=>{
         window.__dwgConv(ab).then(txt=>{
           info.textContent='اتحوّل، بيرسم...';
           setTimeout(()=>doParse(txt,true),30);
         }).catch(e=>{
+          window.appErrHide&&appErrHide();
           info.textContent='فشل التحويل';
           window.appErr&&appErr('مش عارف أحوّل ملف DWG','جرّب تحوّله من الأوتوكاد Save As ← DXF 2013 ASCII وافتحه. ('+(e&&e.message||'')+')',{ms:15000});
         });
@@ -4067,10 +4089,43 @@ function bootRestore(){
 }
 
 /* ---------- panel ---------- */
+(function(){
+  var pb=null;
+  function wire(){
+    pb=document.getElementById('panelBody');
+    if(!pb || pb.__wire) return;
+    pb.__wire=1;
+    var seqAtDown=null;
+    pb.addEventListener('pointerdown',function(){
+      var panel=document.getElementById('panel');
+      seqAtDown=panel?(panel.getAttribute('data-seq')||'0'):'0';
+    },true);
+    pb.addEventListener('click',function(e){
+      var b=e.target.closest?e.target.closest('button'):null;
+      if(!b) return;
+      var panel=document.getElementById('panel');
+      var s0=(seqAtDown!==null)?seqAtDown:(panel?(panel.getAttribute('data-seq')||'0'):'0');
+      seqAtDown=null;
+      b.classList.add('sel');
+      setTimeout(function(){
+        try{
+          var s1=panel?(panel.getAttribute('data-seq')||'0'):'0';
+          if(s1===s0) closePanel();     /* nothing new opened -> back to the drawing */
+        }catch(_){}
+      },300);
+    });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',wire);
+  else wire();
+  setTimeout(wire,600);
+})();
+
 function openPanel(title,html){
+  var pnl=document.getElementById('panel');
   document.getElementById('panelTitle').textContent=title;
   document.getElementById('panelBody').innerHTML=html;
-  document.getElementById('panel').classList.add('open');
+  pnl.classList.add('open');
+  pnl.setAttribute('data-seq',String((parseInt(pnl.getAttribute('data-seq')||'0',10)||0)+1));
 }
 function closePanel(){ document.getElementById('panel').classList.remove('open'); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
@@ -8659,6 +8714,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
     toast('نقط التصميم: '+ST.design.length);
   }
 
+  function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
   function fmtMM(v){
     var s=(Math.round(v*1000*10)/10).toFixed(1);
     return (v>0?'+':'')+s;
@@ -8670,23 +8726,33 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
     var D=ST.design, S=ST.site;
     if(!D.length){ toast('اختار نقط التصميم الأول'); return; }
     if(!S.length){ toast('حمّل نقط الموقع الأول'); return; }
-    // match by point number when both files carry one, otherwise nearest
-    var byName={}, idMode=false, dn0=0, sn0=0;
+    /* match strictly by point number when both sides carry one; otherwise nearest */
+    var byName={}, dupName={}, idMode=false, dn0=0, sn0=0;
     for(var a=0;a<D.length;a++) if(D[a].name) dn0++;
     for(var b=0;b<S.length;b++) if(S[b].name) sn0++;
     idMode = (dn0>0 && sn0>0);
-    if(idMode){ for(var c=0;c<S.length;c++){ var nm=String(S[c].name).trim(); if(!byName[nm]) byName[nm]=c; } }
+    if(idMode){
+      for(var c=0;c<S.length;c++){
+        var nm=String(S[c].name).trim(); if(!nm) continue;
+        if(byName[nm]===undefined) byName[nm]=c; else dupName[nm]=1;
+      }
+    }
     var used={}, rows=[], ok=0, amb=0, out=0, miss=0;
     for(var i=0;i<D.length;i++){
-      var dp=D[i], best=-1, bd=1e9, second=1e9;
+      var dp=D[i], best=-1, bd=1e9, second=1e9, method='near', note='';
       if(idMode && dp.name){
-        var k0=byName[String(dp.name).trim()];
-        if(k0!==undefined && !used[k0]){
+        var dn=String(dp.name).trim();
+        method='id';
+        var k0=byName[dn];
+        if(dupName[dn]){ note='رقم النقطة مكرر في ملف الموقع'; }
+        else if(k0===undefined){ note='رقم النقطة مش موجود في ملف الموقع'; }
+        else if(used[k0]){ note='رقم النقطة اتستخدم قبل كده'; }
+        else {
           var dx0=S[k0].e-dp.e, dy0=S[k0].n-dp.n, d0=Math.sqrt(dx0*dx0+dy0*dy0);
-          if(d0<=rad){ best=k0; bd=d0; }
+          best=k0; bd=d0;
+          if(d0>rad) note='أبعد من مسافة البحث';
         }
-      }
-      if(best<0){
+      } else {
         for(var j=0;j<S.length;j++){
           if(used[j]) continue;
           var dx=S[j].e-dp.e, dy=S[j].n-dp.n, d=Math.sqrt(dx*dx+dy*dy);
@@ -8701,11 +8767,15 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
         var dE=S[best].e-dp.e, dN=S[best].n-dp.n;
         var st;
         if(bd>tol) st='OUT';
-        else if(!idMode && second<bd*1.35) st='AMB';
+        else if(method==='id' && (dupName[String(dp.name).trim()]||note)) st='AMB';
+        else if(method==='near' && second<bd*1.35) st='AMB';
         else st='OK';
         if(st==='OK') ok++; else if(st==='AMB') amb++; else out++;
-        rows.push({d:dp,s:S[best],dE:dE,dN:dN,dd:bd,st:st});
-      } else { miss++; rows.push({d:dp,s:null,dE:0,dN:0,dd:null,st:'MISS'}); }
+        rows.push({d:dp,s:S[best],dE:dE,dN:dN,dd:bd,st:st,method:method,note:note});
+      } else {
+        miss++;
+        rows.push({d:dp,s:null,dE:0,dN:0,dd:null,st:'MISS',method:method,note:note||'مفيش نقطة موقع مطابقة'});
+      }
     }
     ST.idMode=idMode;
     ST.rows=rows;
@@ -8716,7 +8786,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
     if(wn){
       var msgs=[];
       if(!idMode) msgs.push('التطابق بالأقرب (مفيش أرقام نقط في الملفين) — راجع النقط اللي مكتوب عليها «راجعها».');
-      else msgs.push('التطابق برقم النقطة.');
+      else msgs.push('التطابق برقم النقطة (صارم): لو الرقم مش موجود أو مكرر، النقطة بتتعلّم «مالهاش تطابق» ومش بتتقارن بأقرب نقطة.');
       if(miss>(D.length/2)) msgs.push('أغلب النقط مالهاش تطابق: اتأكد إن الرسمة والتوتال على نفس الشبكة ونفس الوحدة (متر).');
       wn.textContent=msgs.join(' ');
       wn.style.display='block';
@@ -8726,9 +8796,11 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
     var h='';
     for(var k=0;k<rows.length;k++){
       var r=rows[k], cls=(r.st==='OK')?'ok':(r.st==='OUT'?'out':(r.st==='AMB'?'amb':'miss'));
-      h+='<tr><td>'+(k+1)+'</td><td>'+(r.s?fmtMM(r.dE):'—')+'</td><td>'+(r.s?fmtMM(r.dN):'—')+'</td>'
-        +'<td>'+(r.dd!=null?fmtMM(r.dd):'—')+'</td><td class="'+cls+'">'
-        +(r.st==='OK'?'تمام':(r.st==='OUT'?'برّه':(r.st==='AMB'?'راجعها':'مالهاش نقطة')))+'</td></tr>';
+      var lab=(r.d.name?esc(r.d.name):String(k+1))+(r.s?('→'+esc(r.s.name||'•')):'→—');
+      var stx=(r.st==='OK'?'تمام':(r.st==='OUT'?'برّه':(r.st==='AMB'?'راجعها':'مالهاش نقطة')));
+      h+='<tr><td>'+lab+'</td><td>'+(r.s?fmtMM(r.dE):'—')+'</td><td>'+(r.s?fmtMM(r.dN):'—')+'</td>'
+        +'<td>'+(r.dd!=null?fmtMM(r.dd):'—')+'</td><td class="'+cls+'">'+stx
+        +(r.note?'<div style="font-size:10px;color:#8b949e;margin-top:2px">'+esc(r.note)+'</div>':'')+'</td></tr>';
     }
     tb.innerHTML=h;
     drawSketch();
@@ -8790,14 +8862,15 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
 
   function csv(){
     if(!ST.rows.length){ toast('اعمل المقارنة الأول'); return; }
-    var out=['No,DesignE,DesignN,SiteE,SiteN,dE_mm,dN_mm,dTotal_mm,dZ_mm,Status,Note'];
+    var out=['No,DesignPoint,SitePoint,DesignE,DesignN,SiteE,SiteN,dE_mm,dN_mm,dTotal_mm,dZ_mm,Status,Match,Note'];
     ST.rows.forEach(function(r,i){
-      var note=(r.st==='AMB')?'review: another point is nearly as close':(r.st==='MISS'?'no site point within radius':'');
-      out.push([i+1, r.d.e.toFixed(3), r.d.n.toFixed(3),
+      var note=r.note||'';
+      out.push([i+1, r.d.name||'', (r.s&&r.s.name)||'',
+        r.d.e.toFixed(3), r.d.n.toFixed(3),
         r.s?r.s.e.toFixed(3):'', r.s?r.s.n.toFixed(3):'',
         r.s?fmtMM(r.dE):'', r.s?fmtMM(r.dN):'', r.dd!=null?fmtMM(r.dd):'',
         (r.s&&r.d.z&&r.s.z)?fmtMM(r.s.z-r.d.z):'',
-        r.st, note].join(','));
+        r.st, r.method==='id'?'by point number':'nearest', note].join(','));
     });
     try{
       var b=new Blob([out.join('\n')],{type:'text/csv;charset=utf-8'});
