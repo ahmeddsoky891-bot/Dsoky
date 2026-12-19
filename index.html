@@ -781,7 +781,7 @@ body.bbhide #quickbar{display:none}
   <button id="btnCopy">نسخ</button>
 </div>
 <div id="pickbar">
-  <button id="pickOk">✔ تأكيد النقطة</button>
+  <button id="pickOk">✔ حفظ النقطة</button>
   <button id="pickCancel">✕ إلغاء</button>
 </div>
 <div id="collect">
@@ -2138,14 +2138,19 @@ function needsPoint(){ return shift.active || drawing.active || collecting || me
 function pickLive(){ try{ return needsPoint() || !!window.__flowActive || !!window.__idMode || !!flow; }catch(e){ return needsPoint(); } }
 function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) return;
   if(v){
+    /* sit above whichever bottom panel is showing, so it is never hidden behind the measure panel */
     try{
-      var qb=document.getElementById('quickbar');
-      if(qb){
-        var qt=qb.getBoundingClientRect().top;
-        if(qt>120 && qt<window.innerHeight) b.style.bottom=Math.round(window.innerHeight-qt+6)+'px';
-      }
+      var top=window.innerHeight;
+      ['quickbar','meas','collect','shift','draw','numpanel'].forEach(function(id){
+        var el=document.getElementById(id);
+        if(!el) return;
+        if(id!=='quickbar' && !(el.classList && el.classList.contains('open'))) return;
+        var r=el.getBoundingClientRect();
+        if(r.height>0 && r.top>120 && r.top<top) top=r.top;
+      });
+      if(top<window.innerHeight) b.style.bottom=Math.round(window.innerHeight-top+8)+'px';
     }catch(e){}
-    b.style.zIndex='60';
+    b.style.zIndex='90';
   }
   b.style.display = v?'flex':'none'; }
 function clearPick(){ pick=null; snapHit=null; window.__pickMark=null; showPickBar(false); }
@@ -2904,7 +2909,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=185;
+var APP_VER=186;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
