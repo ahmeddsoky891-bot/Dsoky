@@ -1679,9 +1679,13 @@ function draw(){
       let th, tx, ty;
       if(s.dr){
         var zrT=1; try{ zrT=view.scale/(view.fitScale||view.scale); }catch(e){}
-        th=26*zrT;
-        if(th<6) continue;                 /* too small to read on screen: hide, do not pin a big label */
-        if(th>22) th=22;
+        if(s.fixed){
+          th=12;                           /* pinned on the sheet: same size and always visible at any zoom */
+        } else {
+          th=26*zrT;
+          if(th<6) continue;
+          if(th>22) th=22;
+        }
         var ox=14, oy=-16;
         if(typeof s.nx==='number'){
           var nl=Math.hypot(s.nx,s.ny)||1;
@@ -2121,7 +2125,7 @@ function commitPoint(p){
       if(baseP){
         var kk=drawing.numCount;
         var offPx=Math.min(160, 18+(kk-2)*15);
-        makeDim(baseP,[p[0],p[1]], offPx);
+        makeDim(baseP,[p[0],p[1]], offPx, true);
       }
       var nm=document.getElementById('numMsg');
       if(nm) nm.textContent='اترقم '+drawing.numCount+' — كمّل أو دوس تم';
@@ -2130,7 +2134,7 @@ function commitPoint(p){
     if(drawing.tool==='num'){
       var prevP=drawing.numLast||null;
       addNumber([p[0],p[1]]);
-      if(prevP) makeDim(prevP,[p[0],p[1]]);
+      if(prevP) makeDim(prevP,[p[0],p[1]], null, true);
       drawing.numLast=[p[0],p[1]];
       updateDrawPanel(); draw();
       return;
@@ -2521,7 +2525,12 @@ document.getElementById('pickOk').addEventListener('click',()=>{
   if(!pick) return;
   const p=pick; clearPick(); commitPoint(p); draw();
 });
-document.getElementById('pickCancel').addEventListener('click',()=>{ clearPick(); draw(); });
+document.getElementById('pickCancel').addEventListener('click',()=>{
+  clearPick();
+  var np=document.getElementById('numpanel');
+  if(np && np.classList.contains('open')){ numCancelAll(); return; }
+  draw();
+});
 
 window.__pickKind='centre';   /* centre-only: the face modes are off */
 (function(){
@@ -2731,7 +2740,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=167;
+var APP_VER=168;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -3773,7 +3782,7 @@ function makeText(pt,str,hh,col){
   mutateShapes(function(){ shapes.push(sh); drawn.push(sh); });
   saveDrawn();
 }
-function makeDim(p1,p2,offPx){
+function makeDim(p1,p2,offPx,tag){
   var dx=p2[0]-p1[0], dy=p2[1]-p1[1], L=Math.hypot(dx,dy);
   if(L<1e-9) return;
   var nx=-dy/L, ny=dx/L, off=(offPx||16)/view.scale;
@@ -3784,11 +3793,11 @@ function makeDim(p1,p2,offPx){
     var segs=[[q1,q2],[p1,q1],[p2,q2]];
     for(var i=0;i<segs.length;i++){
       var a=segs[i][0], b=segs[i][1];
-      shapes.push({kind:'line',pts:[a,b],layer:'رسم',col:'#ffd166',dr:true,b:bboxOf([a,b])});
+      shapes.push({kind:'line',pts:[a,b],layer:'رسم',col:'#ffd166',dr:true,b:bboxOf([a,b]),drn:tag?1:0});
       drawn.push(shapes[shapes.length-1]);
     }
     var lx=mid[0], ly=mid[1];
-    var tx={kind:'text',p:[lx,ly],t:L.toFixed(3),h:hh,layer:'رسم',col:'#00e676',dr:true,nx:nx,ny:ny,
+    var tx={kind:'text',p:[lx,ly],t:L.toFixed(3),h:hh,layer:'رسم',col:'#00e676',dr:true,nx:nx,ny:ny,drn:tag?1:0,
             b:[lx,ly,lx,ly]};
     shapes.push(tx); drawn.push(tx);
   });
@@ -4050,17 +4059,31 @@ document.getElementById('numDone').addEventListener('click',function(){
   toast('الأرقام والمسافات اتكتبت على الرسمة');
   draw();
 });
+function numWipe(){
+  /* removes every shape this numbering session put on the sheet: the numbers and the chain dims */
+  mutateShapes(function(){
+    for(var i=shapes.length-1;i>=0;i--){ if(shapes[i] && shapes[i].drn){ shapes.splice(i,1); } }
+    for(var j=drawn.length-1;j>=0;j--){ if(drawn[j] && drawn[j].drn){ drawn.splice(j,1); } }
+  });
+  drawing.numShapes=[]; drawing.numCount=0; drawing.numRows=[]; drawing.numFirst=null; drawing.numLast=null;
+  saveDrawn();
+}
+function numCancelAll(){
+  /* the ✕ under the sight: cancel the numbering, leave the sheet clean and give panning back */
+  var had=!!(drawing.numShapes && drawing.numShapes.length);
+  numWipe();
+  document.getElementById('numpanel').classList.remove('open');
+  document.getElementById('btnNum').classList.remove('on');
+  drawing.active=false; drawing.tool='line';
+  var nm=document.getElementById('numMsg');
+  if(nm) nm.textContent='دوس على القوائم اللي عايز ترقمها';
+  toast(had ? 'اتلغى الترقيم — تقدر تحرك' : 'اتلغى الترقيم — تقدر تحرك');
+  draw();
+}
 document.getElementById('numClear').addEventListener('click',function(){
   var arr=drawing.numShapes||[];
   if(!arr.length){ toast('مفيش أرقام'); return; }
-  mutateShapes(function(){
-    for(var i=0;i<arr.length;i++){
-      var idx=shapes.indexOf(arr[i]); if(idx>=0) shapes.splice(idx,1);
-      var j=drawn.indexOf(arr[i]); if(j>=0) drawn.splice(j,1);
-    }
-  });
-  saveDrawn();
-  drawing.numShapes=[]; drawing.numCount=0; drawing.numRows=[]; drawing.numFirst=null;
+  numWipe();
   document.getElementById('numMsg').textContent='دوس على القوائم اللي عايز ترقمها';
   draw();
 });
@@ -4700,14 +4723,13 @@ function addNumber(p){
       for(var sj=0;sj<drawing.numShapes.length;sj++){
         var sjo=drawing.numShapes[sj];
         sjo.h=drawing.numH;
-        if(sjo.np) sjo.p=[sjo.np[0], sjo.np[1]+drawing.numH*1.1];
       }
     }
   }
   var hh=drawing.numH||0.1;
   var lp=[p[0],p[1]+hh*1.1];
-  var lbl={kind:'text',p:lp, t:String(k), h:hh, np:[p[0],p[1]],
-           layer:'رسم', col:'#ffe066', dr:false, b:[lp[0],lp[1],lp[0],lp[1]]};
+  var lbl={kind:'text',p:[p[0],p[1]], t:String(k), h:hh, np:[p[0],p[1]], fixed:true, drn:1,
+           layer:'رسم', col:'#ffe066', dr:true, b:[p[0],p[1],p[0],p[1]]};
   mutateShapes(function(){ shapes.push(lbl); drawn.push(lbl); });
   drawing.numShapes=(drawing.numShapes||[]);
   drawing.numShapes.push(lbl);
