@@ -3591,7 +3591,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=196;
+var APP_VER=197;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -5194,6 +5194,23 @@ function featsPanel(){
     'تقرير الرسم وخصائص أي عنصر (طبقة، طول، مساحة، إحداثيات)',
     'قياس مستمر وتجميع نقاط'
   ],'#ffd166');
+
+  h+=grp('ثلاثي الأبعاد',[
+    'منظور 3D: تشوف الرسمة واقفة وتلفها باللمس (yaw و tilt)',
+    'ارتفاع العناصر: تدّي أي عنصر ارتفاع وتشوفه مجسّم في المنظور',
+    'بثق (EXTRUDE) لعمل مجسم من الشكل',
+    'وجه ثلاثي الأبعاد (3D FACE) وبولي لاين ثلاثي الأبعاد',
+    'مصفوفة ثلاثية الأبعاد (3D ARRAY)',
+    'وجه ثلاثي الأبعاد ومحاور إحداثيات ونقطة النظر في المنظور'
+  ],'#7fd1ff');
+
+  h+=grp('سطح ومناسيب وقطاعات',[
+    'السطح والمناسيب: بناء سطح من النقط وحساب المناسيب',
+    'القطاع العرضي (profile) من الرسمة أو من النقط',
+    'الكنتور وخطوط التسوية',
+    'حاسبات جاهزة (الحاسبات) وحدات ومقياس',
+    'معايرة الشاشة عشان القياس على الشاشة يبقى مضبوط'
+  ],'#8fe0e8');
 
   h+=grp('ملفات وطباعة',[
     'فتح DXF و DWG وتصدير DXF',
