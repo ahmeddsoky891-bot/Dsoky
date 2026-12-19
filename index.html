@@ -79,7 +79,8 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
           border-radius:0 0 0 12px;padding:10px;display:none;z-index:19;font-size:13px}
   #layers.open{display:block}
   #layers label{display:flex;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid #212c38}
-  #layers .t{color:#9fb0c4;font-size:12px;margin-bottom:6px}
+  #layers .t{color:#9fb0c4;font-size:12px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between}
+  #layersX{background:#7d2433;border:1px solid #b04355;border-radius:14px;color:#ffe6ea;padding:6px 12px;font:700 11.5px system-ui,Tahoma,sans-serif;line-height:1}
   #collect{position:fixed;bottom:60px;left:0;right:0;background:#18202aee;border-top:1px solid #2a3644;
          padding:8px 10px;display:none;z-index:21}
   #collect.open{display:block}
@@ -302,7 +303,8 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
       bottom:calc(var(--cadbot,0px) + var(--cadro,44px) + 4px)}
   body.cadmode #toast{bottom:calc(var(--cadbot,0px) + var(--cadro,44px) + 60px)}
   body.cadmode #cr{bottom:calc(var(--cadbot,0px) + 2px)}
-  body.cadmode #layers{z-index:34}
+  body.cadmode #layers{z-index:60}
+  #layers.open{z-index:60}
 
   /* ---------- شاشات ضيقة ---------- */
   @media (max-width:480px){
@@ -750,7 +752,7 @@ body.bbhide #quickbar{display:none}
 </div>
 <canvas id="cv"></canvas>
 <canvas id="loupe" width="400" height="400"></canvas>
-<div id="layers"><div class="t">الطبقات</div><div id="layerList"></div></div>
+<div id="layers"><div class="t"><span>الطبقات</span><button id="layersX" title="إغلاق">✕ إغلاق</button></div><div id="layerList"></div></div>
 <div id="botbar"><div id="bbScroll">
 <button class="bb" data-bb="cad"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><circle cx="7" cy="14.5" r="1.4"/><circle cx="12" cy="14.5" r="1.4"/><path d="M7 14.5 12 14.5 15.5 17"/></svg></span><span class="lb2">اوتوكاد</span></button>
 <button class="bb" data-bb="color"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 3.4v17.2M3.4 12h17.2M6 6l12 12M18 6 6 18"/></svg></span><span class="lb2">اللون</span></button>
@@ -1328,6 +1330,7 @@ let measuring=false, measurePts=[], measureDone=[];
 let collecting=false, collected=[];
 let shift={active:false,d1:null,d2:null,dir:null,results:[]};
 let drawing={active:false,tool:'line',pts:[],target:null,base:null,grp:[]};
+try{ if(!window.cadUnits) window.cadUnits={unit:'m',prec:3}; }catch(e){}
 let drawn=[];
 let layers=new Map();
 let history=[];
@@ -2821,7 +2824,67 @@ document.getElementById('btnSample').addEventListener('click',()=>loadSample(tru
     toast('اتقفلت أداة التعديل');
   });
 })();
+function closeActiveTool(){
+  var did=false;
+  try{
+    var np=document.getElementById('numpanel');
+    if(np && np.classList.contains('open')){ numCancelAll(); did=true; }
+  }catch(e){}
+  try{
+    var lp=document.getElementById('lisppanel');
+    if(lp && lp.classList.contains('open')){
+      lp.classList.remove('open');
+      var bl=document.getElementById('btnLisp'); if(bl) bl.classList.remove('on');
+      did=true;
+    }
+  }catch(e){}
+  try{
+    var pnl=document.getElementById('panel');
+    if(pnl && pnl.classList.contains('open')){ closePanel(); did=true; }
+  }catch(e){}
+  try{
+    var fmenu=document.getElementById('cadpgFileMenu');
+    if(fmenu && fmenu.classList.contains('open')){ fmenu.classList.remove('open'); did=true; }
+  }catch(e){}
+  try{
+    var ly=document.getElementById('layers');
+    if(ly && ly.classList.contains('open')){ ly.classList.remove('open'); did=true; }
+  }catch(e){}
+  try{
+    var sr=document.getElementById('cadpgSearch');
+    if(sr && sr.classList.contains('open')){ closeSearch(); did=true; }
+  }catch(e){}
+  try{
+    var rest=['meas','collect','shift','draw'];
+    for(var ri=0;ri<rest.length;ri++){
+      var el=document.getElementById(rest[ri]);
+      if(el && el.classList.contains('open')){ el.classList.remove('open'); did=true; }
+    }
+  }catch(e){}
+  try{
+    if(window.__cadCancel && window.__cadCancel()) did=true;
+  }catch(e){}
+  try{
+    var on=document.querySelectorAll('#qbScroll button.on');
+    for(var i=0;i<on.length;i++){ on[i].classList.remove('on'); }
+  }catch(e){}
+  try{ showPickBar(false); }catch(e){}
+  return did;
+}
+(function(){
+  var lx=document.getElementById('layersX');
+  if(lx) lx.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation();
+    var ly=document.getElementById('layers'); if(ly) ly.classList.remove('open'); });
+  document.addEventListener('pointerdown',function(e){
+    var ly=document.getElementById('layers');
+    if(!ly || !ly.classList.contains('open')) return;
+    var t=e.target;
+    if(t && t.closest && (t.closest('#layers')||t.closest('[data-cadact="layfull"]')||t.closest('[data-bb="layer"]'))) return;
+    ly.classList.remove('open');
+  },true);
+})();
 document.getElementById('btnHome').addEventListener('click',()=>{
+  if(closeActiveTool()) return;
   var b=document.getElementById('sampleExit');
   if(b && b.style.display!=='none' && window.__prevDraw){ sampleExit(); return; }
   history=[]; loadSample(false); toast('رجعت للبداية');
@@ -2841,7 +2904,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=181;
+var APP_VER=185;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -6301,11 +6364,11 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     T('علامة مركز','Center Mark',['DCE','DIMCENTER'],function(){ startT('dimcenter','علامة مركز: دوس على الدائرة') },'مركز center'),
     T('أبعاد متتابعة','Continue Dimension',['DCO','DIMCONTINUE'],function(){ startT('dimcont','أبعاد متتابعة: دوس على أول نقطتين') },'متتابعة continue أبعاد'),
     T('قطر','Diameter Dimension',['DDI','DIMDIAMETER'],function(){ startT('dimdia','قطر: دوس على الدائرة') },'قطر diameter'),
-    T('تعديل الأبعاد','Dimension Edit',['DED','DIMEDIT'],function(){ openDimStyle(); },'أبعاد dimension نمط'),
+    T('تعديل الأبعاد','Dimension Edit',['DED','DIMEDIT'],function(){ try{ if(typeof openDimStyle==='function') openDimStyle(); else if(window.__openDimStyle) window.__openDimStyle(); else toast('مش لاقي الأداة'); }catch(e){ try{ if(window.__openDimStyle) window.__openDimStyle(); }catch(e2){} } },'أبعاد dimension نمط'),
     T('بعد إحداثي','Ordinate Dimension',['DOR','DIMORDINATE'],function(){ startT('dimord','بعد إحداثي: دوس على النقطة') },'إحداثي ordinate'),
-    T('تجاوز الأبعاد','Dimension Override',['DOV','DIMOVERRIDE'],function(){ openDimStyle(); },'أبعاد override'),
+    T('تجاوز الأبعاد','Dimension Override',['DOV','DIMOVERRIDE'],function(){ try{ if(typeof openDimStyle==='function') openDimStyle(); else if(window.__openDimStyle) window.__openDimStyle(); else toast('مش لاقي الأداة'); }catch(e){ try{ if(window.__openDimStyle) window.__openDimStyle(); }catch(e2){} } },'أبعاد override'),
     T('نصف قطر','Radius Dimension',['DRA','DIMRADIUS'],function(){ startT('dimrad','نصف قطر: دوس على الدائرة') },'نصف قطر radius'),
-    T('نمط الأبعاد','Dimension Style',['DST','DIMSTYLE'],function(){ openDimStyle(); },'أبعاد style'),
+    T('نمط الأبعاد','Dimension Style',['DST','DIMSTYLE'],function(){ try{ if(typeof openDimStyle==='function') openDimStyle(); else if(window.__openDimStyle) window.__openDimStyle(); else toast('مش لاقي الأداة'); }catch(e){ try{ if(window.__openDimStyle) window.__openDimStyle(); }catch(e2){} } },'أبعاد style'),
     T('تقسيم','Divide',['DIV','DIVIDE'],function(){ startT('divide','تقسيم: دوس على الخط') },'تقسيم divide أجزاء'),
     T('حلقة','Donut',['DO','DONUT'],function(){ startT('donut','حلقة: دوس على المركز') },'حلقة donut دواير'),
     T('ترتيب الرسم','Draw Order',['DR','DRAWORDER'],function(){ drawOrderPick(); },'ترتيب draworder'),
@@ -6466,18 +6529,27 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   try{ window.__flowTapCommit=function(w){ try{ tflowTap(w); return true; }catch(e){ return false; } }; }catch(e){}
   try{
     window.__cadCancel=function(){
+      var was=false;
+      try{ was=!!(FLOW||flow||drawing.active||measuring||collecting||shift.active||window.__idMode||window.__eraseMode||pick); }catch(e){}
       try{ endFlow(); }catch(e){}
       try{ FLOW=null; }catch(e){}
       try{ flow=null; tapPt=null; }catch(e){}
       try{ drawing.active=false; drawing.tool=null; }catch(e){}
       try{ measuring=false; }catch(e){}
       try{ collecting=false; }catch(e){}
+      try{ shift={active:false,d1:null,d2:null,dir:null,results:[]}; }catch(e){}
+      try{ var _sp=document.getElementById('shiftPts'); if(_sp) _sp.style.display='none'; }catch(e){}
+      try{ var _sd=document.getElementById('shiftDirs'); if(_sd) _sd.style.display='none'; }catch(e){}
+      try{ var _bs=document.getElementById('btnShift'); if(_bs) _bs.classList.remove('on'); }catch(e){}
+      try{ var _bc=document.getElementById('btnCollect'); if(_bc) _bc.classList.remove('on'); }catch(e){}
+      try{ var _bm2=document.getElementById('btnMeasure'); if(_bm2) _bm2.classList.remove('on'); }catch(e){}
       try{ window.__idMode=false; }catch(e){}
       try{ window.__eraseMode=false; }catch(e){}
       try{ clearPick(); showPickBar(false); }catch(e){}
       try{ hideLoupe(); }catch(e){}
       try{ note('الأداة اتقفلت',1600); }catch(e){}
       try{ draw(); }catch(e){}
+      return was;
     };
   }catch(e){}
   function beginFlow(id,msg){
@@ -7486,13 +7558,15 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   }
   reg('styleprev',function(){ closePanel(); note('ده حجم النص الحالي — جرّب أداة نص أو بعد',2600); });
   function openDimStyle(){
-    var o=optGet();
+    var o={}; try{ o=optGet()||{}; }catch(e){}
+    var un=''; try{ un=(window.cadUnits&&window.cadUnits.unit)||''; }catch(e){}
     panel('نمط الأبعاد (DIMSTYLE)',[
-      {type:'note',t:'حجم نص البعد: '+o.text+' · وحدة الرسم: '+window.cadUnits.unit},
+      {type:'note',t:'حجم نص البعد: '+(o.text||'-')+(un?(' · وحدة الرسم: '+un):'')},
       {type:'row',bs:[['tt-','نص أصغر'],['tt+','نص أكبر']]},
       {type:'note',t:'الأبعاد الجديدة هتستخدم الإعدادات دي.'}
     ]);
   }
+  window.__openDimStyle=openDimStyle;
   function openGrips(){
     panel('مقابض التحديد (DDGRIPS)',[
       {type:'note',t:'حجم علامة الالتقاط على الشاشة.'},
