@@ -2519,6 +2519,22 @@ window.__pickKind='centre';
     window.__pickKind=b.getAttribute('data-k');
     [].forEach.call(pk.querySelectorAll('button'),function(x){ x.classList.toggle('on', x===b); });
     var raw=window.__lastPickRaw;
+    if(window.__pickKind!=='centre' && raw && window.__faceStore){
+      var other=(window.__pickKind==='right'?'left':'right');
+      if(!window.__faceStore[window.__pickKind] && window.__faceStore[other] && window.__faceC){
+        var Cc=window.__faceC, Pp=window.__faceStore[other];
+        window.__faceStore[window.__pickKind]=[2*Cc[0]-Pp[0], 2*Cc[1]-Pp[1]];
+      }
+      var fp=window.__faceStore[window.__pickKind];
+      if(fp){
+        window.__faceOverride=fp;
+        var np0=applySnap(raw[0],raw[1]);
+        try{ coord.value='X= '+np0[0].toFixed(3)+'   Y= '+np0[1].toFixed(3); }catch(_){}
+        try{ draw(); }catch(_){}
+        return;
+      }
+    }
+    window.__faceOverride=null;
     if(raw && isFinite(raw[0])){
       var np=applySnap(raw[0],raw[1]);
       try{ coord.value='X= '+np[0].toFixed(3)+'   Y= '+np[1].toFixed(3); }catch(_){}
@@ -2702,7 +2718,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=159;
+var APP_VER=160;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -4458,8 +4474,87 @@ function nearestSnap(wx,wy,tol,onlyTk){
   }
   return best<0 ? null : [g.xs[best], g.ys[best], (g.tk?g.tk[best]:0)];
 }
+
+/* ---- nearest point on a line (for جنب يمين / جنب شمال) ---- */
+var segIdx=null;
+function buildSegIdx(){
+  var segs=[], i, k, s, p, a, b;
+  for(i=0;i<shapes.length;i++){
+    s=shapes[i];
+    if(!((s.kind==='line'||s.kind==='poly') && s.pts && s.pts.length>1)) continue;
+    if(s.layer && /^defpoints$/i.test(String(s.layer))) continue;
+    p=s.pts;
+    for(k=1;k<p.length;k++){
+      a=p[k-1]; b=p[k];
+      if(isFinite(a[0])&&isFinite(a[1])&&isFinite(b[0])&&isFinite(b[1])) segs.push([a[0],a[1],b[0],b[1]]);
+    }
+    if(s.closed && p.length>2){
+      a=p[p.length-1]; b=p[0];
+      if(isFinite(a[0])&&isFinite(a[1])&&isFinite(b[0])&&isFinite(b[1])) segs.push([a[0],a[1],b[0],b[1]]);
+    }
+  }
+  if(!segs.length){ segIdx={empty:true}; return; }
+  var minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  for(i=0;i<segs.length;i++){ var g0=segs[i];
+    if(g0[0]<minX)minX=g0[0]; if(g0[2]<minX)minX=g0[2];
+    if(g0[0]>maxX)maxX=g0[0]; if(g0[2]>maxX)maxX=g0[2];
+    if(g0[1]<minY)minY=g0[1]; if(g0[3]<minY)minY=g0[3];
+    if(g0[1]>maxY)maxY=g0[1]; if(g0[3]>maxY)maxY=g0[3];
+  }
+  var G=128, cw=(maxX-minX)/G||1, ch=(maxY-minY)/G||1;
+  var grid=new Array(G*G);
+  for(i=0;i<segs.length;i++){
+    var q=segs[i];
+    var L=Math.hypot(q[2]-q[0], q[3]-q[1]);
+    var step=Math.min(cw,ch)/2 || 1;
+    var n=Math.min(300, Math.max(2, Math.ceil(L/step)));
+    for(k=0;k<=n;k++){
+      var t=k/n, xx=q[0]+(q[2]-q[0])*t, yy=q[1]+(q[3]-q[1])*t;
+      var ix=Math.floor((xx-minX)/cw), iy=Math.floor((yy-minY)/ch);
+      if(ix<0)ix=0; if(ix>=G)ix=G-1; if(iy<0)iy=0; if(iy>=G)iy=G-1;
+      var id=iy*G+ix; (grid[id]||(grid[id]=[])).push(i);
+    }
+  }
+  segIdx={G:G,cw:cw,ch:ch,minX:minX,minY:minY,segs:segs,grid:grid,count:segs.length};
+}
+function nearestOnLine(wx,wy,tol){
+  if(!segIdx) buildSegIdx();
+  var g=segIdx; if(!g||g.empty) return null;
+  var bd=tol*tol, bx=0, by=0, found=false;
+  var ix=Math.floor((wx-g.minX)/g.cw), iy=Math.floor((wy-g.minY)/g.ch);
+  var seen={};
+  for(var dx=-1;dx<=1;dx++) for(var dy=-1;dy<=1;dy++){
+    var X=ix+dx, Y=iy+dy;
+    if(X<0||Y<0||X>=g.G||Y>=g.G) continue;
+    var arr=g.grid[Y*g.G+X]; if(!arr) continue;
+    for(var k=0;k<arr.length;k++){
+      var id=arr[k];
+      if(seen[id]) continue; seen[id]=1;
+      var q=g.segs[id];
+      var vx=q[2]-q[0], vy=q[3]-q[1], L2=vx*vx+vy*vy;
+      var t=L2>0?((wx-q[0])*vx+(wy-q[1])*vy)/L2:0;
+      if(t<0)t=0; if(t>1)t=1;
+      var px=q[0]+vx*t, py=q[1]+vy*t;
+      var ddx=px-wx, ddy=py-wy, d2=ddx*ddx+ddy*ddy;
+      if(d2<bd){ bd=d2; bx=px; by=py; found=true; }
+    }
+  }
+  return found?[bx,by]:null;
+}
+
 function applySnap(x,y){
   snapHit=null;
+  if(window.__faceOverride){
+    var fo=window.__faceOverride, lr=window.__lastPickRaw;
+    if(!lr || Math.hypot(x-lr[0],y-lr[1])>1e-9){
+      window.__faceOverride=null;
+    } else {
+      var kk=window.__pickKind;
+      window.__pickMark={x:fo[0],y:fo[1],label:(kk==='right'?'جنب يمين':(kk==='left'?'جنب شمال':'مركز'))};
+      try{ showPickBar(true); }catch(e){}
+      return [fo[0],fo[1]];
+    }
+  }
   window.__lastPickRaw=[x,y];
   if(!snapOn || !needsPoint()){ window.__pickMark=null; return [x,y]; }
   var want=window.__pickKind||'centre';
@@ -4468,7 +4563,9 @@ function applySnap(x,y){
     s=nearestSnap(x,y, 64/view.scale, 3);        /* the centre dot: a POINT entity */
     if(!s) s=nearestSnap(x,y, 34/view.scale, null);
   } else {
-    s=nearestSnap(x,y, 34/view.scale, 0);        /* a face: a line vertex */
+    var ln=nearestOnLine(x,y, 40/view.scale);    /* a face: the nearest point on the line itself */
+    if(ln) s=[ln[0],ln[1],0];
+    if(!s) s=nearestSnap(x,y, 34/view.scale, 0);
     if(!s) s=nearestSnap(x,y, 34/view.scale, null);
   }
   if(s){
@@ -4480,6 +4577,15 @@ function applySnap(x,y){
     else if(k===1) lab='منتصف';
     else lab=(window.__pickKind==='right'?'جنب يمين':(window.__pickKind==='left'?'جنب شمال':'مركز'));
     window.__pickMark={x:s[0],y:s[1],label:lab};
+    if(want!=='centre'){
+      var C=nearestSnap(s[0],s[1], 220/view.scale, 3);
+      if(C){
+        if(window.__faceC && Math.hypot(C[0]-window.__faceC[0],C[1]-window.__faceC[1])>0.5){ window.__faceStore={}; }
+        window.__faceC=[C[0],C[1]];
+        window.__faceStore=window.__faceStore||{};
+        window.__faceStore[want]=[s[0],s[1]];
+      }
+    }
     try{ showPickBar(true); }catch(e){}
     return [s[0],s[1]];
   }
