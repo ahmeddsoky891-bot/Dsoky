@@ -1595,7 +1595,7 @@ function layout(){
 }
 function resize(){
   const r=cv.getBoundingClientRect();
-  const dpr=Math.min(2,window.devicePixelRatio||1);   /* ٢ كفاية للوضوح وأخف بكتير من دقة الشاشة الكاملة */
+  const dpr=Math.min(3,window.devicePixelRatio||1);   /* دقة أعلى للشاشات عالية الكثافة مع حد أقصى لحماية الأداء */
   cv.width=Math.max(1,Math.round(r.width*dpr)); cv.height=Math.max(1,Math.round(r.height*dpr));
   ctx.setTransform(dpr,0,0,dpr,0,0); draw();
 }
@@ -1672,15 +1672,10 @@ function showLoupe(clientX,clientY){
   lctx.clearRect(0,0,loupeEl.width,loupeEl.height);
   lctx.fillStyle='#0b0f14'; lctx.fillRect(0,0,loupeEl.width,loupeEl.height);
   try{ lctx.drawImage(cv, sx-half, sy-half, half*2, half*2, 0,0, loupeEl.width, loupeEl.height); }catch(e){}
-  const c=loupeEl.width/2, gap=22;
-  lctx.strokeStyle='rgba(255,255,255,.9)'; lctx.lineWidth=1.6;
-  lctx.beginPath();
-  lctx.moveTo(c,0); lctx.lineTo(c,c-gap); lctx.moveTo(c,c+gap); lctx.lineTo(c,loupeEl.height);
-  lctx.moveTo(0,c); lctx.lineTo(c-gap,c); lctx.moveTo(c+gap,c); lctx.lineTo(loupeEl.width,c);
-  lctx.stroke();
-  lctx.strokeStyle='rgba(0,230,118,.85)'; lctx.lineWidth=1.4;
-  lctx.beginPath(); lctx.arc(c,c,13,0,Math.PI*2); lctx.stroke();
-  lctx.fillStyle='#00e676'; lctx.beginPath(); lctx.arc(c,c,2.2,0,7); lctx.fill();
+  /* مؤشر نقطة صغير بدل علامة التصويب الكبيرة التي تحجب تفاصيل الرسم */
+  const c=loupeEl.width/2;
+  lctx.fillStyle='rgba(0,0,0,.72)'; lctx.beginPath(); lctx.arc(c,c,5.2,0,Math.PI*2); lctx.fill();
+  lctx.fillStyle='#00e676'; lctx.beginPath(); lctx.arc(c,c,2.1,0,Math.PI*2); lctx.fill();
   /* ثابتة فوق على الشمال */
   loupeEl.style.left='8px'; loupeEl.style.top='8px';
   loupeEl.style.display='block';
@@ -2005,15 +2000,13 @@ function draw(){
       if(s.dr){
         var zrT=1; try{ zrT=view.scale/(view.fitScale||view.scale); }catch(e){}
         if(s.drn===1){
-          /* الرقم: مقاس ثابت عند أعلى زوم، ولو بعّدت الزوم الرقم يختفي ويفضل الخط */
-          th=(s.h||2.5)*view.scale;
-          if(th<6){
-            /* بعيد أوي: الرقم يختفي ويفضل نقطة بلون الرقم عشان تعرف إن القويم دي مترقمة */
-            ctx.beginPath(); ctx.arc(p[0],p[1],2.8,0,6.2832);
-            ctx.fillStyle=s.col||'#ffe066'; ctx.fill();
+          /* أرقام الترقيم تظهر عند التقريب فقط؛ وعند إبعاد العرض تتحول لنقطة خافتة */
+          if(zrT<0.72){
+            ctx.save(); ctx.globalAlpha=0.28; ctx.beginPath();
+            ctx.arc(p[0],p[1],2.0,0,Math.PI*2); ctx.fillStyle=s.col||'#ffe066'; ctx.fill(); ctx.restore();
             continue;
           }
-          if(th>10) th=10;   /* الأرقام تفضل صغيرة ومتكدّرش وانت بتزوّم */
+          th=Math.max(7.5,Math.min(9,(s.h||2.5)*view.scale));
         } else if(s.fixed){
           th=(s.fs||12);                   /* pinned on the sheet: same size and always visible at any zoom */
         } else {
@@ -2404,14 +2397,16 @@ function showLayerPanel(){
 // interaction
 let dragging=false,lastX=0,lastY=0,moved=false,downX=0,downY=0;
 cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;downX=e.clientX;downY=e.clientY;window.__pickDragged=0;
-  loupeOn=true; showLoupe(e.clientX,e.clientY);
+  /* استخدم نفس إزاحة علامة الاختيار فوق الإصبع عند بداية اللمس، وليس عند الحركة/الإفلات فقط */
+  const _pcd=pickClientXY(e);
+  loupeOn=true; showLoupe(_pcd[0],_pcd[1]);
   try{
     if(pickLive()){
       const rr0=cv.getBoundingClientRect();
-      const s0=toWorld(e.clientX-rr0.left, e.clientY-rr0.top);
+      const s0=toWorld(_pcd[0]-rr0.left, _pcd[1]-rr0.top);
       const p0=applySnap(s0[0],s0[1]);
       pick=[p0[0],p0[1]];
-      coord.value='X= '+p0[0].toFixed(3)+'   Y= '+p0[1].toFixed(3);
+      coord.value='X= '+pick[0].toFixed(3)+'   Y= '+pick[1].toFixed(3);
       draw();
     }
   }catch(err){}
@@ -3226,6 +3221,8 @@ cv.addEventListener('pointermove',e=>{
 });
 cv.addEventListener('pointerup',e=>{
   dragging=false; loupeOn=false; hideLoupe();
+  /* أداة إحداثي النقطة لها معالج مستقل؛ لا تسمح للمعالج العام بإعادة الإحداثي السابق فوق نتيجتها */
+  if(window.__idMode) return;
   if(moved) return;
   if(window.__eraseMode){
     try{
@@ -4071,7 +4068,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=260;
+var APP_VER=261;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -9821,7 +9818,8 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     try{ if(window.view3d&&window.view3d.on) exit3d(); }catch(e){}
     try{ FLOW=null; fbar(false); }catch(e){}
     try{ endFlow(); }catch(e){}
-    try{ flow=null; tapPt=null; }catch(e){}
+    try{ flow=null; FLOW=null; tapPt=null; tapMoved=false; }catch(e){}
+    try{ dragging=false; moved=false; loupeOn=false; hideLoupe(); }catch(e){}
     idMode=true;
     window.__idMode=true;
     window.__idMark=null;
@@ -13002,23 +13000,33 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
 
   function parsePts(text,order){
     var out=[],lines=String(text||'').split(/\r?\n/);
+    function numberAt(v){
+      if(v==null || String(v).trim()==='') return NaN;
+      var n=Number(String(v).trim());
+      return Number.isFinite(n)?n:NaN;
+    }
     for(var i=0;i<lines.length;i++){
-      var t=lines[i].trim(); if(!t||t.charAt(0)==='#'||t.charAt(0)===';') continue;
-      var tk=t.split(/[,\s;\t]+/).filter(function(x){ return x!==''; });
-      if(tk.length<2) continue;
-      var nums=tk.map(function(x){ return parseFloat(String(x).replace(',','.')); });
-      if(nums.filter(function(v){ return isFinite(v); }).length<2) continue;
-      var ord=order||'auto', name='', e,n,z;
+      var line=lines[i].trim();
+      if(!line || line.charAt(0)==='#' || line.charAt(0)===';') continue;
+      /* Keep the original tokens: filtering non-numeric point IDs first shifts E/N columns. */
+      var tk=line.split(/[\s,;\t]+/).filter(function(x){ return x!==''; });
+      var ord=order||'auto', name='', e=NaN, n=NaN, z=0;
       if(ord==='auto'){
-        var nnum=nums.filter(function(v){ return isFinite(v); }).length;
-        if(nnum>=4 && /^\d+$/.test(tk[0])) ord='PENZ';
-        else if(nnum>=4) ord='PENZ';
-        else ord='ENZ';
+        /* Auto mode treats 4+ columns as Point,E,N,Z; use ENZ/NEZ explicitly otherwise. */
+        ord=tk.length>=4?'PENZ':'ENZ';
       }
-      if(ord==='PENZ'){ name=tk[0]; e=nums[1]; n=nums[2]; z=isFinite(nums[3])?nums[3]:0; }
-      else if(ord==='NEZ'){ e=nums[1]; n=nums[0]; z=isFinite(nums[2])?nums[2]:0; }
-      else { e=nums[0]; n=nums[1]; z=isFinite(nums[2])?nums[2]:0; }
-      if(!isFinite(e)||!isFinite(n)) continue;
+      if(ord==='PENZ'){
+        if(tk.length<3) continue;
+        name=tk[0]; e=numberAt(tk[1]); n=numberAt(tk[2]);
+        if(tk.length>3){ var pz=numberAt(tk[3]); if(Number.isFinite(pz)) z=pz; }
+      } else if(ord==='NEZ') {
+        e=numberAt(tk[1]); n=numberAt(tk[0]);
+        if(tk.length>2){ var nz=numberAt(tk[2]); if(Number.isFinite(nz)) z=nz; }
+      } else {
+        e=numberAt(tk[0]); n=numberAt(tk[1]);
+        if(tk.length>2){ var ez=numberAt(tk[2]); if(Number.isFinite(ez)) z=ez; }
+      }
+      if(!Number.isFinite(e)||!Number.isFinite(n)) continue;
       out.push({name:name,e:e,n:n,z:z});
     }
     return out;
@@ -13206,14 +13214,15 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
   function csv(){
     if(!ST.rows.length){ toast('اعمل المقارنة الأول'); return; }
     var out=['No,DesignPoint,SitePoint,DesignE,DesignN,SiteE,SiteN,dE_mm,dN_mm,dTotal_mm,dZ_mm,Status,Match,Note'];
+    function csvCell(v){ var x=String(v==null?'':v); return /[\",\r\n]/.test(x)?'\"'+x.replace(/\"/g,'\"\"')+'\"':x; }
     ST.rows.forEach(function(r,i){
-      var note=r.note||'';
-      out.push([i+1, r.d.name||'', (r.s&&r.s.name)||'',
+      var vals=[i+1, r.d.name||'', (r.s&&r.s.name)||'',
         r.d.e.toFixed(3), r.d.n.toFixed(3),
         r.s?r.s.e.toFixed(3):'', r.s?r.s.n.toFixed(3):'',
         r.s?fmtMM(r.dE):'', r.s?fmtMM(r.dN):'', r.dd!=null?fmtMM(r.dd):'',
-        (r.s&&r.d.z&&r.s.z)?fmtMM(r.s.z-r.d.z):'',
-        r.st, r.method==='id'?'by point number':'nearest', note].join(','));
+        (r.s&&r.d.z!=null&&r.s.z!=null)?fmtMM(r.s.z-r.d.z):'',
+        r.st, r.method==='id'?'by point number':'nearest', r.note||''];
+      out.push(vals.map(csvCell).join(','));
     });
     try{
       var b=new Blob([out.join('\n')],{type:'text/csv;charset=utf-8'});
