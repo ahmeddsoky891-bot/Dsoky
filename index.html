@@ -3088,7 +3088,7 @@ cv.addEventListener('pointermove',e=>{
   const dx=e.clientX-lastX, dy=e.clientY-lastY;
   if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>12) moved=true;
   view.ox+=dx; view.oy+=dy; lastX=e.clientX; lastY=e.clientY; fastDrawOn(); schedDraw();
-  if(loupeOn) showLoupe(_pcu[0],_pcu[1]);
+  if(loupeOn){ var _pcf=pickClientXY(e); showLoupe(_pcf[0],_pcf[1]); }
 });
 cv.addEventListener('pointerup',e=>{
   dragging=false; loupeOn=false; hideLoupe();
@@ -3937,7 +3937,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=246;
+var APP_VER=247;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
