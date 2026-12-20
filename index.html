@@ -1661,7 +1661,7 @@ function toWorld(sx,sy){
 }
 
 const loupeEl=document.getElementById('loupe'), lctx=loupeEl.getContext('2d');
-let loupeOn=false;
+let loupeOn=false, loupeSource=null;
 const LOUPE_CSS=120, LOUPE_ZOOM=6;
 function showLoupe(clientX,clientY){
   const r=cv.getBoundingClientRect();
@@ -1671,16 +1671,33 @@ function showLoupe(clientX,clientY){
   const half=(LOUPE_CSS/2/LOUPE_ZOOM)*dpr;
   lctx.clearRect(0,0,loupeEl.width,loupeEl.height);
   lctx.fillStyle='#0b0f14'; lctx.fillRect(0,0,loupeEl.width,loupeEl.height);
-  try{ lctx.drawImage(cv, sx-half, sy-half, half*2, half*2, 0,0, loupeEl.width, loupeEl.height); }catch(e){}
-  /* مؤشر نقطة صغير بدل علامة التصويب الكبيرة التي تحجب تفاصيل الرسم */
+  /* جهّز لقطة نظيفة واحدة عند بدء اللمس؛ لا نعيد رسم ملف CAD بالكامل مع كل حركة إصبع */
+  if(!loupeSource){
+    const __prevLoupeClean=window.__loupeClean;
+    try{
+      window.__loupeClean=true;
+      draw();
+      loupeSource=document.createElement('canvas');
+      loupeSource.width=cv.width; loupeSource.height=cv.height;
+      loupeSource.getContext('2d').drawImage(cv,0,0);
+    }catch(e){ loupeSource=null; }
+    finally{ window.__loupeClean=__prevLoupeClean; try{ schedDraw(); }catch(e){} }
+  }
+  try{ lctx.drawImage(loupeSource||cv, sx-half, sy-half, half*2, half*2, 0,0, loupeEl.width, loupeEl.height); }catch(e){}
+  /* علامة زائد صغيرة وثابتة في مركز العدسة مثل واجهات CAD الدقيقة */
   const c=loupeEl.width/2;
-  lctx.fillStyle='rgba(0,0,0,.72)'; lctx.beginPath(); lctx.arc(c,c,5.2,0,Math.PI*2); lctx.fill();
-  lctx.fillStyle='#00e676'; lctx.beginPath(); lctx.arc(c,c,2.1,0,Math.PI*2); lctx.fill();
+  lctx.save();
+  lctx.lineCap='square'; lctx.lineWidth=2.2;
+  lctx.strokeStyle='rgba(0,0,0,.8)';
+  lctx.beginPath(); lctx.moveTo(c-9,c); lctx.lineTo(c+9,c); lctx.moveTo(c,c-9); lctx.lineTo(c,c+9); lctx.stroke();
+  lctx.strokeStyle='#ffffff'; lctx.lineWidth=1.35;
+  lctx.beginPath(); lctx.moveTo(c-8,c); lctx.lineTo(c+8,c); lctx.moveTo(c,c-8); lctx.lineTo(c,c+8); lctx.stroke();
+  lctx.restore();
   /* ثابتة فوق على الشمال */
   loupeEl.style.left='8px'; loupeEl.style.top='8px';
   loupeEl.style.display='block';
 }
-function hideLoupe(){ loupeEl.style.display='none'; }
+function hideLoupe(){ loupeEl.style.display='none'; loupeSource=null; }
 
 let buckets=null;
 const __NOFILL=[];
@@ -2215,7 +2232,7 @@ function draw(){
     ctx.restore();
   })();
 
-  if(pick && !window.__idMode){
+  if(!window.__loupeClean && pick && !window.__idMode){
     const q=toScreen(pick[0],pick[1]);
     ctx.save();
     ctx.strokeStyle='rgba(255,255,255,0.62)'; ctx.lineWidth=1;
@@ -2245,7 +2262,7 @@ function draw(){
     ctx.save(); ctx.strokeStyle='#4dd2ff'; ctx.lineWidth=2; ctx.setLineDash([8,5]);
     ctx.beginPath(); ctx.moveTo(A2[0],A2[1]); ctx.lineTo(B2[0],B2[1]); ctx.stroke(); ctx.restore();
   }
-  if(snapHit){
+  if(!window.__loupeClean && snapHit){
     const q=toScreen(snapHit[0],snapHit[1]);
     const kk=snapHit[2]||0;
     ctx.save(); ctx.strokeStyle='#ff9f1a'; ctx.lineWidth=2;
@@ -2261,7 +2278,7 @@ function draw(){
     ctx.fillText(kk===1?'منتصف':(kk===2?'مركز':'نقطة'), q[0]-12, q[1]-12);
     ctx.restore();
   }
-  if(propMark){
+  if(!window.__loupeClean && propMark){
     const q=toScreen(propMark[0],propMark[1]);
     ctx.save(); ctx.strokeStyle='#4dd2ff'; ctx.lineWidth=2;
     ctx.beginPath(); ctx.arc(q[0],q[1],10,0,Math.PI*2); ctx.stroke(); ctx.restore();
@@ -2301,7 +2318,7 @@ function draw(){
     }
     ctx.restore();
   }
-  if(window.__idMark){
+  if(!window.__loupeClean && window.__idMark){
     /* إحداثي نقطة: معيّن + تقاطع + سهم أخضر بيشاور على النقطة (زي الأوتوكاد) */
     const q=toScreen(window.__idMark[0],window.__idMark[1]);
     ctx.save();
@@ -2329,7 +2346,7 @@ function draw(){
     ctx.closePath(); ctx.fill();
     ctx.restore();
   }
-  if(window.__pickMark && (pickLive()||drawing.active)){
+  if(!window.__loupeClean && window.__pickMark && (pickLive()||drawing.active)){
     const pm=window.__pickMark;
     const q=toScreen(pm.x,pm.y);
     ctx.save();
@@ -3172,7 +3189,7 @@ function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) retu
   b.style.display = v?'flex':'none'; }
 function clearPick(){ pick=null; snapHit=null; window.__pickMark=null; showPickBar(false); }
 /* العلامة بتتحسب فوق صباعك بحوالي ٤٦ بكسل عشان تشوف النقطة اللي بتختارها */
-window.__pickOffsetY = 46;  /* العلامة فوق صباعك، والزوم فوق على الشمال بيوريك نفس النقطة */
+window.__pickOffsetY = 46;  /* حافظ على الإزاحة الأصلية 46px لإظهار المؤشر فوق الإصبع */
 function pickClientXY(e){
   var oy=(typeof window.__pickOffsetY==='number')?window.__pickOffsetY:0;
   var rect=cv.getBoundingClientRect();
@@ -3225,8 +3242,10 @@ cv.addEventListener('pointermove',e=>{
     const _pc=pickClientXY(_pe);
     const p0=toWorld(_pc[0]-rr.left, _pc[1]-rr.top);
     if(Math.hypot(e.clientX-downX,e.clientY-downY)>1.5) window.__pickDragged=1;
-    if(window.__pickDragged){ pick=[p0[0],p0[1]]; snapHit=null; window.__pickMark=null; }
-    else { pick=applySnap(p0[0],p0[1]); }
+    /* حافظ على الالتقاط أثناء السحب بدل تعطيله بمجرد تحرك الإصبع؛ هذا يجعل القياس أدق */
+    pick=applySnap(p0[0],p0[1]);
+    if(!pick || !isFinite(pick[0]) || !isFinite(pick[1])) pick=[p0[0],p0[1]];
+    window.__pickMark=null;
     if(!pick) pick=[p0[0],p0[1]];
     coord.value='X= '+pick[0].toFixed(3)+'   Y= '+pick[1].toFixed(3);
     if(loupeOn) showLoupe(_pc[0],_pc[1]);
@@ -3247,14 +3266,16 @@ cv.addEventListener('pointerup',e=>{
   if(window.__eraseMode){
     try{
       const re0=cv.getBoundingClientRect();
-      const pw=toWorld(e.clientX-re0.left,e.clientY-re0.top);
+      const _per=pickClientXY(e);
+      const pw=toWorld(_per[0]-re0.left,_per[1]-re0.top);
       if(pw && window.__dsokyEraseAt(pw)) return;
     }catch(e0){}
   }
   const r=cv.getBoundingClientRect();
   const _pcu=pickClientXY(e);
   const p0=toWorld(_pcu[0]-r.left,_pcu[1]-r.top);
-  const p = window.__pickDragged ? [p0[0],p0[1]] : applySnap(p0[0],p0[1]);
+  const _snapped=applySnap(p0[0],p0[1]);
+  const p=(_snapped && isFinite(_snapped[0]) && isFinite(_snapped[1]))?_snapped:[p0[0],p0[1]];
   window.__rawPick=[p0[0],p0[1]];
   if((pickLive()||drawing.active) && !window.__idMode){ try{ window.__pickMark={x:p[0],y:p[1]}; }catch(e){} }
   window.__pickDragged=0;
@@ -4088,7 +4109,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=262;
+var APP_VER=265;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -9870,8 +9891,10 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     var q=[0,0];
     try{
       var r1=cv.getBoundingClientRect();
-      q=toWorld(e.clientX-r1.left, e.clientY-r1.top)||[0,0];
-      try{ var qs=applySnap(q[0],q[1]); if(qs&&isFinite(qs[0])) q=qs; }catch(e2){}
+      /* نفس مركز السهم المزاح 46px هو مرجع الإحداثيات عند الإفلات */
+      var pc1=pickClientXY(e);
+      q=toWorld(pc1[0]-r1.left, pc1[1]-r1.top)||[0,0];
+      try{ var qs=applySnap(q[0],q[1]); if(qs&&isFinite(qs[0])&&isFinite(qs[1])) q=qs; }catch(e2){}
     }catch(err){}
     try{ coord.value='X= '+q[0].toFixed(3)+'   Y= '+q[1].toFixed(3); }catch(e3){}
     try{ window.__idMark=[q[0],q[1]]; }catch(e4){}
