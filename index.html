@@ -700,8 +700,8 @@ body.bbhide #quickbar{display:none}
   var sp=document.getElementById('splash');
   function off(){ if(!sp||sp.__off) return; sp.__off=1; sp.classList.add('hide'); setTimeout(function(){ try{sp.parentNode.removeChild(sp);}catch(e){} },520); }
   var t0=Date.now();
-  window.addEventListener('load',function(){ setTimeout(off, Math.max(500, 1150-(Date.now()-t0))); });
-  setTimeout(off,2600);
+  window.addEventListener('load',function(){ setTimeout(off, Math.max(220, 420-(Date.now()-t0))); });
+  setTimeout(off,1800);
 })();
 </script>
 
@@ -1500,7 +1500,7 @@ function layout(){
   resize();
 }
 function resize(){
-  const r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  const r=cv.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1);
   cv.width=Math.max(1,Math.round(r.width*dpr)); cv.height=Math.max(1,Math.round(r.height*dpr));
   ctx.setTransform(dpr,0,0,dpr,0,0); draw();
 }
@@ -1689,6 +1689,8 @@ function drawPaper(){
   ctx.fillText('ورقة الطباعة', x0+6, y0+14);
   ctx.restore();
 }
+var __sdPend=0;
+function schedDraw(){ if(__sdPend) return; __sdPend=1; (window.requestAnimationFrame||function(f){return setTimeout(f,16);})(function(){ __sdPend=0; draw(); }); }
 function draw(){
   try{ offBarSync(); }catch(e){}
   try{ stakeBarSync(); }catch(e){}
@@ -1848,7 +1850,12 @@ function draw(){
       let th, tx, ty;
       if(s.dr){
         var zrT=1; try{ zrT=view.scale/(view.fitScale||view.scale); }catch(e){}
-        if(s.fixed){
+        if(s.drn===1){
+          /* أرقام الترقيم: حجمها يتبع الرسمة (بتصغر وانت بتعمل زوم أوت) مع حد أدنى بسيط للقراءة */
+          th=(s.h||2.5)*view.scale;
+          if(th<10) th=10;
+          if(th>26) th=26;
+        } else if(s.fixed){
           th=(s.fs||12);                   /* pinned on the sheet: same size and always visible at any zoom */
         } else {
           th=26*zrT;
@@ -1856,6 +1863,7 @@ function draw(){
           if(th>22) th=22;
         }
         var ox=14, oy=-16;
+        if(s.drn===1){ ox=th*0.95; oy=-th*1.15; }
         if(typeof s.nx==='number'){
           var nl=Math.hypot(s.nx,s.ny)||1;
           var nd=(typeof s.nd==='number')?s.nd:26;
@@ -1883,6 +1891,12 @@ function draw(){
           if(!got && !s.noclash) continue;   /* crowded at this zoom and no room found */
         }
         labelPts.push([r1,t1,r2,t2]);
+        if(s.drn===1){
+          var _mc=s.col||'#ffe066';
+          ctx.strokeStyle=_mc; ctx.lineWidth=1.2;
+          ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.lineTo(lx2,ly2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(p[0],p[1],Math.max(2.6,Math.min(5,th*0.17)),0,6.2832); ctx.fillStyle=_mc; ctx.fill();
+        }
         ctx.font='700 '+th+'px system-ui,sans-serif';
         ctx.fillStyle=s.col||'#ffe066';
         ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -3015,11 +3029,11 @@ cv.addEventListener('pointermove',e=>{
     if(!pick) pick=[p0[0],p0[1]];
     coord.value='X= '+pick[0].toFixed(3)+'   Y= '+pick[1].toFixed(3);
     if(loupeOn) showLoupe(e.clientX,e.clientY);
-    draw(); return;
+    schedDraw(); return;
   }
   const dx=e.clientX-lastX, dy=e.clientY-lastY;
   if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>12) moved=true;
-  view.ox+=dx; view.oy+=dy; lastX=e.clientX; lastY=e.clientY; draw();
+  view.ox+=dx; view.oy+=dy; lastX=e.clientX; lastY=e.clientY; schedDraw();
   if(loupeOn) showLoupe(e.clientX,e.clientY);
 });
 cv.addEventListener('pointerup',e=>{
@@ -3064,7 +3078,7 @@ function commitPoint(p){
   if(drawing.active){
     coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
     if(drawing.tool==='numonly'){
-      addNumber([p[0],p[1]]);
+      if(addNumber([p[0],p[1]])===false) return;
       drawChain();
       var nm=document.getElementById('numMsg');
       if(nm) nm.textContent='اترقم '+drawing.numCount+' — كمّل أو دوس تم';
@@ -3856,7 +3870,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=227;
+var APP_VER=230;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -8107,6 +8121,15 @@ function typicalTextH(x,y){
   return arr[Math.floor(arr.length/2)].h;
 }
 function addNumber(p){
+  /* لو النقطة دي مترقمة خلاص: منضيفش رقم فوق رقم وسطر بطول صفر */
+  var _prev=drawing.numPts||[];
+  var _minD=8/view.scale;
+  for(var _pi=0;_pi<_prev.length;_pi++){
+    if(Math.hypot(p[0]-_prev[_pi][0], p[1]-_prev[_pi][1]) < _minD){
+      try{ toast('النقطة دي مترقمة خلاص ('+(_pi+1)+') — كبّر الشاشة لو عايز نقطة قريبة منها'); }catch(e){}
+      return false;
+    }
+  }
   drawing.numCount=(drawing.numCount||0)+1;
   var k=drawing.numCount;
   drawing.numPts=(drawing.numPts||[]);
@@ -8129,7 +8152,7 @@ function addNumber(p){
   }
   var hh=drawing.numH||0.1;
   var lp=[p[0],p[1]+hh*1.1];
-  var lbl={kind:'text',p:[p[0],p[1]], t:String(k), h:hh, np:[p[0],p[1]], fixed:true, fs:14, noclash:true, drn:1,
+  var lbl={kind:'text',p:[p[0],p[1]], t:String(k), h:hh, np:[p[0],p[1]], noclash:true, drn:1,
            layer:'رسم', col:'#ffe066', dr:true, b:[p[0],p[1],p[0],p[1]]};
   mutateShapes(function(){ shapes.push(lbl); drawn.push(lbl); });
   drawing.numShapes=(drawing.numShapes||[]);
@@ -8141,6 +8164,7 @@ function addNumber(p){
   drawing.numRows.push(k+')   X= '+p[0].toFixed(3)+'    Y= '+p[1].toFixed(3)+'    dist= '+d0.toFixed(3));
   document.getElementById('drawMsg').textContent='اترقم '+k+' — دوس على القويم اللي بعده';
   draw();
+  return true;
 }
 
 function chainClear(){
@@ -8154,36 +8178,39 @@ function drawChain(){
   var pts=(drawing.numPts||[]).slice();
   chainClear();
   if(pts.length<2){ saveDrawn(); return; }
-  var n=pts.length, offPx=46;
-  /* normal of each segment */
-  var nor=[];
-  for(var i=0;i<n-1;i++){
-    var dx=pts[i+1][0]-pts[i][0], dy=pts[i+1][1]-pts[i][1], L=Math.hypot(dx,dy)||1;
-    nor.push([-dy/L, dx/L]);
-  }
-  /* one outward normal per column, averaged where the facade bends */
-  var ctr=[(pts[0][0]+pts[n-1][0])/2,(pts[0][1]+pts[n-1][1])/2];
-  try{ if(bounds) ctr=[(bounds[0]+bounds[2])/2,(bounds[1]+bounds[3])/2]; }catch(e){}
-  var off=[];
-  for(var i2=0;i2<n;i2++){
-    var a=nor[Math.max(0,i2-1)], b=nor[Math.min(nor.length-1,i2)];
-    var nx=a[0]+b[0], ny=a[1]+b[1], nl=Math.hypot(nx,ny)||1; nx/=nl; ny/=nl;
-    if((pts[i2][0]-ctr[0])*nx+(pts[i2][1]-ctr[1])*ny < 0){ nx=-nx; ny=-ny; }  /* away from the building */
-    off.push([nx,ny]);
-  }
-  var d=offPx/view.scale;
-  var q=pts.map(function(p,i3){ return [p[0]+off[i3][0]*d, p[1]+off[i3][1]*d]; });
-  mutateShapes(function(){
-    for(var i4=0;i4<n;i4++){
-      shapes.push({kind:'line',pts:[[pts[i4][0],pts[i4][1]],q[i4]],layer:'رسم',col:'#00e676',dr:true,b:bboxOf([pts[i4],q[i4]]),drn:2});
-      drawn.push(shapes[shapes.length-1]);
-    }
-    for(var i5=0;i5<n-1;i5++){
-      shapes.push({kind:'line',pts:[q[i5],q[i5+1]],layer:'رسم',col:'#00e676',dr:true,b:bboxOf([q[i5],q[i5+1]]),drn:2});
-      drawn.push(shapes[shapes.length-1]);
-    }
-    /* الأرقام الخضرا (أطوال السلسلة) اتشالت — الترقيم بقى أرقام بس */
+  var n=pts.length;
+  var d=52/view.scale;                       /* مسافة السلسلة عن القويم بالبكسل */
+  /* محور واحد للسلسلة من أول قويم لآخر قويم */
+  var ax=pts[n-1][0]-pts[0][0], ay=pts[n-1][1]-pts[0][1], al=Math.hypot(ax,ay);
+  if(al<1e-9){ ax=1; ay=0; al=1; }
+  ax/=al; ay/=al;
+  var nx=-ay, ny=ax;
+  var ctr=null; try{ if(bounds) ctr=[(bounds[0]+bounds[2])/2,(bounds[1]+bounds[3])/2]; }catch(e){}
+  if(ctr && ((pts[0][0]-ctr[0])*nx+(pts[0][1]-ctr[1])*ny) < 0){ nx=-nx; ny=-ny; }   /* برّه المبنى */
+  var q0=[pts[0][0]+nx*d, pts[0][1]+ny*d];
+  var q=pts.map(function(pp){
+    var t=(pp[0]-q0[0])*ax+(pp[1]-q0[1])*ay;
+    return [q0[0]+ax*t, q0[1]+ay*t];
   });
+  var th=(drawing.numH&&drawing.numH>0)?drawing.numH:0.1;
+  var tick=th*1.2;
+  var out=[];
+  function L(a,b){ out.push({kind:'line',pts:[a,b],layer:'رسم',col:'#00e676',dr:true,
+      b:[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])],drn:2}); }
+  for(var i=0;i<n;i++){ if(Math.hypot(q[i][0]-pts[i][0],q[i][1]-pts[i][1])>1e-9) L(pts[i],q[i]); }
+  if(Math.hypot(q[n-1][0]-q[0][0],q[n-1][1]-q[0][1])>1e-9) L(q[0],q[n-1]);
+  var cum=0;
+  for(var k=0;k<n;k++){
+    L([q[k][0]-nx*tick*0.5,q[k][1]-ny*tick*0.5],[q[k][0]+nx*tick*0.5,q[k][1]+ny*tick*0.5]);
+    if(k>0){
+      cum+=Math.hypot(pts[k][0]-pts[k-1][0], pts[k][1]-pts[k-1][1]);
+      var mx=(q[k][0]+q[k-1][0])/2 + nx*th*0.9;
+      var my=(q[k][1]+q[k-1][1])/2 + ny*th*0.9;
+      out.push({kind:'text',p:[mx,my],t:cum.toFixed(3),h:th,layer:'رسم',col:'#6ee7a0',
+        b:[mx,my,mx,my],drn:2});
+    }
+  }
+  mutateShapes(function(){ for(var z=0;z<out.length;z++){ shapes.push(out[z]); drawn.push(out[z]); } });
   saveDrawn();
 }
 function numSortedPts(){
@@ -8203,37 +8230,25 @@ function numSortDown(){
   drawing.numCount=pts.length;
   saveDrawn(); draw(); toast('اترتّبوا من فوق لتحت');
 }
-/* cumulative chain under the columns, the way the site sheets draw it */
+/* قائمة المسافات التراكمية تحت القويم — جدول نصوص نضيف من غير خطوط على الرسمة */
 function numDrawTable(){
   var pts=numSortedPts();
   if(pts.length<2){ toast('رقّم القوائم الأول'); return; }
-  var gaps=[];
-  for(var i=1;i<pts.length;i++) gaps.push(Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y));
-  var mg=Math.min.apply(null,gaps);
-  if(!isFinite(mg)||mg<=0) mg=1;
-  var th=(drawing.numH&&drawing.numH>0)?drawing.numH:(mg*0.09);
-  var stepH=th*3.2;
-  var minY=Math.min.apply(null, pts.map(function(q){return q.y;}));
-  var baseY=minY-mg*0.45;
+  var th=(drawing.numH&&drawing.numH>0)?drawing.numH:0.1;
+  var stepH=th*2.4;
+  var maxY=Math.max.apply(null, pts.map(function(q){return q.y;}));
+  var maxX=Math.max.apply(null, pts.map(function(q){return q.x;}));
+  var y0=maxY;
+  var x0=maxX+(52/view.scale)+stepH*2.4;
   var out=[];
-  function aLine(a,b){
-    out.push({kind:'line',pts:[a,b],layer:'رسم',col:'#6ee7a0',dr:false,
-      b:[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]});
-  }
-  function aTxt(t,x,y){
-    out.push({kind:'text',p:[x,y],t:String(t),h:th,layer:'رسم',col:'#6ee7a0',b:[x,y,x,y]});
-  }
-  var cum=0;
-  for(var k=1;k<pts.length;k++){
-    cum+=gaps[k-1];
-    var y=baseY-(k-1)*stepH;
-    var x0=pts[0].x, x1=pts[k].x;
-    aLine([x0,y],[x1,y]);                 /* the chain line */
-    aLine([x1,y],[x1,y-stepH*0.55]);      /* the tick at the column */
-    aTxt(cum.toFixed(3), Math.min(x0,x1)+(Math.abs(x1-x0)*0.5), y+th*0.45);
+  function T(t,x,y,col){ out.push({kind:'text',p:[x,y],t:String(t),h:th,layer:'رسم',col:col||'#6ee7a0',b:[x,y,x,y],drn:2}); }
+  T('الرقم   المسافة من الأول', x0, y0+stepH*0.9, '#9fe6b8');
+  for(var k=0;k<pts.length;k++){
+    var dd=Math.hypot(pts[k].x-pts[0].x, pts[k].y-pts[0].y);
+    T((k+1)+')    '+dd.toFixed(3), x0, y0-k*stepH);
   }
   mutateShapes(function(){ for(var z=0;z<out.length;z++){ shapes.push(out[z]); drawn.push(out[z]); } });
-  saveDrawn(); draw(); toast('اتكتب سلسلة '+pts.length+' قايم تحت القوايم');
+  saveDrawn(); draw(); toast('اتكتب جدول '+pts.length+' قويم تحت الرسمة');
 }
 function showNumbers(){
   var rows=drawing.numRows||[];
@@ -11404,11 +11419,11 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   window.cadpgLayers=cadLayers;
 })();
 </script>
-<script src="libredwg.js"></script>
 <script>
 /* ---- DWG -> DXF converter (libredwg wasm, loaded on demand) ---- */
 window.__dwgConv=function(ab){
   return new Promise(function(res,rej){
+    function loadJs(src,ok,bad){ var sc0=document.createElement('script'); sc0.src=src; sc0.onload=ok; sc0.onerror=bad; document.head.appendChild(sc0); }
     function withModule(){
       if(!window.createLibreDwgModule){ rej(new Error('libredwg مش محمّل')); return; }
       var opts={};
@@ -11430,6 +11445,7 @@ window.__dwgConv=function(ab){
         }catch(e){ rej(e); }
       }).catch(rej);
     }
+    if(!window.createLibreDwgModule){ loadJs('libredwg.js', function(){ if(window.DWG_WASM_B64){ withModule(); return; } loadJs('libredwg-wasm.js', withModule, function(){ rej(new Error('مكتبة التحويل مش موجودة')); }); }, function(){ rej(new Error('libredwg مش محمّل')); }); return; }
     if(window.DWG_WASM_B64){ withModule(); return; }
     var sc=document.createElement('script');
     sc.src='libredwg-wasm.js';
