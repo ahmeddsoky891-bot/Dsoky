@@ -2396,7 +2396,7 @@ function showLayerPanel(){
 
 // interaction
 let dragging=false,lastX=0,lastY=0,moved=false,downX=0,downY=0;
-cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;downX=e.clientX;downY=e.clientY;window.__pickDragged=0;
+cv.addEventListener('pointerdown',e=>{try{e.preventDefault();if(cv.setPointerCapture&&e.pointerId!=null)cv.setPointerCapture(e.pointerId);}catch(_cap){} dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;downX=e.clientX;downY=e.clientY;window.__pickDragged=0;
   /* استخدم نفس إزاحة علامة الاختيار فوق الإصبع عند بداية اللمس، وليس عند الحركة/الإفلات فقط */
   const _pcd=pickClientXY(e);
   loupeOn=true; showLoupe(_pcd[0],_pcd[1]);
@@ -3180,6 +3180,22 @@ function pickClientXY(e){
   if(y < rect.top+18) y=e.clientY;      /* قريب من أعلى الشاشة: مانطلعش بره */
   return [e.clientX, y];
 }
+/* حدّث علامة إحداثي النقطة عند الإفلات أيضًا؛ اللمسة الثابتة قد لا تولّد pointermove */
+function updateIdMarkAt(e){
+  if(!window.__idMode) return false;
+  try{
+    var rr=cv.getBoundingClientRect();
+    var pc=pickClientXY(e);
+    var w=toWorld(pc[0]-rr.left,pc[1]-rr.top);
+    if(!w || !isFinite(w[0]) || !isFinite(w[1])) return true;
+    var q=w;
+    try{ var sn=applySnap(w[0],w[1]); if(sn&&isFinite(sn[0])&&isFinite(sn[1])) q=sn; }catch(_sn){}
+    window.__idMark=[q[0],q[1]];
+    try{ coord.value='X= '+q[0].toFixed(3)+'   Y= '+q[1].toFixed(3); }catch(_co){}
+    schedDraw();
+  }catch(_idErr){}
+  return true;
+}
 
 cv.addEventListener('pointermove',e=>{
   if(pinch) return;
@@ -3201,10 +3217,14 @@ cv.addEventListener('pointermove',e=>{
   }
   if(!dragging) return;
   if(pickLive() && !window.__idMode){
+    e.preventDefault();
     const rr=cv.getBoundingClientRect();
-    const _pc=pickClientXY(e);
+    /* استخدم آخر عينة حركة فعلية لتقليل القفز عند سحب السهم على شاشات اللمس */
+    const _events=(e.getCoalescedEvents?e.getCoalescedEvents():null);
+    const _pe=(_events&&_events.length)?_events[_events.length-1]:e;
+    const _pc=pickClientXY(_pe);
     const p0=toWorld(_pc[0]-rr.left, _pc[1]-rr.top);
-    if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>6) window.__pickDragged=1;
+    if(Math.hypot(e.clientX-downX,e.clientY-downY)>1.5) window.__pickDragged=1;
     if(window.__pickDragged){ pick=[p0[0],p0[1]]; snapHit=null; window.__pickMark=null; }
     else { pick=applySnap(p0[0],p0[1]); }
     if(!pick) pick=[p0[0],p0[1]];
@@ -3220,9 +3240,9 @@ cv.addEventListener('pointermove',e=>{
   if(loupeOn){ var _pcf=pickClientXY(e); showLoupe(_pcf[0],_pcf[1]); }
 });
 cv.addEventListener('pointerup',e=>{
-  dragging=false; loupeOn=false; hideLoupe();
-  /* أداة إحداثي النقطة لها معالج مستقل؛ لا تسمح للمعالج العام بإعادة الإحداثي السابق فوق نتيجتها */
-  if(window.__idMode) return;
+  dragging=false; try{if(cv.releasePointerCapture&&e.pointerId!=null&&cv.hasPointerCapture(e.pointerId))cv.releasePointerCapture(e.pointerId);}catch(_rel){} loupeOn=false; hideLoupe();
+  /* أداة إحداثي النقطة: ثبّت آخر موضع عند الإفلات حتى لو لم تحدث pointermove أثناء اللمسة */
+  if(window.__idMode){ updateIdMarkAt(e); return; }
   if(moved) return;
   if(window.__eraseMode){
     try{
@@ -4068,7 +4088,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=261;
+var APP_VER=262;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -8355,8 +8375,9 @@ function applySnap(x,y){
   var want=window.__pickKind||'centre';
   var s=null;
   if(want==='centre'){
-    s=nearestSnap(x,y, 120/view.scale, 3);       /* the centre dot: a POINT entity */
-    if(!s) s=nearestSnap(x,y, 34/view.scale, null);
+    /* نطاق التقاط محدود بالبكسل؛ لا تسحب الاختيار إلى مركز بعيد عن موضع اللمس */
+    s=nearestSnap(x,y, 24/view.scale, 3);        /* the centre dot: a POINT entity */
+    if(!s) s=nearestSnap(x,y, 24/view.scale, null);
   } else {
     var ln=nearestOnLine(x,y, 40/view.scale);    /* a face: the nearest point on the line itself */
     if(ln) s=[ln[0],ln[1],0];
