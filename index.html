@@ -1546,7 +1546,9 @@ function layout(){
   resize();
 }
 function resize(){
-  const r=cv.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1);
+  const r=cv.getBoundingClientRect();
+  var _cap=(window.shapes&&shapes.length>60000)?1.35:2;
+  const dpr=Math.min(_cap,window.devicePixelRatio||1);
   cv.width=Math.max(1,Math.round(r.width*dpr)); cv.height=Math.max(1,Math.round(r.height*dpr));
   ctx.setTransform(dpr,0,0,dpr,0,0); draw();
 }
@@ -1737,6 +1739,12 @@ function drawPaper(){
 }
 var __sdPend=0;
 function schedDraw(){ if(__sdPend) return; __sdPend=1; (window.requestAnimationFrame||function(f){return setTimeout(f,16);})(function(){ __sdPend=0; draw(); }); }
+var __fastT=null;
+function fastDrawOn(){
+  window.__fastDraw=1;
+  try{ clearTimeout(__fastT); }catch(e){}
+  __fastT=setTimeout(function(){ window.__fastDraw=0; try{ draw(); }catch(e){} },220);
+}
 function draw(){
   try{ offBarSync(); }catch(e){}
   try{ stakeBarSync(); }catch(e){}
@@ -1892,6 +1900,7 @@ function draw(){
       const p=toScreen(s.p[0],s.p[1]);
       ctx.fillStyle='#ffd166'; ctx.fillRect(p[0]-1.6,p[1]-1.6,3.2,3.2);
     } else if(s.kind==='text' && (showText || s.dr)){
+      if(window.__fastDraw) continue;   /* وانت بتسحب أو بتزوّم: النصوص بتتقفّل عشان الحركة تبقى سلسة */
       const p=toScreen(s.p[0],s.p[1]);
       let th, tx, ty;
       if(s.dr){
@@ -1899,7 +1908,12 @@ function draw(){
         if(s.drn===1){
           /* الرقم: مقاس ثابت عند أعلى زوم، ولو بعّدت الزوم الرقم يختفي ويفضل الخط */
           th=(s.h||2.5)*view.scale;
-          if(th<6) continue;
+          if(th<6){
+            /* بعيد أوي: الرقم يختفي ويفضل نقطة بلون الرقم عشان تعرف إن القويم دي مترقمة */
+            ctx.beginPath(); ctx.arc(p[0],p[1],2.8,0,6.2832);
+            ctx.fillStyle=s.col||'#ffe066'; ctx.fill();
+            continue;
+          }
           if(th>16) th=16;
         } else if(s.fixed){
           th=(s.fs||12);                   /* pinned on the sheet: same size and always visible at any zoom */
@@ -3080,7 +3094,7 @@ cv.addEventListener('pointermove',e=>{
   }
   const dx=e.clientX-lastX, dy=e.clientY-lastY;
   if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>12) moved=true;
-  view.ox+=dx; view.oy+=dy; lastX=e.clientX; lastY=e.clientY; schedDraw();
+  view.ox+=dx; view.oy+=dy; lastX=e.clientX; lastY=e.clientY; fastDrawOn(); schedDraw();
   if(loupeOn) showLoupe(e.clientX,e.clientY);
 });
 cv.addEventListener('pointerup',e=>{
@@ -3927,7 +3941,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=239;
+var APP_VER=240;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -4809,11 +4823,17 @@ function drawnKey(){ return 'dsoky_drawn_'+(currentName||'default'); }
 var __sdTimer=null;
 function saveDrawn(){
   try{
-    if(drawn.length>12000){ return; }            /* رسمة كبيرة: مش بنحفظها في الكاش عشان ما نعلّقش البرنامج */
+    if(drawn.length>40000){ return; }            /* حماية من التعليق في الرسومات الضخمة جدًا */
     if(__sdTimer){ return; }
     __sdTimer=setTimeout(function(){ __sdTimer=null; saveDrawnNow(); },700);
   }catch(e){}
 }
+function flushDrawn(){ try{ if(__sdTimer){ clearTimeout(__sdTimer); __sdTimer=null; } saveDrawnNow(); }catch(e){} }
+try{
+  window.addEventListener('pagehide',flushDrawn);
+  window.addEventListener('beforeunload',flushDrawn);
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) flushDrawn(); });
+}catch(e){}
 function saveDrawnNow(){
   try{
     var out=drawn.filter(function(s){ return !s.photoId; }).map(function(s){
@@ -5522,11 +5542,6 @@ function bootRestore(){
     if(!list || !list.length) return;
     list.sort(function(a,b){return b.ts-a.ts;});
     var d=list[0]; if(!d || !d.text || d.text.length<50) return;
-    if(d.text.length>400000){
-      /* رسمة كبيرة: منفتحهاش لوحدها مع فتح البرنامج — البرنامج يفتح بسرعة والرسمة تفتح لما يطلبها */
-      try{ toast('فيه رسمة كبيرة محفوظة ('+d.name+') — افتحها من «رسوماتي»'); }catch(e){}
-      return;
-    }
     currentName=d.name;
     info.textContent='بيفتح '+d.name+' ...';
     setTimeout(function(){
