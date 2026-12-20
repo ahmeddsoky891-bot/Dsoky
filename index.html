@@ -3188,6 +3188,15 @@ function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) retu
   }
   b.style.display = v?'flex':'none'; }
 function clearPick(){ pick=null; snapHit=null; window.__pickMark=null; showPickBar(false); }
+/* لو أداة «إحداثي نقطة» كانت شغالة وقفلناها بأداة تانية، ننضّف حالتها */
+function endIdModeIfOn(){
+  try{
+    if(!window.__idMode) return;
+    window.__idMode=false; window.__idMark=null;
+    try{ readoutShow(false); }catch(e){}
+    try{ var _ib=document.querySelector('#btnIdRead, [data-tool="idread"]'); if(_ib) _ib.classList.remove('on'); }catch(e){}
+  }catch(e){}
+}
 /* العلامة بتتحسب فوق صباعك بحوالي ٤٦ بكسل عشان تشوف النقطة اللي بتختارها */
 window.__pickOffsetY = 46;  /* حافظ على الإزاحة الأصلية 46px لإظهار المؤشر فوق الإصبع */
 function pickClientXY(e){
@@ -3875,6 +3884,7 @@ window.__pickKind='centre';   /* centre-only: the face modes are off */
   });
 })();
 document.getElementById('btnMeasure').addEventListener('click',e=>{
+  endIdModeIfOn();
   measuring=!measuring; measurePts=[]; measureDone=[]; clearPick(); e.target.classList.toggle('on',measuring);
   if(measuring){ try{ numStop(); }catch(err){} }
   document.getElementById('meas').classList.toggle('open',measuring); updateMeasure();
@@ -4109,7 +4119,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=265;
+var APP_VER=266;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -4936,6 +4946,7 @@ document.getElementById('btnUndo').addEventListener('click',()=>{
   undoStep();
 });
 document.getElementById('btnCollect').addEventListener('click',e=>{
+  endIdModeIfOn();
   collecting=!collecting; measuring=false; clearPick();
   if(collecting){ try{ numStop(); }catch(err){} }
   shift.active=false; document.getElementById('btnShift').classList.remove('on');
@@ -4948,6 +4959,7 @@ document.getElementById('btnCollect').addEventListener('click',e=>{
   measurePts=[]; draw();
 });
 document.getElementById('btnShift').addEventListener('click',e=>{
+  endIdModeIfOn();
   clearPick();
   shift={active:!shift.active,d1:null,d2:null,dir:null,results:[]};
   collecting=false; measuring=false;
