@@ -54,9 +54,9 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
   #bar button.on svg{stroke:#fff}
   #bar button.on{background:#2f6fd0}
   #bar button.nav{font-weight:700;padding:6px 9px;min-width:38px;min-height:38px;font-size:16px;line-height:1}
-  #loupe{position:fixed;width:164px;height:164px;display:none;pointer-events:none;z-index:60;
-         border:2.5px solid #ffffff;border-radius:6px;background:#000;
-         box-shadow:0 6px 18px rgba(0,0,0,.75)}
+  #loupe{position:fixed;width:120px;height:120px;display:none;pointer-events:none;z-index:120;
+         border:2px solid #ffffff;border-radius:4px;background:#000;
+         box-shadow:0 4px 12px rgba(0,0,0,.7)}
   #bar .sp{flex:1}
   input[type=file]{display:none}
   canvas{position:absolute;top:52px;left:0;width:100%;height:calc(100% - 52px);touch-action:none}
@@ -1616,7 +1616,7 @@ function toWorld(sx,sy){
 
 const loupeEl=document.getElementById('loupe'), lctx=loupeEl.getContext('2d');
 let loupeOn=false;
-const LOUPE_CSS=164, LOUPE_ZOOM=6;
+const LOUPE_CSS=120, LOUPE_ZOOM=6;
 function showLoupe(clientX,clientY){
   const r=cv.getBoundingClientRect();
   if(!r.width||!r.height) return;
@@ -1635,14 +1635,8 @@ function showLoupe(clientX,clientY){
   lctx.strokeStyle='rgba(0,230,118,.85)'; lctx.lineWidth=1.4;
   lctx.beginPath(); lctx.arc(c,c,13,0,Math.PI*2); lctx.stroke();
   lctx.fillStyle='#00e676'; lctx.beginPath(); lctx.arc(c,c,2.2,0,7); lctx.fill();
-  /* بتتحط فوق صباعك عشان تشوف النقطة من غير ما صباعك يغطيها */
-  try{
-    var W=loupeEl.offsetWidth||164, H=loupeEl.offsetHeight||164;
-    var lx=Math.round(clientX-W/2), ly=Math.round(clientY-(window.__pickOffsetY||46)-H-10);
-    lx=Math.max(6, Math.min(window.innerWidth-W-6, lx));
-    ly=Math.max(6, Math.min(window.innerHeight-H-6, ly));
-    loupeEl.style.left=lx+'px'; loupeEl.style.top=ly+'px';
-  }catch(e){ loupeEl.style.left='8px'; loupeEl.style.top='58px'; }
+  /* ثابتة فوق على الشمال */
+  loupeEl.style.left='8px'; loupeEl.style.top='8px';
   loupeEl.style.display='block';
 }
 function hideLoupe(){ loupeEl.style.display='none'; }
@@ -3067,9 +3061,9 @@ function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) retu
   b.style.display = v?'flex':'none'; }
 function clearPick(){ pick=null; snapHit=null; window.__pickMark=null; showPickBar(false); }
 /* العلامة بتتحسب فوق صباعك بحوالي ٤٦ بكسل عشان تشوف النقطة اللي بتختارها */
-window.__pickOffsetY = 46;
+window.__pickOffsetY = 24;  /* العلامة فوق صباعك شوية، والزوم فوق على الشمال بيوريك نفس النقطة */
 function pickClientXY(e){
-  var oy=(typeof window.__pickOffsetY==='number')?window.__pickOffsetY:46;
+  var oy=(typeof window.__pickOffsetY==='number')?window.__pickOffsetY:0;
   var rect=cv.getBoundingClientRect();
   var y=e.clientY-oy;
   if(y < rect.top+18) y=e.clientY;      /* قريب من أعلى الشاشة: مانطلعش بره */
@@ -3088,13 +3082,13 @@ cv.addEventListener('pointermove',e=>{
     else { pick=applySnap(p0[0],p0[1]); }
     if(!pick) pick=[p0[0],p0[1]];
     coord.value='X= '+pick[0].toFixed(3)+'   Y= '+pick[1].toFixed(3);
-    if(loupeOn) showLoupe(e.clientX,e.clientY);
+    if(loupeOn) showLoupe(_pc[0],_pc[1]);
     schedDraw(); return;
   }
   const dx=e.clientX-lastX, dy=e.clientY-lastY;
   if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>12) moved=true;
   view.ox+=dx; view.oy+=dy; lastX=e.clientX; lastY=e.clientY; fastDrawOn(); schedDraw();
-  if(loupeOn) showLoupe(e.clientX,e.clientY);
+  if(loupeOn) showLoupe(_pcu[0],_pcu[1]);
 });
 cv.addEventListener('pointerup',e=>{
   dragging=false; loupeOn=false; hideLoupe();
@@ -3943,7 +3937,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=244;
+var APP_VER=246;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
