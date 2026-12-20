@@ -54,9 +54,9 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
   #bar button.on svg{stroke:#fff}
   #bar button.on{background:#2f6fd0}
   #bar button.nav{font-weight:700;padding:6px 9px;min-width:38px;min-height:38px;font-size:16px;line-height:1}
-  #loupe{position:fixed;width:136px;height:136px;display:none;pointer-events:none;z-index:60;
-         border:2px solid #7fd1ff;border-radius:10px;background:#0b0f14;
-         box-shadow:0 4px 14px rgba(0,0,0,.6)}
+  #loupe{position:fixed;width:164px;height:164px;display:none;pointer-events:none;z-index:60;
+         border:2.5px solid #ffffff;border-radius:6px;background:#000;
+         box-shadow:0 6px 18px rgba(0,0,0,.75)}
   #bar .sp{flex:1}
   input[type=file]{display:none}
   canvas{position:absolute;top:52px;left:0;width:100%;height:calc(100% - 52px);touch-action:none}
@@ -1526,17 +1526,19 @@ function layout(){
   let top=0, bot=0;
   if(inCad){
     const t1=document.getElementById('cadpgTop'), t2=document.getElementById('cadpgTools'), bt=document.getElementById('cadpgBot');
-    top=(t1?t1.offsetHeight:0)+(t2?t2.offsetHeight:0);
-    bot=bt?bt.offsetHeight:0;
-    document.documentElement.style.setProperty('--cadbot', bot+'px');
+    const barTop=(t1?t1.offsetHeight:0)+(t2?t2.offsetHeight:0);
+    const barBot=bt?bt.offsetHeight:0;
+    /* الرسمة بتملا الشاشة كلها والأشرطة بتطفو فوقها */
+    top=0; bot=0;
+    document.documentElement.style.setProperty('--cadbot', barBot+'px');
     const ro=document.getElementById('readout');
     if(ro) document.documentElement.style.setProperty('--cadro', ro.offsetHeight+'px');
     const ly=document.getElementById('cadpgLay');
-    if(ly){ ly.style.top=(top+6)+'px'; ly.style.maxHeight=Math.max(110,Math.round((window.innerHeight-top-bot)*0.55))+'px'; }
+    if(ly){ ly.style.top=(barTop+6)+'px'; ly.style.maxHeight=Math.max(110,Math.round((window.innerHeight-barTop-barBot)*0.55))+'px'; }
     const zm=document.getElementById('cadpgZoom');
-    if(zm) zm.style.top=(top+6)+'px';
+    if(zm) zm.style.top=(barTop+6)+'px';
     const nt=document.getElementById('cadpgNote');
-    if(nt) nt.style.top=(top+8)+'px';
+    if(nt) nt.style.top=(barTop+8)+'px';
   } else {
     top=document.getElementById('bar').offsetHeight;
   }
@@ -1547,8 +1549,7 @@ function layout(){
 }
 function resize(){
   const r=cv.getBoundingClientRect();
-  var _cap=(window.shapes&&shapes.length>60000)?1.35:2;
-  const dpr=Math.min(_cap,window.devicePixelRatio||1);
+  const dpr=Math.min(2,window.devicePixelRatio||1);   /* ٢ كفاية للوضوح وأخف بكتير من دقة الشاشة الكاملة */
   cv.width=Math.max(1,Math.round(r.width*dpr)); cv.height=Math.max(1,Math.round(r.height*dpr));
   ctx.setTransform(dpr,0,0,dpr,0,0); draw();
 }
@@ -1615,7 +1616,7 @@ function toWorld(sx,sy){
 
 const loupeEl=document.getElementById('loupe'), lctx=loupeEl.getContext('2d');
 let loupeOn=false;
-const LOUPE_CSS=136, LOUPE_ZOOM=5;
+const LOUPE_CSS=164, LOUPE_ZOOM=6;
 function showLoupe(clientX,clientY){
   const r=cv.getBoundingClientRect();
   if(!r.width||!r.height) return;
@@ -1625,16 +1626,23 @@ function showLoupe(clientX,clientY){
   lctx.clearRect(0,0,loupeEl.width,loupeEl.height);
   lctx.fillStyle='#0b0f14'; lctx.fillRect(0,0,loupeEl.width,loupeEl.height);
   try{ lctx.drawImage(cv, sx-half, sy-half, half*2, half*2, 0,0, loupeEl.width, loupeEl.height); }catch(e){}
-  const c=loupeEl.width/2, gap=14;
-  lctx.strokeStyle='rgba(255,90,90,.95)'; lctx.lineWidth=2;
+  const c=loupeEl.width/2, gap=22;
+  lctx.strokeStyle='rgba(255,255,255,.9)'; lctx.lineWidth=1.6;
   lctx.beginPath();
   lctx.moveTo(c,0); lctx.lineTo(c,c-gap); lctx.moveTo(c,c+gap); lctx.lineTo(c,loupeEl.height);
   lctx.moveTo(0,c); lctx.lineTo(c-gap,c); lctx.moveTo(c+gap,c); lctx.lineTo(loupeEl.width,c);
   lctx.stroke();
-  lctx.strokeStyle='rgba(255,255,255,.55)'; lctx.lineWidth=1;
-  lctx.beginPath(); lctx.arc(c,c,24,0,Math.PI*2); lctx.stroke();
-  lctx.fillStyle='#ff5a5a'; lctx.beginPath(); lctx.arc(c,c,2.4,0,7); lctx.fill();
-  loupeEl.style.left='8px'; loupeEl.style.top='58px';
+  lctx.strokeStyle='rgba(0,230,118,.85)'; lctx.lineWidth=1.4;
+  lctx.beginPath(); lctx.arc(c,c,13,0,Math.PI*2); lctx.stroke();
+  lctx.fillStyle='#00e676'; lctx.beginPath(); lctx.arc(c,c,2.2,0,7); lctx.fill();
+  /* بتتحط فوق صباعك عشان تشوف النقطة من غير ما صباعك يغطيها */
+  try{
+    var W=loupeEl.offsetWidth||164, H=loupeEl.offsetHeight||164;
+    var lx=Math.round(clientX-W/2), ly=Math.round(clientY-(window.__pickOffsetY||46)-H-10);
+    lx=Math.max(6, Math.min(window.innerWidth-W-6, lx));
+    ly=Math.max(6, Math.min(window.innerHeight-H-6, ly));
+    loupeEl.style.left=lx+'px'; loupeEl.style.top=ly+'px';
+  }catch(e){ loupeEl.style.left='8px'; loupeEl.style.top='58px'; }
   loupeEl.style.display='block';
 }
 function hideLoupe(){ loupeEl.style.display='none'; }
@@ -1782,6 +1790,7 @@ function draw(){
     ctx.globalAlpha=0.38; ctx.fillStyle=col; ctx.beginPath();
     for(const s of arr){
       if(!s.fill || s.kind!=='poly') continue;
+      if(window.__fastDraw) continue;
       if(hidden && !visible(s.layer)) continue;
       if(cull(s.b)) continue;
       const p0=toScreen(s.pts[0][0],s.pts[0][1]); ctx.moveTo(p0[0],p0[1]);
@@ -2221,33 +2230,13 @@ function draw(){
     const pm=window.__pickMark;
     const q=toScreen(pm.x,pm.y);
     ctx.save();
-    ctx.strokeStyle='rgba(79,209,255,0.55)'; ctx.lineWidth=2;
-    ctx.beginPath(); ctx.arc(q[0],q[1],26,0,Math.PI*2); ctx.stroke();
-    ctx.shadowColor='#4fd1ff'; ctx.shadowBlur=18;
-    ctx.strokeStyle='#9af0ff'; ctx.lineWidth=3.2; ctx.lineCap='round';
+    ctx.strokeStyle='rgba(255,255,255,0.85)'; ctx.lineWidth=1.2; ctx.lineCap='round';
     ctx.beginPath();
-    ctx.moveTo(q[0]-26,q[1]); ctx.lineTo(q[0]+26,q[1]);
-    ctx.moveTo(q[0],q[1]-26); ctx.lineTo(q[0],q[1]+26);
+    ctx.moveTo(q[0]-11,q[1]); ctx.lineTo(q[0]+11,q[1]);
+    ctx.moveTo(q[0],q[1]-11); ctx.lineTo(q[0],q[1]+11);
     ctx.stroke();
-    ctx.shadowBlur=0;
-    ctx.fillStyle='#ffffff';
-    ctx.beginPath(); ctx.arc(q[0],q[1],3.4,0,Math.PI*2); ctx.fill();
-    if(pm.label){
-      ctx.font='bold 12.5px system-ui,Tahoma,sans-serif';
-      ctx.textAlign='center'; ctx.textBaseline='middle';
-      const tw=ctx.measureText(pm.label).width+18;
-      const bx=q[0]-tw/2, by=q[1]-52, bh=24, rr=9;
-      ctx.beginPath();
-      ctx.moveTo(bx+rr,by);
-      ctx.lineTo(bx+tw-rr,by); ctx.quadraticCurveTo(bx+tw,by,bx+tw,by+rr);
-      ctx.lineTo(bx+tw,by+bh-rr); ctx.quadraticCurveTo(bx+tw,by+bh,bx+tw-rr,by+bh);
-      ctx.lineTo(bx+rr,by+bh); ctx.quadraticCurveTo(bx,by+bh,bx,by+bh-rr);
-      ctx.lineTo(bx,by+rr); ctx.quadraticCurveTo(bx,by,bx+rr,by);
-      ctx.closePath();
-      ctx.fillStyle='rgba(10,16,22,0.94)'; ctx.fill();
-      ctx.strokeStyle='#2f6fd0'; ctx.lineWidth=1.2; ctx.stroke();
-      ctx.fillStyle='#c9ecff'; ctx.fillText(pm.label,q[0],by+bh/2+0.5);
-    }
+    ctx.fillStyle='rgba(0,230,118,0.95)';
+    ctx.beginPath(); ctx.arc(q[0],q[1],1.8,0,Math.PI*2); ctx.fill();
     ctx.restore();
   }
 }
@@ -3587,6 +3576,7 @@ cv.addEventListener('pointerleave',()=>{loupeOn=false;hideLoupe();});
 
 function zoomAt(mx,my,f){
   if(!isFinite(f)||f<=0) return;
+  try{ fastDrawOn(); }catch(e){}
   const before=toWorld(mx,my);
   let ns=view.scale*f;
   if(!isFinite(ns)||ns<=0) return;
@@ -3953,7 +3943,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=241;
+var APP_VER=244;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
