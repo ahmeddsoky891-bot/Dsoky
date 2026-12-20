@@ -3942,7 +3942,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=249;
+var APP_VER=252;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -5412,7 +5412,7 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
         fit(); draw();
         window.appErrHide&&appErrHide();
         if(txt.length < 8000000) saveDrawing(f.name, txt).catch(function(){});
-        else { try{ toast('الرسمة كبيرة — مش هتتحفظ في رسوماتي، احتفظ بالملف الأصلي'); }catch(e){} }
+        else { try{ toast('الرسمة أكبر من ٨ ميجا — مش هتتحفظ في رسوماتي، افتحها من الملف كل مرة',5200); }catch(e){} }
       }catch(e){
         info.textContent='ملف غير مقروء';
         window.appErr&&appErr('مش عارف أقرا الملف ده','الملف ممكن يكون تالف أو نسخة DXF قديمة جدًا. جرّبه DXF 2013 ASCII من الأوتوكاد. ('+e.message+')',{ms:14000});
@@ -5553,6 +5553,10 @@ function openDrawing(name){
 }
 function bootRestore(){
   try{ document.getElementById('btnSample').click(); }catch(e){}
+  /* لو مفيش رسمة محفوظة (أو الرسمة الكبيرة مش بتتحفظ) تفتح على المثال بدل شاشة سوداء */
+  setTimeout(function(){
+    try{ if(!shapes || !shapes.length){ document.getElementById('btnSample').click(); } }catch(e){}
+  }, 2600);
   dbAll('drawings').then(function(list){
     if(!list || !list.length) return;
     list.sort(function(a,b){return b.ts-a.ts;});
