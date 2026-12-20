@@ -1879,10 +1879,10 @@ function draw(){
       if(s.dr){
         var zrT=1; try{ zrT=view.scale/(view.fitScale||view.scale); }catch(e){}
         if(s.drn===1){
-          /* أرقام الترقيم: حجمها يتبع الرسمة (بتصغر وانت بتعمل زوم أوت) مع حد أدنى بسيط للقراءة */
+          /* الرقم: مقاس ثابت عند أعلى زوم، ولو بعّدت الزوم الرقم يختفي ويفضل الخط */
           th=(s.h||2.5)*view.scale;
-          if(th<10) th=10;
-          if(th>26) th=26;
+          if(th<6) continue;
+          if(th>16) th=16;
         } else if(s.fixed){
           th=(s.fs||12);                   /* pinned on the sheet: same size and always visible at any zoom */
         } else {
@@ -1933,10 +1933,11 @@ function draw(){
         continue;
       } else {
         th=(s.h||2.5)*view.scale;
-        if(th<5.5) continue;
+        if(s.drn===2){ if(th<7) continue; if(th>20) th=20; }
+        else if(th<5.5) continue;
         tx=p[0]; ty=p[1];
       }
-      ctx.font=Math.min(22,Math.max(9,th)).toFixed(1)+'px system-ui,sans-serif';
+      ctx.font=(s.drn===2?th:Math.min(22,Math.max(9,th))).toFixed(1)+'px system-ui,sans-serif';
       ctx.fillStyle=s.col||'#8fa2b8';
       ctx.fillText(s.t,tx,ty);
     } else if(s.kind==='lead' && s.pts && s.pts.length>1 && s.t){
@@ -3898,7 +3899,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=235;
+var APP_VER=236;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -5215,7 +5216,15 @@ document.getElementById('btnNum').addEventListener('click',function(){
     document.getElementById('collect').classList.remove('open');
     document.getElementById('draw').classList.remove('open');
     drawing.active=true; drawing.tool='numonly';
-    drawing.numCount=0; drawing.numRows=[]; drawing.numFirst=null; drawing.numLast=null; drawing.numShapes=[];
+    /* جلسة جديدة: سلسلة جديدة، والأرقام تكمل بعد آخر رقم موجود بدل ما تتكرر عليه */
+    var _mx=0;
+    try{
+      for(var _si=0;_si<shapes.length;_si++){
+        var _sh=shapes[_si];
+        if(_sh && _sh.drn===1){ var _v=parseInt(_sh.t,10); if(isFinite(_v) && _v>_mx) _mx=_v; }
+      }
+    }catch(e){}
+    drawing.numCount=_mx; drawing.numPts=[]; drawing.numRows=[]; drawing.numFirst=null; drawing.numLast=null; drawing.numShapes=[];
     document.getElementById('numMsg').textContent='دوس على القوائم اللي عايز ترقمها';
   } else {
     drawing.active=false; drawing.tool='line';
@@ -5249,9 +5258,9 @@ function numStop(){
   try{ if(drawing.tool==='num'||drawing.tool==='numonly'){ drawing.active=false; drawing.tool='line'; } }catch(e){}
 }
 function numCancelAll(){
-  /* the ✕ under the sight: cancel the numbering, leave the sheet clean and give panning back */
+  /* ال✕: يوقف الترقيم ويسيب الأرقام زي ما هي — المسح بس من زرار «مسح الأرقام» */
   var had=!!(drawing.numShapes && drawing.numShapes.length);
-  numWipe();
+  numStop();
   document.getElementById('numpanel').classList.remove('open');
   document.getElementById('btnNum').classList.remove('on');
   drawing.active=false; drawing.tool='line';
