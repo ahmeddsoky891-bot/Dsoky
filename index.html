@@ -2221,7 +2221,7 @@ function draw(){
     ctx.restore();
   })();
 
-  if(pick){
+  if(pick && !window.__idMode){
     const q=toScreen(pick[0],pick[1]);
     ctx.save();
     ctx.strokeStyle='rgba(255,255,255,0.62)'; ctx.lineWidth=1;
@@ -2229,8 +2229,12 @@ function draw(){
     ctx.moveTo(0,q[1]); ctx.lineTo(w,q[1]);
     ctx.moveTo(q[0],0); ctx.lineTo(q[0],h);
     ctx.stroke();
-    ctx.strokeStyle='#ff4d6d'; ctx.lineWidth=1.4;
-    ctx.strokeRect(q[0]-6.5,q[1]-6.5,13,13);
+    /* علامة + بدل المربع */
+    ctx.strokeStyle='#4dd2ff'; ctx.lineWidth=4.5; ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(q[0]-13,q[1]); ctx.lineTo(q[0]+13,q[1]);
+    ctx.moveTo(q[0],q[1]-13); ctx.lineTo(q[0],q[1]+13);
+    ctx.stroke();
     ctx.restore();
   }
   if(contours && contours.length){
@@ -2304,15 +2308,31 @@ function draw(){
     ctx.restore();
   }
   if(window.__idMark){
+    /* إحداثي نقطة: معيّن + تقاطع + سهم أخضر بيشاور على النقطة (زي الأوتوكاد) */
     const q=toScreen(window.__idMark[0],window.__idMark[1]);
     ctx.save();
-    ctx.strokeStyle='#57aab4'; ctx.lineWidth=1.5;
+    ctx.strokeStyle='rgba(255,255,255,0.55)'; ctx.lineWidth=1; ctx.lineCap='round';
     ctx.beginPath();
-    ctx.moveTo(q[0]-16,q[1]); ctx.lineTo(q[0]+16,q[1]);
-    ctx.moveTo(q[0],q[1]-16); ctx.lineTo(q[0],q[1]+16);
+    ctx.moveTo(q[0]-18,q[1]); ctx.lineTo(q[0]+18,q[1]);
+    ctx.moveTo(q[0],q[1]-18); ctx.lineTo(q[0],q[1]+18);
     ctx.stroke();
-    ctx.strokeStyle='#eef3f7'; ctx.lineWidth=1.6;
-    ctx.strokeRect(q[0]-5.5,q[1]-5.5,11,11);
+    ctx.strokeStyle='#63d98a'; ctx.lineWidth=2.2; ctx.lineJoin='round';
+    ctx.beginPath();
+    ctx.moveTo(q[0]-11,q[1]); ctx.lineTo(q[0],q[1]-11); ctx.lineTo(q[0]+11,q[1]); ctx.lineTo(q[0],q[1]+11);
+    ctx.closePath(); ctx.stroke();
+    /* السهم */
+    const ax1=q[0]+44, ay1=q[1]+44, ax2=q[0]+15, ay2=q[1]+15;
+    ctx.strokeStyle='#63d98a'; ctx.lineWidth=4; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(ax1,ay1); ctx.lineTo(ax2,ay2); ctx.stroke();
+    const dx=ax2-ax1, dy=ay2-ay1, dl=Math.sqrt(dx*dx+dy*dy)||1;
+    const ux=dx/dl, uy=dy/dl, bx=ax2-ux*13, by=ay2-uy*13;
+    const px=-uy, py=ux;
+    ctx.fillStyle='#63d98a';
+    ctx.beginPath();
+    ctx.moveTo(ax2,ay2);
+    ctx.lineTo(bx+px*6, by+py*6);
+    ctx.lineTo(bx-px*6, by-py*6);
+    ctx.closePath(); ctx.fill();
     ctx.restore();
   }
   if(window.__pickMark && (pickLive()||drawing.active)){
@@ -3156,7 +3176,7 @@ function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) retu
   b.style.display = v?'flex':'none'; }
 function clearPick(){ pick=null; snapHit=null; window.__pickMark=null; showPickBar(false); }
 /* العلامة بتتحسب فوق صباعك بحوالي ٤٦ بكسل عشان تشوف النقطة اللي بتختارها */
-window.__pickOffsetY = 24;  /* العلامة فوق صباعك شوية، والزوم فوق على الشمال بيوريك نفس النقطة */
+window.__pickOffsetY = 46;  /* العلامة فوق صباعك، والزوم فوق على الشمال بيوريك نفس النقطة */
 function pickClientXY(e){
   var oy=(typeof window.__pickOffsetY==='number')?window.__pickOffsetY:0;
   var rect=cv.getBoundingClientRect();
@@ -4034,7 +4054,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=256;
+var APP_VER=259;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
