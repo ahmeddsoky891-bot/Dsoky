@@ -1401,14 +1401,39 @@ function pointsGSI(list){
 function parsePoints(text) {
   try{ if(/^\s*\*/.test(String(text||''))){ var g=parseGSI(text); if(g.length) return g; } }catch(e){}
   const pts = [];
+  /* لو الملف مكتوب فيه ترتيب الأعمدة (PENZD / PNEZD / ENZ ...) نحترمه حرفيًا */
+  function headMap(line){
+    var t=String(line||'').trim().toUpperCase().replace(/[\s,;|\t]+/g,'');
+    if(!/^[PENZD]+$/.test(t) || t.length<2) return null;
+    var m={};
+    for(var i=0;i<t.length;i++){ if(m[t[i]]===undefined) m[t[i]]=i; }
+    return m;
+  }
+  var map=null;
+  for(const raw of text.split(/\r\n|\r|\n/)){
+    var hm=headMap(raw);
+    if(hm && (hm.E!==undefined && hm.N!==undefined)){ map=hm; break; }
+  }
+  function num(tok){ var v=parseFloat(tok); return (!isNaN(v) && /^[-+]?\d*\.?\d+$/.test(String(tok).trim()))?v:null; }
   for (const raw of text.split(/\r\n|\r|\n/)) {
     const line = raw.trim();
     if (!line) continue;
-    const tokens = line.split(/[\s,;]+/).filter(Boolean);
+    if(headMap(line)) continue;                     /* سطر العناوين */
+    const tokens = line.split(/[\s,;|]+/).filter(Boolean);
+    if(!tokens.length) continue;
+    if(map){
+      var gx=num(tokens[map.E]), gy=num(tokens[map.N]);
+      if(gx===null || gy===null) continue;
+      var gz=(map.Z!==undefined)?num(tokens[map.Z]):null;
+      var gn=(map.P!==undefined)?tokens[map.P]:null;
+      var gd=(map.D!==undefined)?tokens[map.D]:null;
+      pts.push({ x:gx, y:gy, z:(gz===null?null:gz), name:(gn!==null?gn:(pts.length+1)), desc:gd||null });
+      continue;
+    }
     const nums = [], labels = [];
     for (const t of tokens) {
-      const v = parseFloat(t);
-      if (!isNaN(v) && /^[-+]?\d*\.?\d+$/.test(t)) nums.push(v); else labels.push(t);
+      const v = num(t);
+      if (v!==null) nums.push(v); else labels.push(t);
     }
     if (nums.length < 2) continue;
     let name = null, x, y, z = null;
@@ -1417,30 +1442,23 @@ function parsePoints(text) {
       if (Number.isInteger(nums[0]) && nums[0] < nums[1] && nums[0] < nums[2]) { name = nums[0]; x = nums[1]; y = nums[2]; }
       else { x = nums[0]; y = nums[1]; z = nums[2]; }
     } else { x = nums[0]; y = nums[1]; }
-    if (labels.length) name = labels[0];
+    /* الوصف ما بياخدش مكان رقم النقطة */
+    if (name === null && labels.length && !/^\d+$/.test(labels[0])) name = labels[0];
     if (name === null) name = pts.length + 1;
-    pts.push({ x, y, z, name });
+    pts.push({ x, y, z, name, desc:(labels.length?labels.join(' '):null) });
   }
-  /* لو الملف طالع شمال قبل شرق، الأرقام نفسها بتقول: الشرق في مصر ٣٠٠–٩٠٠ ألف والشمال ٨٠٠–١٣٠٠ ألف */
-  try{
-    var _sx=0,_sy=0,_n=0;
-    for(var _i=0;_i<pts.length && _n<25;_i++){
-      if(isFinite(pts[_i].x)&&isFinite(pts[_i].y)){ _sx+=pts[_i].x; _sy+=pts[_i].y; _n++; }
-    }
-    if(_n>=2){
-      var _mx=_sx/_n, _my=_sy/_n;
-      if(_mx>800000 && _my<800000){ for(var _j=0;_j<pts.length;_j++){ var _t=pts[_j].x; pts[_j].x=pts[_j].y; pts[_j].y=_t; } }
-    }
-  }catch(e){}
   return pts;
 }
-function swapEN(){
-  if(!points || !points.length){ toast('مفيش نقط محمّلة'); return; }
-  for(var i=0;i<points.length;i++){ var t=points[i].x; points[i].x=points[i].y; points[i].y=t; }
-  snapIdx=null; buckets=null; fit(); draw();
-  toast('اتقلبوا: الشرق بقى الشمال والعكس');
+function pointsLookSwapped(){
+  try{
+    var n=0, sx=0, sy=0;
+    for(var i=0;i<points.length && n<25;i++){ if(isFinite(points[i].x)&&isFinite(points[i].y)){ sx+=points[i].x; sy+=points[i].y; n++; } }
+    if(n<1) return false;
+    var mx=sx/n, my=sy/n;
+    /* الشرق في مصر ٣٠٠–٩٠٠ ألف والشمال ٨٠٠–١٣٠٠ ألف — لو الأرقام مقلوبة بنبّه مش بنقلب لوحدنا */
+    return (mx>800000 && my<700000);
+  }catch(e){ return false; }
 }
-window.__swapEN=swapEN;
 //PARSER_END
 
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
@@ -3078,6 +3096,7 @@ cv.addEventListener('pointerup',e=>{
   const r=cv.getBoundingClientRect();
   const p0=toWorld(e.clientX-r.left,e.clientY-r.top);
   const p = window.__pickDragged ? [p0[0],p0[1]] : applySnap(p0[0],p0[1]);
+  window.__rawPick=[p0[0],p0[1]];
   window.__pickDragged=0;
   pick=[p[0],p[1]];
   showPickBar(needsPoint() || pickLive());
@@ -3092,6 +3111,15 @@ cv.addEventListener('pointerup',e=>{
 });
 
 function commitPoint(p){
+  /* لو السناب رجّع النقطة لنفس مكان البداية وانت مش واقف عليها فعلًا — استخدم مكان صباعك */
+  try{
+    var _raw=window.__rawPick;
+    if(_raw && drawing && drawing.base && (drawing.tool==='move'||drawing.tool==='copy'||drawing.tool==='rot')){
+      var _dS=Math.hypot(p[0]-drawing.base[0], p[1]-drawing.base[1]);
+      var _dR=Math.hypot(_raw[0]-drawing.base[0], _raw[1]-drawing.base[1]);
+      if(_dS<1e-9 && _dR>6/view.scale){ p=[_raw[0],_raw[1]]; }
+    }
+  }catch(e){}
   try{
     if(window.__flowTapCommit && window.__flowActive && !drawing.active){
       if(window.__flowTapCommit([p[0],p[1]])){ try{draw();}catch(e){} return; }
@@ -3899,7 +3927,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=237;
+var APP_VER=239;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -5400,6 +5428,7 @@ document.getElementById('filePts').addEventListener('change',ev=>{
       if(points.length){
         var p0=points[0];
         toast('اتقرا '+points.length+' نقطة — أول نقطة: شرق '+p0.x.toFixed(3)+' ، شمال '+p0.y.toFixed(3));
+        if(pointsLookSwapped()) setTimeout(function(){ toast('راجع ترتيب الأعمدة: الأرقام شكلها شمال قبل شرق — لو الرسم طالع مقلوب دوس «اقلب E/N»',5200); },1200);
       }
     }catch(e){}
     fit();
@@ -7724,7 +7753,7 @@ function featsPanel(){
   ],'#7ee0a2');
 
   h+=grp('أوامر أوتوكاد اللي بتستخدمها فعلاً',[
-    'ملف النقط من التوتال (PENZD / CSV / GSI): بيفتحه ويرسمه على طول من غير معادلة إكسيل — وبيعرف لو الشمال قبل الشرق ويصلّحه لوحده',
+    'ملف النقط من التوتال (PENZD / CSV / GSI): بيفتحه ويرسمه على طول من غير معادلة إكسيل، وبيحترم ترتيب الأعمدة المكتوب في الملف، ولو الترتيب مقلوب فيه زرار «اقلب E/N»',
     'رسم: خط، بولي لاين، دائرة، قوس، مستطيل، مضلع، نقطة، خط منحني، قطع ناقص، حلقة، خط لا نهائي، تهشير، نص',
     'تعديل: تحريك، نسخ، تدوير، مرآة، مقايس، حذف، قص، تمديد، فيليه، شطف، دمج، تقسيم، إزاحة موازية (بمسافة مكتوبة)، محاذاة، مصفوفة، تطويل، شد، تفكيك',
     'أبعاد: بعد، بعد زاوي، أبعاد متتابعة، أبعاد من خط أساس، قطر، نصف قطر، قائد، جدول',
