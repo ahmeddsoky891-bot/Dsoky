@@ -2217,7 +2217,7 @@ function draw(){
     ctx.strokeRect(q[0]-5.5,q[1]-5.5,11,11);
     ctx.restore();
   }
-  if(window.__pickMark && pickLive()){
+  if(window.__pickMark && (pickLive()||drawing.active)){
     const pm=window.__pickMark;
     const q=toScreen(pm.x,pm.y);
     ctx.save();
@@ -3077,13 +3077,23 @@ function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) retu
   }
   b.style.display = v?'flex':'none'; }
 function clearPick(){ pick=null; snapHit=null; window.__pickMark=null; showPickBar(false); }
+/* العلامة بتتحسب فوق صباعك بحوالي ٤٦ بكسل عشان تشوف النقطة اللي بتختارها */
+window.__pickOffsetY = 46;
+function pickClientXY(e){
+  var oy=(typeof window.__pickOffsetY==='number')?window.__pickOffsetY:46;
+  var rect=cv.getBoundingClientRect();
+  var y=e.clientY-oy;
+  if(y < rect.top+18) y=e.clientY;      /* قريب من أعلى الشاشة: مانطلعش بره */
+  return [e.clientX, y];
+}
 
 cv.addEventListener('pointermove',e=>{
   if(pinch) return;
   if(!dragging) return;
   if(pickLive() && !window.__idMode){
     const rr=cv.getBoundingClientRect();
-    const p0=toWorld(e.clientX-rr.left, e.clientY-rr.top);
+    const _pc=pickClientXY(e);
+    const p0=toWorld(_pc[0]-rr.left, _pc[1]-rr.top);
     if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>6) window.__pickDragged=1;
     if(window.__pickDragged){ pick=[p0[0],p0[1]]; snapHit=null; window.__pickMark=null; }
     else { pick=applySnap(p0[0],p0[1]); }
@@ -3108,9 +3118,11 @@ cv.addEventListener('pointerup',e=>{
     }catch(e0){}
   }
   const r=cv.getBoundingClientRect();
-  const p0=toWorld(e.clientX-r.left,e.clientY-r.top);
+  const _pcu=pickClientXY(e);
+  const p0=toWorld(_pcu[0]-r.left,_pcu[1]-r.top);
   const p = window.__pickDragged ? [p0[0],p0[1]] : applySnap(p0[0],p0[1]);
   window.__rawPick=[p0[0],p0[1]];
+  if((pickLive()||drawing.active) && !window.__idMode){ try{ window.__pickMark={x:p[0],y:p[1]}; }catch(e){} }
   window.__pickDragged=0;
   pick=[p[0],p[1]];
   showPickBar(needsPoint() || pickLive());
@@ -3941,7 +3953,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=240;
+var APP_VER=241;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -5001,19 +5013,28 @@ function makeText(pt,str,hh,col){
 function makeDim(p1,p2,offPx,tag){
   var dx=p2[0]-p1[0], dy=p2[1]-p1[1], L=Math.hypot(dx,dy);
   if(L<1e-9) return;
-  var nx=-dy/L, ny=dx/L, off=(offPx||16)/view.scale;
+  var ux=dx/L, uy=dy/L;
+  var nx=-uy, ny=ux, off=(offPx||26)/view.scale;
   var q1=[p1[0]+nx*off, p1[1]+ny*off], q2=[p2[0]+nx*off, p2[1]+ny*off];
   var mid=[(q1[0]+q2[0])/2,(q1[1]+q2[1])/2];
-  var hh=22/view.scale;
+  var hh=26/view.scale;
+  var GREEN='#00e676', DIM='#1f9d55';
+  var aL=Math.min(L*0.28, 13/view.scale);           /* طول رأس السهم */
+  function pushLine(a,b,col){
+    shapes.push({kind:'line',pts:[a,b],layer:'رسم',col:col,dr:true,b:bboxOf([a,b]),drn:tag?1:0});
+    drawn.push(shapes[shapes.length-1]);
+  }
+  function arrow(tip,dirx,diry){
+    var bx=tip[0]-dirx*aL, by=tip[1]-diry*aL;
+    pushLine(tip,[bx+nx*aL*0.42, by+ny*aL*0.42],GREEN);
+    pushLine(tip,[bx-nx*aL*0.42, by-ny*aL*0.42],GREEN);
+  }
   mutateShapes(function(){
-    var segs=[[q1,q2],[p1,q1],[p2,q2]];
-    for(var i=0;i<segs.length;i++){
-      var a=segs[i][0], b=segs[i][1];
-      shapes.push({kind:'line',pts:[a,b],layer:'رسم',col:'#ffd166',dr:true,b:bboxOf([a,b]),drn:tag?1:0});
-      drawn.push(shapes[shapes.length-1]);
-    }
+    pushLine(p1,q1,DIM); pushLine(p2,q2,DIM);      /* خطوط الامتداد */
+    pushLine(q1,q2,GREEN);                          /* خط البعد */
+    arrow(q1, ux, uy); arrow(q2,-ux,-uy);           /* الأسهم */
     var lx=mid[0], ly=mid[1];
-    var tx={kind:'text',p:[lx,ly],t:L.toFixed(3),h:hh,layer:'رسم',col:'#00e676',dr:true,nx:nx,ny:ny,drn:tag?1:0,
+    var tx={kind:'text',p:[lx,ly],t:L.toFixed(3),h:hh,layer:'رسم',col:'#ffffff',dr:true,nx:nx,ny:ny,nd:hh*0.85,drn:tag?1:0,
             b:[lx,ly,lx,ly]};
     shapes.push(tx); drawn.push(tx);
   });
