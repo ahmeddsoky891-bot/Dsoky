@@ -3856,7 +3856,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=225;
+var APP_VER=227;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -6805,6 +6805,7 @@ function lvlCompute(){
       if(bs!=null){ hi=rl+bs; used=bs; }
     } else {
       var read=(fs!=null)?fs:((is!=null)?is:null);
+      if(read==null && bs==null){ out.push({name:r.name,bs:bs,is:is,fs:fs,hi:null,rl:null,rf:null,cum:cumDist}); continue; }
       if(read!=null && hi!=null){
         rl=hi-read; used=read;
         if(prevRead!=null) rf=prevRead-read;
@@ -6821,16 +6822,34 @@ function lvlCompute(){
   for(var j=out.length-1;j>=0;j--){ if(out[j].rl!=null){ lastRL=out[j].rl; break; } }
   var closure=(endKnown!=null && lastRL!=null)?(lastRL-endKnown):null;
   /* توزيع التصحيح */
-  var totalDist=cumDist;
-  var nPts=out.filter(function(o){ return o.rl!=null; }).length;
+  /* الأساس: أول نقطة معروفة ثابتة، وآخر نقطة تروح على المنسوب المعروف */
+  var valid=[];
+  for(var vq=0;vq<out.length;vq++) if(out[vq].rl!=null) valid.push(vq);
+  var nPts=valid.length;
+  var allDist=true, sumD=0;
+  for(var vk=0;vk<valid.length;vk++){
+    var rr0=rows[valid[vk]];
+    var dd0=lvlNum(rr0&&rr0.dist);
+    if(vk===0) continue;
+    if(dd0==null||!(dd0>0)) allDist=false; else sumD+=dd0;
+  }
+  var accD=0;
   for(var m=0;m<out.length;m++){
     if(out[m].rl==null){ out[m].adj=null; continue; }
     var share=0;
     if(closure!=null){
-      share=(totalDist>0)?(out[m].cum/totalDist):((m+1)/Math.max(1,nPts));
+      var kk=valid.indexOf(m);
+      if(allDist && sumD>0){
+        if(kk>0) accD+=(lvlNum(rows[m]&&rows[m].dist)||0);
+        share=accD/sumD;
+      } else {
+        share=(nPts>1)?(kk/(nPts-1)):0;
+      }
       out[m].adj=out[m].rl-closure*share;
     } else out[m].adj=out[m].rl;
   }
+  var totalDist=sumD;
+  var basis=(allDist&&sumD>0)?'بالنسبة للمسافات':'بالنسبة لعدد النقط (مفيش مسافات)';
   window.__lvlRes={rows:out, closure:closure, totalDist:totalDist, startRL:startRL, endRL:endKnown};
   var h='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px">'
    +'<tr style="color:#8fa6bb"><td>نقطة</td><td>HI</td><td>RL (HI)</td><td>+/-</td><td>RL معدّل</td></tr>';
@@ -6844,7 +6863,7 @@ function lvlCompute(){
   }
   h+='</table></div>';
   h+='<div style="margin-top:6px;color:'+(closure==null?'#8fa2b8':(Math.abs(closure)<=0.01?'#7ee0a2':'#ff9aa2'))+'">'
-   +(closure==null?'مفيش منسوب نهاية معروف — مفيش حساب إغلاق':('فرق الإغلاق: '+closure.toFixed(3)+' م'+(Math.abs(closure)<=0.01?' (مقبول)':' (راجع الرصد)')))+'</div>';
+   +(closure==null?'مفيش منسوب نهاية معروف — مفيش حساب إغلاق':('فرق الإغلاق: '+closure.toFixed(3)+' م'+(Math.abs(closure)<=0.01?' (مقبول)':' (راجع الرصد)')+' • التوزيع '+basis))+'</div>';
   h+='<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'
    +'<button data-civ="lvcsv" style="flex:1 1 45%">تصدير CSV</button>'
    +'<button data-civ="lvdraw" style="flex:1 1 45%">حط المناسيب على الرسمة</button></div>';
@@ -6925,14 +6944,21 @@ function tadjPanel(){
 function tadjCompute(){
   var T=window.__tadj;
   var E0=lvlNum(T.startE)||0, N0=lvlNum(T.startN)||0;
-  var legs=[];
+  var legs=[], skipped=0;
   String(T.legs||'').split(/\n/).forEach(function(line){
+    if(!line.trim()) return;
     var m=line.trim().split(/[\s,;]+/).filter(function(x){return x!=='';});
-    if(m.length<2) return;
+    if(m.length<2){ skipped++; return; }
     var a=parseFloat(m[0].replace(',','.')), d=parseFloat(m[1].replace(',','.'));
-    if(isFinite(a)&&isFinite(d)&&d>0) legs.push({az:a, d:d});
+    if(isFinite(a)&&isFinite(d)&&d>0) legs.push({az:a, d:d}); else skipped++;
   });
-  if(legs.length<2){ var o0=document.getElementById('taOut'); if(o0) o0.textContent='اكتب ضلعين على الأقل'; return; }
+  var box0=document.getElementById('taOut');
+  var knownE0=lvlNum(T.endE), knownN0=lvlNum(T.endN);
+  if((knownE0!=null)!==(knownN0!=null)){
+    if(box0) box0.innerHTML='<div style="color:#ff9aa2">اكتب E و N للنهاية المعروفة مع بعض، أو سيبهم الاتنين فاضيين لو الطريق رجع لنفس نقطة البداية.</div>';
+    return;
+  }
+  if(legs.length<2){ if(box0) box0.innerHTML='<div style="color:#ff9aa2">اكتب ضلعين على الأقل. كل سطر: الزاوية ثم المسافة.</div>'+(skipped?('<div style="color:#f0a35e;margin-top:4px">اتجاهلنا '+skipped+' سطر مش مفهوم</div>'):''); return; }
   var pts=[{n:0,E:E0,N:N0}], E=E0, N=N0, cum=0, total=0;
   legs.forEach(function(l){ total+=l.d; });
   var raw=[];
@@ -6960,7 +6986,7 @@ function tadjCompute(){
      +'<td style="text-align:center;border-top:1px solid #1d2b38;direction:ltr">'+r.cN.toFixed(3)+'</td></tr>';
   });
   h+='</table></div><div style="margin-top:6px;color:'+(mis<0.02?'#7ee0a2':'#ff9aa2')+'">خطأ الإغلاق: '+mis.toFixed(3)+' م'
-   +' • الطول الكلي '+total.toFixed(2)+' م'+(mis>0.005?(' • الدقة 1 : '+Math.round(total/mis)):' • مقفول')+'</div>';
+   +' • الطول الكلي '+total.toFixed(2)+' م'+(mis>0.005?(' • الدقة 1 : '+Math.round(total/mis)):' • مقفول')+(total>0&&mis/total>0.01?' • <span style="color:#ff9aa2">خطأ الإغلاق كبير (أكبر من 1% من الطول) — راجع البيانات</span>':'')+(skipped?(' • تجاهلنا '+skipped+' سطر مش مفهوم'):'')+'</div>';
   h+='<div style="display:flex;gap:6px;margin-top:8px"><button data-civ="tacsv" style="flex:1">تصدير CSV</button>'
    +'<button data-civ="tadraw" style="flex:1">ارسم المعدّل</button></div>';
   var box=document.getElementById('taOut'); if(box) box.innerHTML=h;
