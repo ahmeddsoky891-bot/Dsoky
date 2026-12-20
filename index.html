@@ -928,6 +928,7 @@ body.bbhide #quickbar{display:none}
     <button data-cad2="pts">نقاط</button>
     <button data-cad2="fit">ملاءمة</button>
     <button data-cad2="layers">طبقات</button>
+    <button data-cad2="swapen">اقلب E/N</button>
   </div>
 </div>
 <div id="cadpg">
@@ -1129,7 +1130,7 @@ body.bbhide #quickbar{display:none}
 
 <script>
 //PARSER_START
-function parseDXF(text) {
+function makeDxfParser(text){
   const lines = text.split(/\r\n|\r|\n/);
   const out = { entities: [], blocks: {}, skipped: {}, layers: {} };
   let i = 0, section = null, cur = null, poly = null, curBlock = null;
@@ -1145,7 +1146,10 @@ function parseDXF(text) {
       };
     }
   };
-  while (i < lines.length - 1) {
+  function step(budget){
+    const end = Math.min(lines.length - 1, i + budget);
+    while (i < end) {
+
     const code = parseInt(lines[i].trim(), 10);
     const val = lines[i + 1];
     i += 2;
@@ -1175,9 +1179,15 @@ function parseDXF(text) {
       if (code === 20) { curBlock.base[1] = parseFloat(val) || 0; continue; }
     }
     if (cur) { if (!cur.d[code]) cur.d[code] = []; cur.d[code].push(val); }
+    }
+    return i >= lines.length - 1;
   }
-  return out;
-
+  return { step: step, out: out, total: lines.length, pos: function(){ return i; } };
+}
+function parseDXF(text) {
+  var p = makeDxfParser(text);
+  while (!p.step(1e9)) {}
+  return p.out;
 }
 
 function hslHex(h,s,l){
@@ -1411,8 +1421,26 @@ function parsePoints(text) {
     if (name === null) name = pts.length + 1;
     pts.push({ x, y, z, name });
   }
+  /* لو الملف طالع شمال قبل شرق، الأرقام نفسها بتقول: الشرق في مصر ٣٠٠–٩٠٠ ألف والشمال ٨٠٠–١٣٠٠ ألف */
+  try{
+    var _sx=0,_sy=0,_n=0;
+    for(var _i=0;_i<pts.length && _n<25;_i++){
+      if(isFinite(pts[_i].x)&&isFinite(pts[_i].y)){ _sx+=pts[_i].x; _sy+=pts[_i].y; _n++; }
+    }
+    if(_n>=2){
+      var _mx=_sx/_n, _my=_sy/_n;
+      if(_mx>800000 && _my<800000){ for(var _j=0;_j<pts.length;_j++){ var _t=pts[_j].x; pts[_j].x=pts[_j].y; pts[_j].y=_t; } }
+    }
+  }catch(e){}
   return pts;
 }
+function swapEN(){
+  if(!points || !points.length){ toast('مفيش نقط محمّلة'); return; }
+  for(var i=0;i<points.length;i++){ var t=points[i].x; points[i].x=points[i].y; points[i].y=t; }
+  snapIdx=null; buckets=null; fit(); draw();
+  toast('اتقلبوا: الشرق بقى الشمال والعكس');
+}
+window.__swapEN=swapEN;
 //PARSER_END
 
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
@@ -3870,7 +3898,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=230;
+var APP_VER=235;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -4749,7 +4777,15 @@ document.getElementById('shift').addEventListener('click',async ev=>{
   catch(_){ showText(text); }
 });
 function drawnKey(){ return 'dsoky_drawn_'+(currentName||'default'); }
+var __sdTimer=null;
 function saveDrawn(){
+  try{
+    if(drawn.length>12000){ return; }            /* رسمة كبيرة: مش بنحفظها في الكاش عشان ما نعلّقش البرنامج */
+    if(__sdTimer){ return; }
+    __sdTimer=setTimeout(function(){ __sdTimer=null; saveDrawnNow(); },700);
+  }catch(e){}
+}
+function saveDrawnNow(){
   try{
     var out=drawn.filter(function(s){ return !s.photoId; }).map(function(s){
       return {k:s.kind, pts:s.pts||null, c:s.c||null, r:(s.r==null?null:s.r),
@@ -5075,6 +5111,7 @@ document.getElementById('cadTools').addEventListener('click',function(ev){
     if(a==='pts'){ document.getElementById('cad').classList.toggle('open'); updateCadMsg(); return; }
     if(a==='fit'){ fit(); draw(); return; }
     if(a==='layers'){ var lp=document.getElementById('layers'); showLayerPanel(); lp.classList.toggle('open'); return; }
+    if(a==='swapen'){ swapEN(); return; }
     return;
   }
   drawCmd(b.dataset.draw);
@@ -5275,9 +5312,24 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
     const ab=rd.result||new ArrayBuffer(0);
     const sig=String.fromCharCode.apply(null,new Uint8Array(ab,0,Math.min(6,ab.byteLength)));
     const isDwg=/^AC10/.test(sig);
-    const doParse=(txt,asDwg)=>{
+    const parseThenDo=(txt,asDwg)=>{
+      busyShow(asDwg?'بجهّز الرسمة بعد التحويل…':'بيفتح الرسمة… 0%');
+      var _p=makeDxfParser(txt), _budget=60000;
+      function _now(){ try{ return performance.now(); }catch(e){ return Date.now(); } }
+      function _tick(){
+        var t0=_now(); var done=_p.step(_budget); var dt=_now()-t0;
+        if(dt<26 && _budget<600000) _budget=Math.min(600000,Math.round(_budget*1.7));
+        else if(dt>70) _budget=Math.max(4000,Math.round(_budget*0.6));
+        var pct=_p.total?Math.min(99,Math.round(_p.pos()/_p.total*100)):50;
+        if(!done){ busyShow('بيفتح الرسمة… '+pct+'%'); setTimeout(_tick,0); return; }
+        busyShow('بجهّز الرسمة…');
+        setTimeout(function(){ try{ doParse(txt,asDwg,_p.out); }finally{ busyHide(); } },30);
+      }
+      setTimeout(_tick,30);
+    };
+    const doParse=(txt,asDwg,preParsed)=>{
       try{
-        const parsed=parseDXF(txt);
+        const parsed=preParsed||parseDXF(txt);
         const built=buildShapes(parsed);
         shapes=built.shapes; fills=built.fills||[]; inserts=built.inserts||[]; layers=new Map(); collected=[]; measurePts=[]; buckets=null; snapIdx=null;
         history=[]; currentName=f.name.replace(/\.(dxf|dwg)$/i,''); drawn=[]; loadDrawn();
@@ -5302,7 +5354,7 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
       setTimeout(()=>{
         window.__dwgConv(ab).then(txt=>{
           info.textContent='اتحوّل، بيرسم...';
-          setTimeout(()=>doParse(txt,true),30);
+          setTimeout(()=>parseThenDo(txt,true),30);
         }).catch(e=>{
           window.appErrHide&&appErrHide();
           info.textContent='فشل التحويل';
@@ -5321,7 +5373,7 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
         window.appErr&&appErr('الملف مش DXF نصي','مش عارف أقراه كـ DXF. جرّبه DXF 2013 ASCII من الأوتوكاد.',{ms:14000});
         return;
       }
-      doParse(txt,false);
+      parseThenDo(txt,false);
     },50);
   };
   rd.readAsArrayBuffer(f);
@@ -5335,6 +5387,12 @@ document.getElementById('filePts').addEventListener('change',ev=>{
     points=parsePoints(rd.result); surface=null; contours=null; profLine=null; snapIdx=null;
     try{ updateCadMsg(); }catch(e){}
     info.textContent=(shapes.length?shapes.length+' عنصر · ':'')+points.length+' نقطة';
+    try{
+      if(points.length){
+        var p0=points[0];
+        toast('اتقرا '+points.length+' نقطة — أول نقطة: شرق '+p0.x.toFixed(3)+' ، شمال '+p0.y.toFixed(3));
+      }
+    }catch(e){}
     fit();
   };
   rd.readAsText(f,'utf-8');
@@ -5361,14 +5419,52 @@ function saveDrawing(name,text){
     .then(function(list){ list.sort(function(a,b){return b.ts-a.ts;});
       return Promise.all(list.slice(5).map(function(d){return dbDel('drawings',d.name);})); });
 }
-function applyDxfText(text){
-  var parsed=parseDXF(text), built=buildShapes(parsed);
-  shapes=built.shapes; fills=built.fills||[]; inserts=built.inserts||[]; layers=new Map();
-  collected=[]; measurePts=[]; buckets=null; snapIdx=null; history=[];
-  drawn=[]; loadDrawn();
-  window.__prevDraw=null; try{ sampleExitShow(false); }catch(e){}
-  refreshInfo(); fit(); draw();
-  setTimeout(function(){ try{ buildSnapIdx(); }catch(e){} }, 800);
+function busyShow(msg){
+  var d=document.getElementById('busyOv');
+  if(!d){
+    d=document.createElement('div'); d.id='busyOv';
+    d.style.cssText='position:fixed;inset:0;z-index:9998;background:#0b1220ee;color:#e6eef7;display:flex;align-items:center;justify-content:center;font:600 15px/1.9 system-ui,Tahoma,sans-serif;text-align:center;padding:26px;direction:rtl';
+    document.body.appendChild(d);
+  }
+  d.textContent=msg||'جاري التحميل…';
+  return d;
+}
+function busyHide(){ var d=document.getElementById('busyOv'); if(d&&d.parentNode) d.parentNode.removeChild(d); }
+function applyDxfText(text,done){
+  busyShow('بيفتح الرسمة… 0%');
+  var p=makeDxfParser(text);
+  function finish(parsed){
+    busyShow('بجهّز الرسمة…');
+    setTimeout(function(){
+      try{
+        var built=buildShapes(parsed);
+        shapes=built.shapes; fills=built.fills||[]; inserts=built.inserts||[]; layers=new Map();
+        collected=[]; measurePts=[]; buckets=null; snapIdx=null; history=[];
+        drawn=[]; loadDrawn();
+        window.__prevDraw=null; try{ sampleExitShow(false); }catch(e){}
+        refreshInfo(); fit(); draw();
+        busyHide();
+        if(typeof done==='function') done();
+        /* الرسمة الكبيرة: فهرس النقط بيتبني أول ما تحتاجه، مش مع الفتح */
+        if(shapes.length<40000) setTimeout(function(){ try{ buildSnapIdx(); }catch(e){} }, 800);
+      }catch(e){ busyHide(); throw e; }
+    },30);
+  }
+  var budget=60000;
+  function nowMs(){ try{ return performance.now(); }catch(e){ return Date.now(); } }
+  function tick(){
+    var t0=nowMs();
+    var doneParse=p.step(budget);
+    var dt=nowMs()-t0;
+    /* حجم الدفعة يتظبط لوحده: حوالي ٤٠ مللي في المرة — سريع والواجهة بتفضل ترد */
+    if(dt<26 && budget<600000) budget=Math.min(600000, Math.round(budget*1.7));
+    else if(dt>70) budget=Math.max(4000, Math.round(budget*0.6));
+    var pct=p.total?Math.min(99,Math.round(p.pos()/p.total*100)):50;
+    busyShow('بيفتح الرسمة… '+pct+'%');
+    if(!doneParse){ setTimeout(tick,0); return; }
+    finish(p.out);
+  }
+  setTimeout(tick,30);
 }
 function openDrawing(name){
   return dbAll('drawings').then(function(list){
@@ -5377,7 +5473,7 @@ function openDrawing(name){
     if(!d){ toast('الرسمة مش موجودة'); return; }
     currentName=d.name; closePanel(); info.textContent='بيفتح '+d.name+' ...';
     setTimeout(function(){
-      try{ applyDxfText(d.text); toast('فتحت '+d.name); }
+      try{ applyDxfText(d.text,function(){ try{ toast('فتحت '+d.name); }catch(e){} }); }
       catch(e){ info.textContent='ملف غير مقروء'; window.appErr&&appErr('مش عارف أفتح الرسمة','الرسمة المحفوظة ممكن تكون تالفة. جرّب تحمّلها من جديد. ('+e.message+')',{ms:12000}); }
     },60);
   });
@@ -5388,10 +5484,15 @@ function bootRestore(){
     if(!list || !list.length) return;
     list.sort(function(a,b){return b.ts-a.ts;});
     var d=list[0]; if(!d || !d.text || d.text.length<50) return;
+    if(d.text.length>400000){
+      /* رسمة كبيرة: منفتحهاش لوحدها مع فتح البرنامج — البرنامج يفتح بسرعة والرسمة تفتح لما يطلبها */
+      try{ toast('فيه رسمة كبيرة محفوظة ('+d.name+') — افتحها من «رسوماتي»'); }catch(e){}
+      return;
+    }
     currentName=d.name;
     info.textContent='بيفتح '+d.name+' ...';
     setTimeout(function(){
-      try{ applyDxfText(d.text); toast('فتحت '+d.name); }
+      try{ applyDxfText(d.text,function(){ try{ toast('فتحت '+d.name); }catch(e){} }); }
       catch(e){ info.textContent='ملف غير مقروء'; window.appErr&&appErr('مش عارف أفتح الرسمة','الرسمة المحفوظة ممكن تكون تالفة. جرّب تحمّلها من جديد. ('+e.message+')',{ms:12000}); }
     },60);
   }).catch(function(){});
