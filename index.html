@@ -3359,7 +3359,7 @@ cv.addEventListener('pointerup',e=>{
   window.__pickDragged=0;
   pick=[p[0],p[1]];
   try{ if((pickLive()||drawing.active) && navigator.vibrate) navigator.vibrate(8); }catch(e){}
-  showPickBar(needsPoint() || pickLive());
+  showPickBar(needsPoint() || !!window.__idMode);
   coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
   if(!needsPoint() && propArm){
     propArm=false; propMark=[p[0],p[1]];
@@ -4175,6 +4175,8 @@ document.getElementById('btnHome').addEventListener('click',()=>{
   history=[]; loadSample(false); toast('رجعت للبداية');
 });
 function exitTools(){
+  /* لو فيه مقاس لسه مخلصش، نسجّله قبل ما نقفل عشان ما يختفيش من الرسمة */
+  try{ if(measuring && measurePts && measurePts.length>=2){ measureDone.push(measurePts.slice()); } }catch(e){}
   measuring=false; collecting=false; collected=[]; measurePts=[];
   var _measEl=document.getElementById('meas'); if(_measEl) _measEl.classList.remove('open');
   shift={active:false,d1:null,d2:null,dir:null,results:[]};
@@ -4189,7 +4191,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=268;
+var APP_VER=270;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -13511,7 +13513,7 @@ textarea{-webkit-user-select:text !important;user-select:text !important;-webkit
   document.addEventListener('longpress',function(e){ e.preventDefault(); },true);
 })();
 </script>
-<div id="wmCredit">م/ أحمد الدسوقي</div>
+<div id="wmCredit">أحمد الدسوقي</div>
 <style>
 #wmCredit{position:fixed;right:9px;bottom:96px;z-index:70;pointer-events:none;
   font:11px Tahoma,system-ui,sans-serif;color:rgba(201,214,226,.45);letter-spacing:.3px;
