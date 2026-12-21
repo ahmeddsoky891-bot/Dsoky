@@ -4259,7 +4259,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=327;
+var APP_VER=336;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -10555,6 +10555,33 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     T('قص مرجع','Xclip',['XC','XCLIP'],function(){ xclip(); },'قص xclip'),
     T('خط لا نهائي','Xline',['XL','XLINE'],function(){ startT('xline','خط لا نهائي: دوس على نقطتين') },'خط لا نهائي xline مساعد'),
     T('مرجع خارجي','Xref',['XR','XREF'],function(){ underMenu(); },'مرجع xref خارجي'),
+    T('تصحيح الترافيرس','Traverse Adjustment',['TADJ','BOWDITCH','تصحيح ترافيرس','ترافيرس'],function(){ if(typeof tadjPanel==='function') tadjPanel(); },'تصحيح الترافيرس بولدتش bowditch توزيع الخطا الزاويه'),
+    T('الترافرس','Traverse',['TRAVERSE','ترافيرس','ترافرس'],function(){ if(typeof travPanel==='function') travPanel(); },'ترافرس traverse مضلع مساحي اطوال وزوايا'),
+    T('تحليل السطح','Surface Analysis',['SURFANAL','ANALYSIS'],function(){ if(typeof surfAnalyzePanel==='function') surfAnalyzePanel(); },'تحليل السطح مناسيب ميل اتجاه arrows'),
+    T('Breaklines','Breaklines',['BREAK','BREAKLINES'],function(){ if(typeof breakPanel==='function') breakPanel(); },'breaklines حدود السطح كسر المثلثات'),
+    T('جدول النقط','Point Table',['PTTABLE','POINTS'],function(){ if(typeof ptTablePanel==='function') ptTablePanel(); },'جدول النقط نقط احداثيات منسوب'),
+    T('المقطع الطولي','Profile',['PROF','PROFILE'],function(){ if(typeof profPanel==='function') profPanel(); },'مقطع طولي بروفايل profile'),
+    T('جدول كميات بالطبقات','QTO by Layers',['QTO'],function(){ if(typeof qtoPanel==='function') qtoPanel(); },'جدول كميات طبقات qto حصر'),
+    T('تقرير كميات كامل','Quantities Report',['QREP'],function(){ if(typeof qrepPanel==='function') qrepPanel(); },'تقرير كميات كامل حصر خرسانة حديد'),
+    T('حصر الكانات','Stirrups',['STIRRUP'],function(){ if(typeof stirrupPanel==='function') stirrupPanel(); },'حصر الكانات stirrup كانه'),
+    T('الكسوات والأعمدة','Facade Calc',['FACADECALC'],function(){ if(typeof facadeCalcPanel==='function') facadeCalcPanel(); },'كسوات اعمدة facade كلادينج'),
+    T('مكتبة العناصر','Blocks Library',['ARCHLIB','LIBRARY'],function(){ if(typeof archLibPanel==='function') archLibPanel(); },'مكتبة العناصر بلوكات اثاث ابواب'),
+    T('مقارنة رسمتين','Compare Drawings',['CMP'],function(){ if(typeof cmpPanel==='function') cmpPanel(); },'مقارنة رسمتين اختلاف'),
+    T('مقارنة ملفين','Compare Files',['CMPFILES'],function(){ if(typeof cmpFilesPanel==='function') cmpFilesPanel(); },'مقارنة ملفين نقاط'),
+    T('لوحة الطباعة','Print Sheet',['SHEET'],function(){ if(typeof sheetPanel==='function') sheetPanel(); },'لوحة الطباعة plot sheet ورقة'),
+    T('آلة حاسبة','Calculator',['CALC'],function(){ if(typeof appCalc==='function') appCalc(); },'الة حاسبة calculator حساب'),
+    T('محرر نصوص','Text Editor',['NOTEPAD','EDITOR'],function(){ if(typeof appNotepad==='function') appNotepad(); },'محرر نصوص notepad كتابة'),
+    T('خط مميز','Feature Line',['FL','FEATURELINE'],function(){ if(typeof flPanel==='function') flPanel(); },'خط مميز feature line'),
+    T('التقاطعات','Intersections',['INT'],function(){ if(typeof intBuild==='function') intBuild(); },'تقاطعات intersections'),
+    T('شبكة مواسير','Pipe Network',['PIPE'],function(){ if(typeof pipeBuild==='function') pipeBuild(); },'شبكة مواسير pipe network صرف'),
+    T('مقطع نموذجي','Assembly',['ASM','ASSEMBLY'],function(){ if(typeof asmPanel==='function') asmPanel(); },'assembly مقطع نموذجي قطاع'),
+    T('Corridor','Corridor',['CORR','CORRIDOR'],function(){ if(typeof corrBuild==='function') corrBuild(); },'corridor ممر'),
+    T('منحنى المحور','Curve',['CURVE'],function(){ if(typeof curveBuild==='function') curveBuild(); },'منحنى المحور curve radius'),
+    T('خط بزاوية ومسافة','COGO',['COGO'],function(){ if(typeof cogoBuild==='function') cogoBuild(); },'خط بزاوية ومسافة cogo'),
+    T('تسمية المحطات','Station Labels',['STATION','STL','تسمية محطات'],function(){ if(typeof stlRun==='function') stlRun(); },'تسمية المحطات محطات stations محور 0+000'),
+    T('تسمية الأضلاع','Segment Labels',['SEGLABEL','SIDES','تسمية اضلاع'],function(){ if(typeof segLabelRun==='function') segLabelRun(); },'تسمية الأضلاع زاوية ومسافة كل ضلع'),
+    T('بحث في الرسمة','Find in drawing',['FIND','FINDIN','بحث في الرسمة'],function(){ findPanel(); },'بحث في الرسمة ابحث نص كلمة'),
+    T('شبكة إحداثيات','Site Grid Sample',['GRID','SITEGRID','جريد'],function(){ if(window.loadGridSample) window.loadGridSample(); },'شبكة احداثيات تجريبية grid sample مقارنة التصميم'),
   ];
   try{window.__DSOKY_TOOLS=TOOLS;}catch(e){}
 
@@ -15256,7 +15283,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     ['طبقة',['طبقات','تنظيف الطبقات','إعادة تسمية طبقة','نسخ الخصائص','مقياس الخطوط','سماكة الخط']],
     ['تحرير',['تحريك','نسخ','تدوير','مرآة','مقايس','حذف','قص','تمديد','فيليه','شطف','دمج','تقسيم','إزاحة موازية','محاذاة','مصفوفة','تطويل','شد','تعديل المنحني','تعديل نص','تفكيك','ترتيب الرسم','توحيد البولي لاين','تجميع','ليسب']],
     ['رسم',['خط','بولي لاين','دائرة','قوس','مستطيل','مضلع','نص','تهشير','نقطة','خط منحني','قطع ناقص','حلقة','خط لا نهائي','التقاط']],
-    ['قياس',['توقيع النقاط','حاسبة المناسيب','كميات الحفر والردم','محطات وإزاحات','صورة على النقطة','صور الموقع','إحداثيات نقطة','قياس','حصر المساحات','بيانات العنصر','أدوات الواجهات','مقايس','تقرير الرسم','الوحدات','نصف قطر','قطر','علامة مركز','السطح والمناسيب','حصر الحديد']],
+    ['قياس',['توقيع النقاط','حاسبة المناسيب','كميات الحفر والردم','محطات وإزاحات','صورة على النقطة','صور الموقع','إحداثيات نقطة','قياس','حصر المساحات','بيانات العنصر','أدوات الواجهات','مقايس','تقرير الرسم','الوحدات','نصف قطر','قطر','علامة مركز','السطح والمناسيب','حصر الحديد','شبكة إحداثيات']],
     ['البعد',['بعد','بعد زاوي','بعد إحداثي','أبعاد متتابعة','أبعاد من خط أساس','قائد','تعديل الأبعاد','نمط الأبعاد','تجاوز الأبعاد','الترقيم']]
   ];
   var KB=[
@@ -15317,6 +15344,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     ['Xref','XR','إرفاق لوحة خارجية'],['Dimstyle','D','ستايل الأبعاد'],['Mtext','MT','نص متعدد الأسطر'],
     ['Plot','PLOT','الطباعة'],['Appload','AP','تحميل ليسب'],['Units','UNITS','الوحدات والدقة'],['Layer','LA','الطبقات']
   ];
+  var RSTOP={يعني:1,يعنى:1,ايه:1,اي:1,ازاي:1,فين:1,كام:1,ليه:1,ممكن:1,عايز:1,هو:1,هي:1,ده:1,دي:1,كده:1,برضو:1,تمام:1};
   var REF=[
     {k:'طباعه plot ctb pdf مقياس اطبع',a:'الطباعة في أوتوكاد: PLOT (أو Ctrl+P) ← اختار DWG To PDF.pc3 ← Window وحدد الجزء ← Center the plot ← Fit to paper أو مقياس محدد. وملفات CTB هي اللي بتتحكم في سماكة الخطوط حسب لون الطبقة.'},
     {k:'model space paper layout viewport',a:'الرسم في Model Space بمقياس 1:1، والإخراج والطباعة في Layout عن طريق Viewports وتحديد المقياس.'},
@@ -15381,6 +15409,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     {k:'محضر استلام مناسيب حفر بنود',a:'محضر استلام مناسيب الحفر لازم فيه: 1) اسم المشروع والتاريخ والمقاول. 2) جدول النقط: رقم النقطة، إحداثياتها، المنسوب التصميمي، المنسوب المنفذ، والفرق. 3) حد السماحية (±2 سم مثلاً) ومين اتقبل ومين اترفض. 4) ملاحظات التربة لو ظهرت مخالفة. 5) توقيعات: المساح، مهندس الموقع، والاستشاري. وبلاش مناسيب من غير مرجع روبير مكتوب في المحضر.'},
     {k:'wgs84 etm انظمه الاحداثيات مصر',a:'WGS84 نظام عالمي بخطوط الطول والعرض (جيوديسي)، وETM هو إسقاط مستعرض لمصر (Transverse Mercator) بيطلع إحداثيات بمسافة بالمتر. الفرق في الأرقام كبير جداً، فلو المشروع على ETM والجهاز على WGS84 هتلاقي كل النقط في مكان غلط. التحويل بينهم محتاج بارامترات التحويل المعتمدة للمشروع (7 parameters) — خدها من الاستشاري أو من ملف المشروع، ومتخمنهاش.'},
     {k:'ارتفاع الجهاز نسيه المساح تاثير',a:'لو ارتفاع الجهاز غلط أو متناسي: كل المناسيب بتتزح بنفس القيمة (فرق ثابت)، لكن الإحداثيات الأفقية (E وN) مش بتتأثر خالص. يعني التوقيع الأفقي سليم والمناسيب كلها محتاجة تصحيح بقيمة الفرق. لو الفرق مش معروف، اربط على نقطة معلومة المنسوب من جديد.'},
+    {k:'ازاحه موازيه offset مللي مسافه اوتوكاد',a:'الإزاحة في التطبيق: تاب «تحرير» ← «إزاحة موازية» ← اكتب المسافة بالمتر (٥ مللي = 0.005) ← دوس على الخط ← دوس على الناحية اللي عايز النسخة فيها. ولو على أوتوكاد اللابتوب: أمر OFFSET ← اكتب 5 ← Enter ← اختار الخط ← دوس على الناحية.'},
     {k:'ترافرس المضلع الزاويه الزاويه مساحي اقفال',a:'الترافرس: 1) مجموع الزوايا النظرية = (n−2) × 180. 2) الفرق بين المقاس والنظري هو الخطأ الزاوي، توزعه بالتساوي بعلامة معاكسة على الزوايا. 3) تحسب الأطوال والانحرافات وتطلع إحداثيات النقط. 4) خطأ القفل الأفقي والرأسي توزعه على الأطوال بالنسبة (طريقة Bowditch) لو الفرق في حدود السماحية. السماحية بتتحدد من مواصفات المشروع، مش رقم من دماغك.'},
     {k:'منتصف قطعه احداثيات نقطه النص',a:'منتصف قطعة بين نقطتين: E = (E1+E2)/2 و N = (N1+N2)/2. ولو المقصود مركز مستطيل، خد متوسط الأربع نقط. لو المقصود مركز قاعدة على محور، الأفضل تحسبه من محاور التصميم مش من المتوسط.'},
     {k:'بميل القامه ميل القامه فرق القراءه ميزان',a:'لو القامة مايلة بزاوية θ، القراية بتزيد بنسبة (1/cosθ − 1) ≈ θ²/2 بالراديان. عملياً: قامة 1.50 م بميل 2° الفرق حوالي 1 مم بس، وميل 5° الفرق حوالي 6 مم. عشان كده الميل البسيط مش مشكلة، لكن الميل الواضح في مسافات طويلة بيفرق — خلي القامة رأسية بالفقاعة.'},
@@ -15413,10 +15442,11 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     var q=norm(t), best=null, bs=0;
     REF.forEach(function(r){
       var kt=norm(r.k).split(' '), sc=0;
-      kt.forEach(function(w){ if(w && (w.length>=4||/^[a-z]{3}$/.test(w)) && q.indexOf(w)>=0) sc++; });
+      kt.forEach(function(w){ if(RSTOP[w]) return; if(w && (w.length>=4||/^[a-z]{3}$/.test(w)) && q.indexOf(w)>=0) sc++; });
       if(sc>bs){ bs=sc; best=r; }
     });
-    return bs>=1?best:null;
+    if(bs>=1 && best){ best.__bs=bs; return best; }
+    return null;
   }
   function isEnQ(t){ var lat=(t.match(/[A-Za-z]/g)||[]).length, ar=(t.match(/[\u0600-\u06FF]/g)||[]).length; return lat>ar; }
   var STOP={}, ENSTOP={};
@@ -15510,7 +15540,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
         out='<div class="ar" style="font-size:13px;line-height:1.9"><b>'+esc2(ac[0])+'</b> — الاختصار <b>'+esc2(ac[1])+'</b><br>'+esc2(ac[2])+'</div>';
       } else {
         var rf=refFind(txt);
-        if(rf) out='<div class="ar" style="font-size:13px;line-height:1.9">'+esc2(rf.a)+'</div>';
+        if(rf && (rf.__bs||0)>=2) out='<div class="ar" style="font-size:13px;line-height:1.9">'+esc2(rf.a)+'</div>';
       }
     }
     if(!out){
@@ -15537,6 +15567,11 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
         else if((t.al||[]).some(function(a){ return tokHit(norm(a),w); })) sc+=7;
         else if(tt.indexOf(w)>=0) sc+=(w.length>=4?3:2);
       }
+      var nmA=norm(t.ar), nmE=norm(t.en||'');
+      if(nmA.length>=4 && qn.indexOf(nmA)>=0) sc+=12;
+      if(nmE.length>=4 && qn.indexOf(nmE)>=0) sc+=9;
+      var nw=nmA.split(' ').filter(function(w){ return w && w.length>1; });
+      if(nw.length>1 && nw.every(function(w){ return qn.indexOf(w)>=0; })) sc+=9;
       if(glT.some(function(g){ return tokHit(norm(g),norm(t.ar))||tokHit(norm(g),norm(t.en)); })) sc+=16;
       if(sc>0) hits.push({t:t,sc:sc});
     }
@@ -15546,7 +15581,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     if(bestKBsc>=3 && (!top || bestKBsc>=top.sc-1)){
       try{ window.__askAiLast=null; }catch(_){}
       out+='<div class="ar" style="font-size:13px;line-height:1.9">'+esc2(EN?(KBE[KB.indexOf(bestKB)]||bestKB.a):bestKB.a)+'</div>';
-    } else if(top && top.sc>=6){   /* لازم تطابق قوي، مش أي كلمة عابرة */
+    } else if(top && top.sc>=8){   /* لازم تطابق قوي، مش أي كلمة عابرة */
       var t=top.t, loc=locOf(t.ar);
       RUNS.push(t.run);
       try{ window.__askAiLast=t; }catch(_){}
@@ -15599,7 +15634,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     var q=norm(t), best=null, bs=0;
     REF.forEach(function(r){
       var kt=norm(r.k).split(' '), sc=0;
-      kt.forEach(function(w){ if(w && (w.length>=4||/^[a-z]{3}$/.test(w)) && q.indexOf(w)>=0) sc++; });
+      kt.forEach(function(w){ if(RSTOP[w]) return; if(w && (w.length>=4||/^[a-z]{3}$/.test(w)) && q.indexOf(w)>=0) sc++; });
       if(sc>bs){ bs=sc; best=r; }
     });
     return (bs>=2 && best)?('<div class="ar" style="font-size:13px;line-height:1.9">'+esc2(best.a)+'</div>'):null;
@@ -15777,13 +15812,16 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
   function guideFind(t){
     var q=nrmG(t), best=-1, bs=0;
     var qq=' '+q+' ';
+    var lap=/(لابتوب|لاب توب|كمبيوتر|كومبيوتر|laptop|desktop)/.test(q);
     for(var i=0;i<GUIDES.length;i++){
+      if(!lap && String(GUIDES[i].n||'').indexOf('اللابتوب')>=0) continue;
       var pws=nrmG(GUIDES[i].p||'').split(' ').filter(Boolean);
       for(var k=0;k<pws.length;k++){
         if(pws[k] && pws[k].length>=2 && qq.indexOf(' '+pws[k]+' ')>=0) return i;
       }
     }
     GUIDES.forEach(function(g,i){
+      if(!lap && String(g.n||'').indexOf('اللابتوب')>=0) return;
       var kt=g.k.split(' '), sc=0;
       kt.forEach(function(w){ if(w && w.length>2 && q.indexOf(w)>=0) sc++; });
       if(sc>bs){ bs=sc; best=i; }
@@ -16093,7 +16131,8 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       window.__lastGuide=1; return '<span style="color:#9fc6ea">مفيش، كله تمام. تحب نكمل في إيه؟</span>';
     }
     /* تطابق قوي مع المرجع الهندسي يسبق أدلة التطبيق */
-    var rfS=(window.__refStrong?window.__refStrong(t):null);
+    var toolExact=(function(){ try{ var q=nrm(t), L=window.__DSOKY_TOOLS||[]; for(var i=0;i<L.length;i++){ var nm=nrm(L[i].ar||''); if(nm.length>=6 && nm.split(' ').length>1 && q.indexOf(nm)>=0) return true; } }catch(e){} return false; })();
+    var rfS=((!toolExact)&&window.__refStrong?window.__refStrong(t):null);
     if(rfS){ G={i:-1,s:0}; window.__lastGuide=1; return rfS; }
     var gc=guideCmd(t);
     if(gc && G.i>=0){ window.__lastGuide=1; return guideAnswer(gc); }
@@ -16105,7 +16144,8 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     }
     /* ٣) بداية دليل جديد */
     /* سؤال عن أوتوكاد/سيفل/برامج تانية → مرجع هندسي قبل أدلة التطبيق */
-    if(/اوتوكاد|autocad|سيفل|civil|etabs|safe|sap|revit|bim|lod|primavera|navisworks|tekla|برنامج/i.test(t)){
+    var toolWord=(function(){ try{ var q=nrm(t), L=window.__DSOKY_TOOLS||[]; for(var i=0;i<L.length;i++){ var nm=nrm(L[i].ar||''); if(nm && q.indexOf(nm)>=0) return true; var al=L[i].al||[]; for(var j=0;j<al.length;j++){ var an=nrm(al[j]); if(an && an.length>=4 && (' '+q+' ').indexOf(' '+an+' ')>=0) return true; } } }catch(e){} return false; })();
+    if(!toolWord && /اوتوكاد|autocad|سيفل|civil|etabs|safe|sap|revit|bim|lod|primavera|navisworks|tekla|برنامج/i.test(t)){
       var rf0=(window.__refAsk?window.__refAsk(t):null);
       if(rf0){ G={i:-1,s:0}; window.__lastGuide=1; return rf0; }
     }
@@ -16616,7 +16656,9 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
     'كبر دماغك':['','متشغلش بالك.'],
     'طنش':['','اتجاهل.'],
     'الدنيا ماشيه':['','الحال مستقر.'],
-    'على ضمانتي':['','تأكيد قوي إن الكلام صح.']
+    'على ضمانتي':['','تأكيد قوي إن الكلام صح.'],
+    'الكيان':['بيانات العنصر','الكيان هو أي عنصر في الرسمة: خط أو بولي لاين أو نص أو بلوك. تختار العنصر وتشوف بياناته (النوع والطبقة والطول والمساحة) وتعدّلها.'],
+    'الكيانات':['بيانات العنصر','الكيانات هي عناصر الرسمة كلها: خطوط وبولي لاينات ونصوص وبلوكات.']
   };
   function nrm(s){
     s=(window.__egyFix?window.__egyFix(s):s);
