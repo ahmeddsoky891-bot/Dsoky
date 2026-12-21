@@ -2484,11 +2484,22 @@ function draw(){
   if(window.__pickMark && (pickLive()||drawing.active)){
     const pm=window.__pickMark;
     const q=toScreen(pm.x,pm.y);
+    const big=!!window.__tablePick;            /* اختيار نقط الجدول: علامة أكبر وأوضح */
+    const arm=big?11:6, ring=big?9:0;
     ctx.save();
-    ctx.strokeStyle='rgba(255,255,255,0.85)'; ctx.lineWidth=1.2; ctx.lineCap='round';
+    ctx.lineCap='round';
+    if(big){
+      ctx.strokeStyle='rgba(0,0,0,0.55)'; ctx.lineWidth=3.6;
+      ctx.beginPath();
+      ctx.moveTo(q[0]-arm,q[1]); ctx.lineTo(q[0]+arm,q[1]);
+      ctx.moveTo(q[0],q[1]-arm); ctx.lineTo(q[0],q[1]+arm);
+      ctx.stroke();
+    }
+    ctx.strokeStyle='rgba(255,255,255,0.88)'; ctx.lineWidth=1.2;
     ctx.beginPath();
-    ctx.moveTo(q[0]-6,q[1]); ctx.lineTo(q[0]+6,q[1]);
-    ctx.moveTo(q[0],q[1]-6); ctx.lineTo(q[0],q[1]+6);
+    ctx.moveTo(q[0]-arm,q[1]); ctx.lineTo(q[0]+arm,q[1]);
+    ctx.moveTo(q[0],q[1]-arm); ctx.lineTo(q[0],q[1]+arm);
+    if(ring){ ctx.moveTo(q[0]+ring,q[1]); ctx.arc(q[0],q[1],ring,0,Math.PI*2); }
     ctx.stroke();
     ctx.fillStyle='rgba(0,230,118,0.95)';
     ctx.beginPath(); ctx.arc(q[0],q[1],1.8,0,Math.PI*2); ctx.fill();
@@ -2565,7 +2576,7 @@ cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;
 });
 let pick=null;
 function needsPoint(){ return shift.active || drawing.active || collecting || measuring || !!profPick; }
-function pickLive(){ try{ return needsPoint() || !!window.__flowActive || !!window.__idMode || !!flow; }catch(e){ return needsPoint(); } }
+function pickLive(){ if(window.__tablePick) return true; try{ return needsPoint() || !!window.__flowActive || !!window.__idMode || !!flow; }catch(e){ return needsPoint(); } }
 /* ================= DSOKY-117 : محطات وإزاحات عن محور (STATION/OFFSET) ================= */
 window.__so={axis:null, rows:[], last:null};
 function soReset(){
@@ -4265,8 +4276,10 @@ function exitTools(){
   draw();
 }
 var APP_VER=407;
+var APP_TAG='w2';   /* لافتة نسخة الويب بس — الرقم 407 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
-try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
+try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent=appVerLabel()+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
   try{
     if(document.getElementById('updBar')) return;
@@ -8370,7 +8383,7 @@ function featsPanel(){
     'واجهة لمس معمولة للإيد في الموقع، ومقاسات ثابتة على أي زوم'
   ],'#ffa76b');
 
-  h+='<div class="card"><div class="ar" style="font-size:12px;color:#8fa2b8;text-align:center">الإصدار v'+APP_VER+' · E/ أحمد الدسوقي</div></div>';
+  h+='<div class="card"><div class="ar" style="font-size:12px;color:#8fa2b8;text-align:center">الإصدار '+appVerLabel()+' · E/ أحمد الدسوقي</div></div>';
   openPanel('مميزات الأبلكيشن', h);
   lvlKeepOpen();
 }
@@ -9950,7 +9963,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   /* ---------- إعدادات ---------- */
   function cadSettings(){
     openPanel('إعدادات كاد',
-      '<div class="card"><div class="small ar">PEGCAD — إصدار '+APP_VER+'</div>'
+      '<div class="card"><div class="small ar">PEGCAD — إصدار '+appVerLabel()+'</div>'
      +'<button class="primary" id="cadSetLay">لوحة الطبقات: إظهار / طي</button>'
      +'<button id="cadSetSnap">التقاط النقط</button>'
      +'<button id="cadSetLisp">ليسب</button>'
@@ -14033,6 +14046,51 @@ function ui(msg,btns,opt){
 }
 function askPoint(msg){ return ui(msg,[{t:'خلصت / Enter',v:null}],{setup:function(done){return tapListen(function(w){done([w[0],w[1],0]);});}}); }
 try{ window.__askPoint=askPoint; }catch(e){}
+/* اختيار نقطة بعلامة بتتحرك مع الصباع: العلامة فوق صباعك ٤٦ بكسل + العدسة المكبّرة،
+   وشيل صباعك = تثبيت النقطة. (askPoint العادي مالوش علامة متحركة) */
+function askPointLive(msg){
+  window.__tablePick=true;
+  var fin=function(){ window.__tablePick=false; try{ window.__pickMark=null; draw(); }catch(e){} };
+  return ui(msg,[{t:'خلصت / Enter',v:null}],{setup:function(done){
+    var down=0, multi=false;
+    function put(e){
+      try{
+        var r=cv.getBoundingClientRect(), pc=pickClientXY(e);
+        var w=toWorld(pc[0]-r.left, pc[1]-r.top);
+        window.__pickMark={x:w[0],y:w[1]};
+        try{ if(coord) coord.value='X= '+w[0].toFixed(3)+'   Y= '+w[1].toFixed(3); }catch(q){}
+        schedDraw();
+        return w;
+      }catch(x){ return null; }
+    }
+    function loupe(e){ try{ var pc=pickClientXY(e); showLoupe(pc[0],pc[1]); }catch(q){} }
+    function dn(e){ if(e&&e.isPrimary===false) return; down++; if(down>1) multi=true; loupe(e); put(e); }
+    function mv(e){ if(!down || multi) return; loupe(e); put(e); }
+    function up(e){
+      if(e&&e.isPrimary===false) return;
+      if(down>0) down--;
+      if(multi){ if(down===0) multi=false; return; }
+      if(down>0) return;
+      var w=put(e);
+      try{ hideLoupe(); }catch(q){}
+      try{ window.__pickMark=null; draw(); }catch(q){}
+      if(w) done([w[0],w[1],0]);
+    }
+    function cx(){ down=0; multi=false; try{ hideLoupe(); }catch(q){} }
+    /* بابل مش كابتشر: لازم يشتغل بعد هاندلرز الكانفس نفسها عشان مايمسحوش العلامة */
+    cv.addEventListener('pointerdown',dn);
+    cv.addEventListener('pointermove',mv);
+    cv.addEventListener('pointerup',up);
+    cv.addEventListener('pointercancel',cx);
+    return function(){
+      cv.removeEventListener('pointerdown',dn);
+      cv.removeEventListener('pointermove',mv);
+      cv.removeEventListener('pointerup',up);
+      cv.removeEventListener('pointercancel',cx);
+    };
+  }}).then(function(v){ fin(); return v; },function(e){ fin(); throw e; });
+}
+try{ window.__askPointLive=askPointLive; }catch(e){}
 function askVal(msg,kind){
   return ui(msg,[{t:'تمام',input:1},{t:'الافتراضي / Enter',v:null}],{input:kind}).then(function(v){
     if(v===null||v===undefined||String(v).trim()==='') return null;
@@ -16718,7 +16776,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     return String(x||'').toLowerCase()
       .replace(/[\u064B-\u0652\u0670\u0640]/g,'')
       .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
-      .replace(/[^\w\u0600-\u06FF]+/g,' ').replace(/\s+/g,' ').trim()
+      .replace(/[\u060C\u061B\u061F\u066A-\u066D\u06D4\u00AB\u00BB\u2018\u2019\u201C\u201D]/g,' ').replace(/[^\w\u0600-\u06FF]+/g,' ').replace(/\s+/g,' ').trim()
       .split(' ').filter(Boolean).map(function(w){
         w=w.replace(/^ال/,'').replace(/^بال/,'').replace(/^وال/,'').replace(/^لل/,'');
         return (window.__EGY_SYN&&window.__EGY_SYN[w])||w;
@@ -16880,10 +16938,10 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
   window.__kb=[];
   function kbItems(){ try{ return Array.isArray(window.__kb)?window.__kb:[]; }catch(e){ return []; } }
   function kbScore(kn,n){ return simScore(n,kn); }
-  var __kbIdx=null, __kbRef=null, __kbDF=null, __kbN=0;
+  var __kbIdx=null, __kbRef=null, __kbDF=null, __kbN=0, __kbExact=null;
   function kbToks(x){ return contentToks(x); }
   function kbBuildIdx(){
-    var L=kbItems(), out=[], df={};
+    var L=kbItems(), out=[], df={}; var ex={};
     for(var i=0;i<L.length;i++){
       var it=L[i]||{};
       var vs=[it.q||''].concat((it.alt&&it.alt.length)?it.alt:[]);
@@ -16895,7 +16953,10 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       }
       out.push({toks:toks, it:it});
     }
-    __kbIdx=out; __kbDF=df; __kbN=out.length; __kbRef=L;
+    for(var z=0;z<L.length;z++){ var zz=L[z]||{}; var ks=[zz.q||''].concat((zz.alt&&zz.alt.length)?zz.alt:[]);
+      for(var kk=0;kk<ks.length;kk++){ var kn=lNrm(ks[kk]); if(!kn) continue;
+        if(ex.hasOwnProperty(kn)){ if(ex[kn]!==zz) ex[kn]=null; } else ex[kn]=zz; } }
+    __kbExact=ex; __kbIdx=out; __kbDF=df; __kbN=out.length; __kbRef=L;
   }
   function kbIdf(t){
     var n=__kbN||1, d=(__kbDF&&__kbDF[t])||0;
@@ -16903,12 +16964,13 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
   }
   function kbScorePair(qT, kT){
     if(!qT.length || !kT.length) return 0;
-    var i,j, wK=0, hitK=0, usedQ={};
+    var i,j, wK=0, hitK=0, usedQ={}, exactOnly=(qT.length===1);
     for(i=0;i<kT.length;i++){
       var wk=kbIdf(kT[i]); wK+=wk;
       for(j=0;j<qT.length;j++){
         if(usedQ[j]) continue;
-        if(tokEq(kT[i],qT[j])){ hitK+=wk; usedQ[j]=1; break; }
+        var same=(kT[i]===qT[j]);
+        if(same || (!exactOnly && tokEq(kT[i],qT[j]))){ hitK += (same? wk : wk*0.97); usedQ[j]=1; break; }
       }
     }
     var wQ=0, hitQ=0;
@@ -16923,18 +16985,39 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     var qT=kbToks(n);
     if(!qT.length) return null;
     if(!__kbIdx || __kbRef!==window.__kb) kbBuildIdx();
-    var best=null, bs=0, blen=1e9;
+    /* ١) تطابق حرفي بعد التنظيم: الأدق والأولوية على أي تقدير */
+    if(__kbExact && __kbExact.hasOwnProperty(n)){ if(__kbExact[n]) return {item:__kbExact[n],score:100,exact:1}; return null; }
+    /* ٢) سؤال من كلمة واحدة: لازم كلمة واحدة بس تطابق بالظبط، وإلا نسأل توضيح بدل التخمين */
+    if(qT.length<=2){
+      var hit=null, cnt=0;
+      for(var i=0;i<__kbIdx.length;i++){
+        var e=__kbIdx[i];
+        for(var j=0;j<e.toks.length;j++){
+          if(e.toks[j].length===1 && e.toks[j][0]===qT[0]){ cnt++; hit=e.it; break; }
+        }
+      }
+      return (cnt===1)?{item:hit,score:100,exact:1}:null;
+    }
+    var best=null, bs=0, blen=1e9, bs2=0;
     for(var i=0;i<__kbIdx.length;i++){
       var e=__kbIdx[i], sc=0;
       for(var j=0;j<e.toks.length;j++){
         var s2=kbScorePair(qT, e.toks[j]);
         if(s2>sc) sc=s2;
       }
-      if(sc>bs || (sc===bs && e.toks[0].length<blen)){ bs=sc; best=e.it; blen=e.toks[0].length; }
+      if(sc>bs || (sc===bs && e.toks[0].length<blen)){ if(best && best!==e.it) bs2=Math.max(bs2,bs); bs=sc; best=e.it; blen=e.toks[0].length; }
+      else if(sc>bs2 && e.it!==best) bs2=sc;
     }
-    return (bs>=62)?{item:best,score:bs}:null;
+    if(bs<70) return null;
+    /* ٣) تعادل قريب بين إجابتين مختلفتين: نسأل توضيح بدل إجابة غلط */
+    if(bs2>=bs-2 && bs<90) return null;
+    return {item:best,score:bs};
   };
-  window.__kbCount=function(){ return kbItems().length; };
+window.__EGY_SYN={عاوز:'عايز',عاوزه:'عايز',عاوزة:'عايز',رايد:'عايز',محتاج:'عايز',نفسي:'عايز',عايزين:'عايز',
+ دلوك:'دلوقتي',دلوكيت:'دلوقتي',دلوقتى:'دلوقتي',وين:'فين',كيف:'ازاي',ليش:'ليه',علشان:'عشان',طيب:'طب',
+ بقا:'بقى',بردو:'برضه',ايوا:'ايوه',ازاى:'ازاي',إزاي:'ازاي',إمتى:'امتى',إيه:'ايه',يعنى:'يعني',اديني:'هات',
+ دوقتي:'دلوقتي',هسه:'دلوقتي',خش:'ادخل',اطلع:'اخرج',حود:'لف',عدي:'اعبر',طوالي:'على طول',كوردينيت:'احداثيات',كوردينات:'احداثيات',كوردنت:'احداثيات',كوردنيت:'احداثيات',مقاس:'قياس',مقاسات:'قياس',مساحه:'حصر',احداثي:'احداثيات',احداثيه:'احداثيات',اوايم:'قايم',اويم:'قايم',اقوايم:'قايم',ارقم:'ترقيم',قوايم:'قايم'};
+try{ if(typeof module!=='undefined' && module.exports) module.exports={lNrm,contentToks,simScore,tokEq,kbBuildIdx,kbScorePair}; }catch(e){}  window.__kbCount=function(){ return kbItems().length; };
   function kbHtml(it){
     return '<b>'+esc(it.q)+'</b><br><span style="font-size:14px">'+esc(it.a).replace(/\n/g,'<br>')+'</span>'
       +'<br><span style="color:#9fc6ea;font-size:12px">من معرفة التطبيق (محفوظة جوه البرنامج، شغالة من غير نت)</span>';
@@ -17534,7 +17617,9 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     var cur=kbGet();
     try{ window.__kb=(cur&&cur.items)||[]; }catch(e){}
     try{
-      fetch('kb.json').then(function(r){ return r.ok?r.json():null; }).then(function(j){
+      /* ?v= بلافتة النسخة: عشان الملف الجديد مايتخدمش من كاش السيرفس وركر القديم في أول فتحة بعد التحديث */
+      var _kbq='kb.json?v='+encodeURIComponent((typeof APP_TAG!=='undefined'&&APP_TAG)?APP_TAG:APP_VER);
+      fetch(_kbq).then(function(r){ return r.ok?r.json():null; }).then(function(j){
         if(!j||!Array.isArray(j.items)) return;
         try{ localStorage.setItem('pegcad_kb', JSON.stringify(j)); }catch(e){}
         window.__kb=j.items;
@@ -18031,13 +18116,25 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
     }catch(e){}
     return out;
   }
-  function drawTable(rows,title){
+  /* حدود الرسمة: shapes الجاية من DXF مالهاش b، فلازم نحسبها من النقط نفسها
+     (قبل كده كان بيرجع 1e18 ويحط الجدول في اللانهاية والزوم يبقى صفر) */
+  function ext(){
+    try{ computeBounds(); if(bounds && isFinite(bounds.minX) && isFinite(bounds.maxX) && bounds.maxX>bounds.minX && bounds.maxY>bounds.minY)
+      return {minx:bounds.minX, miny:bounds.minY, maxx:bounds.maxX, maxy:bounds.maxY}; }catch(e){}
     var minx=1e18,miny=1e18,maxx=-1e18,maxy=-1e18;
     for(var i=0;i<shapes.length;i++){
-      var b=shapes[i]&&shapes[i].b; if(!b) continue;
+      var sh=shapes[i]||{}, b=sh.b;
+      if(!b && sh.pts && sh.pts.length){ try{ b=bboxOf(sh.pts); }catch(e){} }
+      if(!b && sh.p){ b=[sh.p[0],sh.p[1],sh.p[0],sh.p[1]]; }
+      if(!b && sh.c && sh.r!=null){ b=[sh.c[0]-sh.r,sh.c[1]-sh.r,sh.c[0]+sh.r,sh.c[1]+sh.r]; }
+      if(!b) continue;
       if(b[0]<minx)minx=b[0]; if(b[1]<miny)miny=b[1]; if(b[2]>maxx)maxx=b[2]; if(b[3]>maxy)maxy=b[3];
     }
-    if(!isFinite(minx)){ minx=0;miny=0;maxx=10;maxy=10; }
+    if(!(maxx>minx) || !(maxy>miny)){ minx=0;miny=0;maxx=10;maxy=10; }
+    return {minx:minx,miny:miny,maxx:maxx,maxy:maxy};
+  }
+  function drawTable(rows,title){
+    var ex=ext(), minx=ex.minx, miny=ex.miny, maxx=ex.maxx, maxy=ex.maxy;
     var W=Math.max(maxx-minx,1e-6), H=Math.max(maxy-miny,1e-6);
     var th=2.5;
     var pad=1.6*th, rh=2.0*th, trh=2.4*th;
@@ -18071,23 +18168,41 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
       T(fmt(rows[q].nn), x2+w3/2, y, th);
     }
     try{ if(layers && !layers.has(LAY)) layers.set(LAY,true); }catch(e){}
+    try{ window.__dsokyLastTable=[x0,y0,x3,yb]; }catch(e){}
     mutateShapes(function(){ for(var z=0;z<out.length;z++){ shapes.push(out[z]); } });
     try{ saveDrawn(); }catch(e){}
     try{ draw(); }catch(e){}
     return out.length;
   }
+  /* زووم على الرسمة + الجدول مع بعض بالظبط (fit العادي بيقص ٢٪ من الأطراف فكان بيقطع آخر عمود) */
+  function fitBox(bb){
+    var w=cv.clientWidth||cv.width, h=cv.clientHeight||cv.height;
+    var dw=Math.max(bb[2]-bb[0],1e-9), dh=Math.max(bb[3]-bb[1],1e-9);
+    var s=Math.min(w/dw,h/dh)*0.9;
+    view.scale=s; view.fitScale=s;
+    view.ox=w/2-((bb[0]+bb[2])/2)*s;
+    view.oy=h/2+((bb[1]+bb[3])/2)*s;
+    draw();
+  }
   function build(rows){
     if(!rows || !rows.length) return;
     drawTable(rows, todayStr());
-    try{ fit(); }catch(e){ try{ draw(); }catch(e2){} }
+    try{
+      var tb=window.__dsokyLastTable, ex=ext();
+      if(tb && isFinite(tb[0])){
+        var bb=[Math.min(ex.minx,tb[0]), Math.min(ex.miny,tb[3]), Math.max(ex.maxx,tb[2]), Math.max(ex.maxy,tb[1])];
+        var px=(bb[2]-bb[0])*0.02+1e-6, py=(bb[3]-bb[1])*0.02+1e-6;
+        fitBox([bb[0]-px, bb[1]-py, bb[2]+px, bb[3]+py]);
+      } else { fit(); }
+    }catch(e){ try{ fit(); }catch(e2){ try{ draw(); }catch(e3){} } }
     toast('الجدول اترسم على يمين الرسمة — '+rows.length+' نقطة');
   }
   function pickManual(){
-    var AP=window.__askPoint||((typeof askPoint==='function')?askPoint:null);
+    var AP=window.__askPointLive||window.__askPoint||((typeof askPoint==='function')?askPoint:null);
     if(!AP){ toast('مش قادر أحدد نقط'); return; }
     var pts=[];
     function loop(){
-      AP('دوس على النقطة '+(pts.length+1)+' — «خلصت» لما تخلص').then(function(p){
+      AP('النقطة '+(pts.length+1)+' — حرّك صباعك وشيله عشان تثبّتها. «خلصت» لما تخلص').then(function(p){
         if(!p){ done(); return; }
         pts.push({n:pts.length+1, e:p[0], nn:p[1]});
         loop();
