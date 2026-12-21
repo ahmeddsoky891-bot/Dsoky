@@ -17,7 +17,7 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
 })();
 </script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -28,6 +28,7 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <title>PEGCAD - فتح ملفات DXF و DWG (أوتوكاد) على الموبايل</title>
+<meta name="claude:search" content="PEGCAD: a mobile CAD viewer for DXF and DWG files. Open drawings, zoom and pan, measure distances and angles, pick point coordinates, number columns, calculate quantities and stake out points. Dark blue interface in Arabic, similar to AutoCAD viewers.">
 <meta name="description" content="PEGCAD: افتح ملفات DXF و DWG بتاعت الشغل على الموبايل، شوف الرسمة، قيس المسافات، واحسب الحصر والكميات.">
 <meta name="application-name" content="PEGCAD">
 <meta property="og:title" content="PEGCAD">
@@ -1071,6 +1072,7 @@ body.bbhide #quickbar{display:none}
   </div>
   <div class="row">
     <button id="numCsv">تصدير القائمة CSV</button>
+    <button id="numShowBtn">الأرقام: تلقائي</button>
   </div>
 </div>
 <div id="txtbox">
@@ -1595,7 +1597,7 @@ function layout(){
 }
 function resize(){
   const r=cv.getBoundingClientRect();
-  const dpr=Math.min(3,window.devicePixelRatio||1);   /* دقة أعلى للشاشات عالية الكثافة مع حد أقصى لحماية الأداء */
+  const dpr=Math.min(shapes.length>30000?2:3,window.devicePixelRatio||1);   /* وضوح أعلى للرسمات العادية، ودقة ٢ للرسمات الضخمة عشان السرعة */
   cv.width=Math.max(1,Math.round(r.width*dpr)); cv.height=Math.max(1,Math.round(r.height*dpr));
   ctx.setTransform(dpr,0,0,dpr,0,0); draw();
 }
@@ -1661,43 +1663,116 @@ function toWorld(sx,sy){
 }
 
 const loupeEl=document.getElementById('loupe'), lctx=loupeEl.getContext('2d');
-let loupeOn=false, loupeSource=null;
-const LOUPE_CSS=120, LOUPE_ZOOM=6;
+let loupeOn=false;
+const LOUPE_CSS=104, LOUPE_ZOOM=5;
+try{
+  loupeEl.width=loupeEl.height=Math.round(LOUPE_CSS*Math.max(2,Math.min(3,window.devicePixelRatio||2)));
+  loupeEl.style.width=loupeEl.style.height=LOUPE_CSS+'px';
+}catch(e){}
+/* العدسة: رسم فيكتور حاد (مش صورة متكبّرة) + نقطة صغيرة في النص بدل علامة الزائد */
+function loupeDot(){
+  const k=loupeEl.width/LOUPE_CSS, c=loupeEl.width/2;
+  lctx.beginPath(); lctx.arc(c,c,2.6*k,0,6.2832); lctx.fillStyle='rgba(0,0,0,.55)'; lctx.fill();
+  lctx.beginPath(); lctx.arc(c,c,1.6*k,0,6.2832); lctx.fillStyle='#00e676'; lctx.fill();
+}
+function loupeVector(wx,wy){
+  try{
+    if(window.view3d && window.view3d.on) return false;
+    if(shapes.length>80000) return false;
+    const W=loupeEl.width, H=loupeEl.height, k=W/LOUPE_CSS;
+    const sc=view.scale*LOUPE_ZOOM*k;
+    if(!(sc>0)) return false;
+    const half=(W/2)/sc;
+    const bx0=wx-half, bx1=wx+half, by0=wy-half, by1=wy+half;
+    const hid=layers.size>0;
+    const cx=W/2, cy=H/2;
+    const X=function(x){ return cx+(x-wx)*sc; }, Y=function(y){ return cy-(y-wy)*sc; };
+    lctx.setTransform(1,0,0,1,0,0);
+    lctx.globalAlpha=1;
+    lctx.fillStyle='#0b0f14'; lctx.fillRect(0,0,W,H);
+    lctx.lineJoin='round'; lctx.lineCap='round'; lctx.lineWidth=1.25*k;
+    let curCol=null;
+    for(let i=0;i<shapes.length;i++){
+      const s=shapes[i]; if(!s) continue;
+      const kd=s.kind;
+      if(kd==='point'){
+        if(!s.p || s.p[0]<bx0||s.p[0]>bx1||s.p[1]<by0||s.p[1]>by1) continue;
+        if(hid && !visible(s.layer)) continue;
+        lctx.fillStyle='#ffd166'; lctx.fillRect(X(s.p[0])-1.6*k,Y(s.p[1])-1.6*k,3.2*k,3.2*k);
+        continue;
+      }
+      if(kd!=='line'&&kd!=='poly'&&kd!=='circle'&&kd!=='arc'&&kd!=='ellipse'&&kd!=='donut') continue;
+      if(hid && !visible(s.layer)) continue;
+      let b=s.b;
+      if(!b){
+        if(s.pts){ let a0=1e300,a1=1e300,a2=-1e300,a3=-1e300; for(let q=0;q<s.pts.length;q++){ const pp=s.pts[q]; if(pp[0]<a0)a0=pp[0]; if(pp[0]>a2)a2=pp[0]; if(pp[1]<a1)a1=pp[1]; if(pp[1]>a3)a3=pp[1]; } b=[a0,a1,a2,a3]; }
+        else if(s.c){ const rr=(s.r||s.r1||Math.max(s.rx||0,s.ry||0)||0); b=[s.c[0]-rr,s.c[1]-rr,s.c[0]+rr,s.c[1]+rr]; }
+      }
+      if(b && (b[2]<bx0||b[0]>bx1||b[3]<by0||b[1]>by1)) continue;
+      const col=s.col||'#7fd1ff';
+      if(col!==curCol){ lctx.strokeStyle=col; curCol=col; }
+      lctx.beginPath();
+      if(kd==='line'||kd==='poly'){
+        const p=s.pts; if(!p||p.length<2) continue;
+        lctx.moveTo(X(p[0][0]),Y(p[0][1]));
+        for(let q=1;q<p.length;q++) lctx.lineTo(X(p[q][0]),Y(p[q][1]));
+        if(s.closed) lctx.closePath();
+        if(s.fill && kd==='poly'){ lctx.save(); lctx.globalAlpha=0.38; lctx.fillStyle=col; lctx.fill(); lctx.restore(); }
+      } else if(kd==='circle'){
+        lctx.arc(X(s.c[0]),Y(s.c[1]),Math.max(0.6,s.r*sc),0,6.2832);
+      } else if(kd==='arc'){
+        lctx.arc(X(s.c[0]),Y(s.c[1]),Math.max(0.6,s.r*sc),-s.a2,-s.a1);
+      } else if(kd==='ellipse'){
+        const co=Math.cos(s.rot||0), si=Math.sin(s.rot||0);
+        for(let e=0;e<=48;e++){
+          const tt=e/48*6.2832, ex=s.rx*Math.cos(tt), ey=s.ry*Math.sin(tt);
+          const qx=X(s.c[0]+ex*co-ey*si), qy=Y(s.c[1]+ex*si+ey*co);
+          if(e===0) lctx.moveTo(qx,qy); else lctx.lineTo(qx,qy);
+        }
+      } else if(kd==='donut'){
+        const ox=X(s.c[0]), oy=Y(s.c[1]);
+        lctx.moveTo(ox+Math.max(0.6,s.r2*sc),oy); lctx.arc(ox,oy,Math.max(0.6,s.r2*sc),0,6.2832);
+        lctx.moveTo(ox+Math.max(0.6,s.r1*sc),oy); lctx.arc(ox,oy,Math.max(0.6,s.r1*sc),0,6.2832);
+      }
+      lctx.stroke();
+    }
+    try{
+      if(visible('نقاط')){
+        lctx.fillStyle='#ff6b6b';
+        for(const pt of points){
+          if(pt.x<bx0||pt.x>bx1||pt.y<by0||pt.y>by1) continue;
+          lctx.beginPath(); lctx.arc(X(pt.x),Y(pt.y),3.5*k,0,6.2832); lctx.fill();
+        }
+      }
+    }catch(e){}
+    loupeDot();
+    return true;
+  }catch(err){ return false; }
+}
 function showLoupe(clientX,clientY){
   const r=cv.getBoundingClientRect();
   if(!r.width||!r.height) return;
-  const dpr=cv.width/r.width;
-  const sx=(clientX-r.left)*dpr, sy=(clientY-r.top)*dpr;
-  const half=(LOUPE_CSS/2/LOUPE_ZOOM)*dpr;
-  lctx.clearRect(0,0,loupeEl.width,loupeEl.height);
-  lctx.fillStyle='#0b0f14'; lctx.fillRect(0,0,loupeEl.width,loupeEl.height);
-  /* جهّز لقطة نظيفة واحدة عند بدء اللمس؛ لا نعيد رسم ملف CAD بالكامل مع كل حركة إصبع */
-  if(!loupeSource){
-    const __prevLoupeClean=window.__loupeClean;
-    try{
-      window.__loupeClean=true;
-      draw();
-      loupeSource=document.createElement('canvas');
-      loupeSource.width=cv.width; loupeSource.height=cv.height;
-      loupeSource.getContext('2d').drawImage(cv,0,0);
-    }catch(e){ loupeSource=null; }
-    finally{ window.__loupeClean=__prevLoupeClean; try{ schedDraw(); }catch(e){} }
+  let done=false;
+  try{ const w=toWorld(clientX-r.left, clientY-r.top); done=loupeVector(w[0],w[1]); }catch(e){ done=false; }
+  if(!done){
+    /* احتياطي (3D أو رسمة ضخمة): صورة من الشاشة بدقة عالية */
+    const dpr=cv.width/r.width;
+    const sx=(clientX-r.left)*dpr, sy=(clientY-r.top)*dpr;
+    const half=(LOUPE_CSS/2/LOUPE_ZOOM)*dpr;
+    lctx.setTransform(1,0,0,1,0,0);
+    lctx.clearRect(0,0,loupeEl.width,loupeEl.height);
+    lctx.fillStyle='#0b0f14'; lctx.fillRect(0,0,loupeEl.width,loupeEl.height);
+    try{ lctx.imageSmoothingEnabled=true; lctx.imageSmoothingQuality='high'; }catch(e){}
+    try{ lctx.drawImage(cv, sx-half, sy-half, half*2, half*2, 0,0, loupeEl.width, loupeEl.height); }catch(e){}
+    loupeDot();
   }
-  try{ lctx.drawImage(loupeSource||cv, sx-half, sy-half, half*2, half*2, 0,0, loupeEl.width, loupeEl.height); }catch(e){}
-  /* علامة زائد صغيرة وثابتة في مركز العدسة مثل واجهات CAD الدقيقة */
-  const c=loupeEl.width/2;
-  lctx.save();
-  lctx.lineCap='square'; lctx.lineWidth=2.2;
-  lctx.strokeStyle='rgba(0,0,0,.8)';
-  lctx.beginPath(); lctx.moveTo(c-9,c); lctx.lineTo(c+9,c); lctx.moveTo(c,c-9); lctx.lineTo(c,c+9); lctx.stroke();
-  lctx.strokeStyle='#ffffff'; lctx.lineWidth=1.35;
-  lctx.beginPath(); lctx.moveTo(c-8,c); lctx.lineTo(c+8,c); lctx.moveTo(c,c-8); lctx.lineTo(c,c+8); lctx.stroke();
-  lctx.restore();
-  /* ثابتة فوق على الشمال */
-  loupeEl.style.left='8px'; loupeEl.style.top='8px';
+  /* تحت الشريط فوق على الشمال، وتنقل لليمين لو صباعك قريب منها */
+  let left=8, top=Math.round(r.top)+6;
+  if(clientX<LOUPE_CSS+70 && clientY<r.top+LOUPE_CSS+90) left=Math.max(8,window.innerWidth-LOUPE_CSS-8);
+  loupeEl.style.left=left+'px'; loupeEl.style.top=top+'px';
   loupeEl.style.display='block';
 }
-function hideLoupe(){ loupeEl.style.display='none'; loupeSource=null; }
+function hideLoupe(){ loupeEl.style.display='none'; }
 
 let buckets=null;
 const __NOFILL=[];
@@ -1831,7 +1906,36 @@ function fastDrawOn(){
   try{ clearTimeout(__fastT); }catch(e){}
   __fastT=setTimeout(function(){ window.__fastDraw=0; try{ draw(); }catch(e){} },220);
 }
+var __numNL=null;
+/* الرسمات القديمة (قبل التعديل) مفيهاش طول القطعة: نقدّره من أقرب رقمين */
+function chainSegEst(s){
+  try{
+    if(!__numNL){ __numNL=[]; for(const t of labelShapes){ if(t.kind==='text' && t.drn===1 && t.p) __numNL.push(t); } }
+    if(__numNL.length<2 || __numNL.length>2000) return null;
+    var a=null,b=null,da=1e18,db=1e18;
+    for(var i=0;i<__numNL.length;i++){
+      var t=__numNL[i], q=(t.np||t.p), d=Math.hypot(q[0]-s.p[0], q[1]-s.p[1]);
+      if(d<da){ b=a; db=da; a=t; da=d; } else if(d<db){ b=t; db=d; }
+    }
+    if(!a||!b) return null;
+    var qa=(a.np||a.p), qb=(b.np||b.p);
+    return Math.hypot(qa[0]-qb[0], qa[1]-qb[1]);
+  }catch(e){ return null; }
+}
+function ensureDpr(){
+  try{
+    var cw=cv.clientWidth, ch=cv.clientHeight; if(!cw||!ch) return;
+    var want=Math.min(shapes.length>30000?2:3, window.devicePixelRatio||1);
+    var cur=cv.width/cw;
+    if(Math.abs(cur-want)>0.05){
+      cv.width=Math.max(1,Math.round(cw*want)); cv.height=Math.max(1,Math.round(ch*want));
+      ctx.setTransform(want,0,0,want,0,0);
+    }
+  }catch(e){}
+}
 function draw(){
+  __numNL=null;
+  try{ ensureDpr(); }catch(e){}
   try{ offBarSync(); }catch(e){}
   try{ stakeBarSync(); }catch(e){}
   try{ soBarSync(); }catch(e){}
@@ -2016,14 +2120,33 @@ function draw(){
       let th, tx, ty;
       if(s.dr){
         var zrT=1; try{ zrT=view.scale/(view.fitScale||view.scale); }catch(e){}
+        var _numAl=1;
         if(s.drn===1){
-          /* أرقام الترقيم تظهر عند التقريب فقط؛ وعند إبعاد العرض تتحول لنقطة خافتة */
-          if(zrT<0.72){
-            ctx.save(); ctx.globalAlpha=0.28; ctx.beginPath();
-            ctx.arc(p[0],p[1],2.0,0,Math.PI*2); ctx.fillStyle=s.col||'#ffe066'; ctx.fill(); ctx.restore();
+          /* الرقم: بيبان لما تقرّب، ولما تبعّد بيخفت لحد ما يختفي وتفضل نقطة صغيرة بس */
+          th=(s.h||2.5)*view.scale;
+          var _nm=window.__numShow||'auto';
+          if(_nm==='always' && th<9) th=9;     /* «دايمًا»: الرقم يفضل مقروء حتى لو بعيد */
+          if(_nm!=='always'){
+            if(!__numNL){ __numNL=[]; for(const _t of labelShapes){ if(_t.kind==='text' && _t.drn===1 && _t.p) __numNL.push(_t); } }
+            var _ng=1e18;
+            if(__numNL.length>1 && __numNL.length<=2000){
+              var _sx=(s.np||s.p)[0], _sy=(s.np||s.p)[1];
+              for(var _j=0;_j<__numNL.length;_j++){
+                var _t2=__numNL[_j]; if(_t2===s) continue;
+                var _dd=Math.hypot((_t2.np||_t2.p)[0]-_sx,(_t2.np||_t2.p)[1]-_sy);
+                if(_dd<_ng) _ng=_dd;
+              }
+            }
+            var _spx=_ng*view.scale;
+            _numAl=(_spx>=90)?1:((_spx<=45)?0:(_spx-45)/45);
+            if(_nm==='hide') _numAl=0;
+          }
+          if(th<6 || _numAl<=0.03){
+            ctx.save(); ctx.globalAlpha=0.4; ctx.beginPath(); ctx.arc(p[0],p[1],2.2,0,6.2832);
+            ctx.fillStyle=s.col||'#ffe066'; ctx.fill(); ctx.restore();
             continue;
           }
-          th=Math.max(7.5,Math.min(9,(s.h||2.5)*view.scale));
+          if(th>14) th=14;
         } else if(s.fixed){
           th=(s.fs||12);                   /* pinned on the sheet: same size and always visible at any zoom */
         } else {
@@ -2060,6 +2183,7 @@ function draw(){
           if(!got && !s.noclash) continue;   /* crowded at this zoom and no room found */
         }
         labelPts.push([r1,t1,r2,t2]);
+        ctx.globalAlpha=_numAl;
         if(s.drn===1){
           var _mc=s.col||'#ffe066';
           ctx.strokeStyle=_mc; ctx.lineWidth=1.2;
@@ -2071,16 +2195,30 @@ function draw(){
         ctx.textAlign='center'; ctx.textBaseline='middle';
         ctx.fillText(s.t, lx2, ly2);
         ctx.textAlign='start'; ctx.textBaseline='alphabetic';
+        ctx.globalAlpha=1;
         continue;
       } else {
         th=(s.h||2.5)*view.scale;
-        if(s.drn===2){ if(th<7) continue; if(th>12) th=12; }
+        var _a2=1;
+        if(s.drn===2){
+          if(th<7) continue; if(th>16) th=16;
+          var _slv=s.sl;
+          if(typeof _slv!=='number' && /^\d+(\.\d+)?$/.test(String(s.t))) _slv=chainSegEst(s);
+          if(typeof _slv==='number' && (window.__numShow||'auto')!=='always'){
+            var _sp2=_slv*view.scale;
+            _a2=(_sp2>=120)?1:((_sp2<=60)?0:(_sp2-60)/60);
+            if((window.__numShow||'auto')==='hide') _a2=0;
+            if(_a2<=0.03) continue;
+          }
+        }
         else if(th<5.5) continue;
         tx=p[0]; ty=p[1];
+        ctx.globalAlpha=_a2;
       }
       ctx.font=(s.drn===2?th:Math.min(22,Math.max(9,th))).toFixed(1)+'px system-ui,sans-serif';
       ctx.fillStyle=s.col||'#8fa2b8';
       ctx.fillText(s.t,tx,ty);
+      ctx.globalAlpha=1;
     } else if(s.kind==='lead' && s.pts && s.pts.length>1 && s.t){
       const a0=toScreen(s.pts[0][0],s.pts[0][1]), a1=toScreen(s.pts[1][0],s.pts[1][1]);
       const dir=(a1[0]>=a0[0])?1:-1;
@@ -2232,20 +2370,13 @@ function draw(){
     ctx.restore();
   })();
 
-  if(!window.__loupeClean && pick && !window.__idMode){
+  if(pick){
+    /* علامة صغيرة بس: حلقة + نقطة (من غير خطوط طول الشاشة) */
     const q=toScreen(pick[0],pick[1]);
     ctx.save();
-    ctx.strokeStyle='rgba(255,255,255,0.62)'; ctx.lineWidth=1;
-    ctx.beginPath();
-    ctx.moveTo(0,q[1]); ctx.lineTo(w,q[1]);
-    ctx.moveTo(q[0],0); ctx.lineTo(q[0],h);
-    ctx.stroke();
-    /* علامة + بدل المربع */
-    ctx.strokeStyle='#4dd2ff'; ctx.lineWidth=3.4; ctx.lineCap='round';
-    ctx.beginPath();
-    ctx.moveTo(q[0]-9,q[1]); ctx.lineTo(q[0]+9,q[1]);
-    ctx.moveTo(q[0],q[1]-9); ctx.lineTo(q[0],q[1]+9);
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(q[0],q[1],4.2,0,6.2832);
+    ctx.strokeStyle='rgba(255,77,109,0.95)'; ctx.lineWidth=1.3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(q[0],q[1],1.3,0,6.2832); ctx.fillStyle='#ffffff'; ctx.fill();
     ctx.restore();
   }
   if(contours && contours.length){
@@ -2262,7 +2393,7 @@ function draw(){
     ctx.save(); ctx.strokeStyle='#4dd2ff'; ctx.lineWidth=2; ctx.setLineDash([8,5]);
     ctx.beginPath(); ctx.moveTo(A2[0],A2[1]); ctx.lineTo(B2[0],B2[1]); ctx.stroke(); ctx.restore();
   }
-  if(!window.__loupeClean && snapHit){
+  if(snapHit){
     const q=toScreen(snapHit[0],snapHit[1]);
     const kk=snapHit[2]||0;
     ctx.save(); ctx.strokeStyle='#ff9f1a'; ctx.lineWidth=2;
@@ -2278,7 +2409,7 @@ function draw(){
     ctx.fillText(kk===1?'منتصف':(kk===2?'مركز':'نقطة'), q[0]-12, q[1]-12);
     ctx.restore();
   }
-  if(!window.__loupeClean && propMark){
+  if(propMark){
     const q=toScreen(propMark[0],propMark[1]);
     ctx.save(); ctx.strokeStyle='#4dd2ff'; ctx.lineWidth=2;
     ctx.beginPath(); ctx.arc(q[0],q[1],10,0,Math.PI*2); ctx.stroke(); ctx.restore();
@@ -2318,42 +2449,22 @@ function draw(){
     }
     ctx.restore();
   }
-  if(!window.__loupeClean && window.__idMark){
-    /* إحداثي نقطة: معيّن + تقاطع + سهم أخضر بيشاور على النقطة (زي الأوتوكاد) */
+  if(window.__idMark){
     const q=toScreen(window.__idMark[0],window.__idMark[1]);
     ctx.save();
-    ctx.strokeStyle='rgba(255,255,255,0.55)'; ctx.lineWidth=1; ctx.lineCap='round';
-    ctx.beginPath();
-    ctx.moveTo(q[0]-18,q[1]); ctx.lineTo(q[0]+18,q[1]);
-    ctx.moveTo(q[0],q[1]-18); ctx.lineTo(q[0],q[1]+18);
-    ctx.stroke();
-    ctx.strokeStyle='#63d98a'; ctx.lineWidth=2.2; ctx.lineJoin='round';
-    ctx.beginPath();
-    ctx.moveTo(q[0]-11,q[1]); ctx.lineTo(q[0],q[1]-11); ctx.lineTo(q[0]+11,q[1]); ctx.lineTo(q[0],q[1]+11);
-    ctx.closePath(); ctx.stroke();
-    /* السهم */
-    const ax1=q[0]+44, ay1=q[1]+44, ax2=q[0]+15, ay2=q[1]+15;
-    ctx.strokeStyle='#63d98a'; ctx.lineWidth=4; ctx.lineCap='round';
-    ctx.beginPath(); ctx.moveTo(ax1,ay1); ctx.lineTo(ax2,ay2); ctx.stroke();
-    const dx=ax2-ax1, dy=ay2-ay1, dl=Math.sqrt(dx*dx+dy*dy)||1;
-    const ux=dx/dl, uy=dy/dl, bx=ax2-ux*13, by=ay2-uy*13;
-    const px=-uy, py=ux;
-    ctx.fillStyle='#63d98a';
-    ctx.beginPath();
-    ctx.moveTo(ax2,ay2);
-    ctx.lineTo(bx+px*6, by+py*6);
-    ctx.lineTo(bx-px*6, by-py*6);
-    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle='#57aab4'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.arc(q[0],q[1],5,0,6.2832); ctx.stroke();
+    ctx.fillStyle='#eef3f7'; ctx.beginPath(); ctx.arc(q[0],q[1],1.6,0,6.2832); ctx.fill();
     ctx.restore();
   }
-  if(!window.__loupeClean && window.__pickMark && (pickLive()||drawing.active)){
+  if(window.__pickMark && (pickLive()||drawing.active)){
     const pm=window.__pickMark;
     const q=toScreen(pm.x,pm.y);
     ctx.save();
     ctx.strokeStyle='rgba(255,255,255,0.85)'; ctx.lineWidth=1.2; ctx.lineCap='round';
     ctx.beginPath();
-    ctx.moveTo(q[0]-11,q[1]); ctx.lineTo(q[0]+11,q[1]);
-    ctx.moveTo(q[0],q[1]-11); ctx.lineTo(q[0],q[1]+11);
+    ctx.moveTo(q[0]-6,q[1]); ctx.lineTo(q[0]+6,q[1]);
+    ctx.moveTo(q[0],q[1]-6); ctx.lineTo(q[0],q[1]+6);
     ctx.stroke();
     ctx.fillStyle='rgba(0,230,118,0.95)';
     ctx.beginPath(); ctx.arc(q[0],q[1],1.8,0,Math.PI*2); ctx.fill();
@@ -2413,17 +2524,17 @@ function showLayerPanel(){
 
 // interaction
 let dragging=false,lastX=0,lastY=0,moved=false,downX=0,downY=0;
-cv.addEventListener('pointerdown',e=>{try{e.preventDefault();if(cv.setPointerCapture&&e.pointerId!=null)cv.setPointerCapture(e.pointerId);}catch(_cap){} dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;downX=e.clientX;downY=e.clientY;window.__pickDragged=0;
-  /* استخدم نفس إزاحة علامة الاختيار فوق الإصبع عند بداية اللمس، وليس عند الحركة/الإفلات فقط */
-  const _pcd=pickClientXY(e);
-  loupeOn=true; showLoupe(_pcd[0],_pcd[1]);
+cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;downX=e.clientX;downY=e.clientY;window.__pickDragged=0;
+  loupeOn=false;
+  let _pc0=[e.clientX,e.clientY];
+  try{ if(pickLive()){ loupeOn=true; _pc0=pickClientXY(e); showLoupe(_pc0[0],_pc0[1]); } }catch(err){}
   try{
     if(pickLive()){
       const rr0=cv.getBoundingClientRect();
-      const s0=toWorld(_pcd[0]-rr0.left, _pcd[1]-rr0.top);
+      const s0=toWorld(_pc0[0]-rr0.left, _pc0[1]-rr0.top);
       const p0=applySnap(s0[0],s0[1]);
       pick=[p0[0],p0[1]];
-      coord.value='X= '+pick[0].toFixed(3)+'   Y= '+pick[1].toFixed(3);
+      coord.value='X= '+p0[0].toFixed(3)+'   Y= '+p0[1].toFixed(3);
       draw();
     }
   }catch(err){}
@@ -3188,7 +3299,7 @@ function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) retu
   }
   b.style.display = v?'flex':'none'; }
 function clearPick(){ pick=null; snapHit=null; window.__pickMark=null; showPickBar(false); }
-/* لو أداة «إحداثي نقطة» كانت شغالة وقفلناها بأداة تانية، ننضّف حالتها */
+/* لو أداة «إحداثي نقطة» شغالة وفتحنا أداة تانية، نقفلها عشان «حفظ النقطة» يشتغل صح */
 function endIdModeIfOn(){
   try{
     if(!window.__idMode) return;
@@ -3198,7 +3309,7 @@ function endIdModeIfOn(){
   }catch(e){}
 }
 /* العلامة بتتحسب فوق صباعك بحوالي ٤٦ بكسل عشان تشوف النقطة اللي بتختارها */
-window.__pickOffsetY = 46;  /* حافظ على الإزاحة الأصلية 46px لإظهار المؤشر فوق الإصبع */
+window.__pickOffsetY = 46;  /* العلامة فوق صباعك شوية، والزوم فوق على الشمال بيوريك نفس النقطة */
 function pickClientXY(e){
   var oy=(typeof window.__pickOffsetY==='number')?window.__pickOffsetY:0;
   var rect=cv.getBoundingClientRect();
@@ -3206,55 +3317,17 @@ function pickClientXY(e){
   if(y < rect.top+18) y=e.clientY;      /* قريب من أعلى الشاشة: مانطلعش بره */
   return [e.clientX, y];
 }
-/* حدّث علامة إحداثي النقطة عند الإفلات أيضًا؛ اللمسة الثابتة قد لا تولّد pointermove */
-function updateIdMarkAt(e){
-  if(!window.__idMode) return false;
-  try{
-    var rr=cv.getBoundingClientRect();
-    var pc=pickClientXY(e);
-    var w=toWorld(pc[0]-rr.left,pc[1]-rr.top);
-    if(!w || !isFinite(w[0]) || !isFinite(w[1])) return true;
-    var q=w;
-    try{ var sn=applySnap(w[0],w[1]); if(sn&&isFinite(sn[0])&&isFinite(sn[1])) q=sn; }catch(_sn){}
-    window.__idMark=[q[0],q[1]];
-    try{ coord.value='X= '+q[0].toFixed(3)+'   Y= '+q[1].toFixed(3); }catch(_co){}
-    schedDraw();
-  }catch(_idErr){}
-  return true;
-}
 
 cv.addEventListener('pointermove',e=>{
   if(pinch) return;
-  if(window.__idMode){
-    try{
-      var rr0=cv.getBoundingClientRect();
-      var pc0=pickClientXY(e);
-      var w0=toWorld(pc0[0]-rr0.left, pc0[1]-rr0.top);
-      if(w0){
-        var q0=w0;
-        try{ var s0=applySnap(w0[0],w0[1]); if(s0&&isFinite(s0[0])) q0=s0; }catch(_e0){}
-        window.__idMark=[q0[0],q0[1]];
-        try{ coord.value='X= '+q0[0].toFixed(3)+'   Y= '+q0[1].toFixed(3); }catch(_e1){}
-        if(loupeOn) showLoupe(pc0[0],pc0[1]);
-        schedDraw();
-      }
-    }catch(_e2){}
-    return;
-  }
   if(!dragging) return;
-  if(pickLive() && !window.__idMode){
-    e.preventDefault();
+  if(pickLive()){
     const rr=cv.getBoundingClientRect();
-    /* استخدم آخر عينة حركة فعلية لتقليل القفز عند سحب السهم على شاشات اللمس */
-    const _events=(e.getCoalescedEvents?e.getCoalescedEvents():null);
-    const _pe=(_events&&_events.length)?_events[_events.length-1]:e;
-    const _pc=pickClientXY(_pe);
+    const _pc=pickClientXY(e);
     const p0=toWorld(_pc[0]-rr.left, _pc[1]-rr.top);
-    if(Math.hypot(e.clientX-downX,e.clientY-downY)>1.5) window.__pickDragged=1;
-    /* حافظ على الالتقاط أثناء السحب بدل تعطيله بمجرد تحرك الإصبع؛ هذا يجعل القياس أدق */
-    pick=applySnap(p0[0],p0[1]);
-    if(!pick || !isFinite(pick[0]) || !isFinite(pick[1])) pick=[p0[0],p0[1]];
-    window.__pickMark=null;
+    if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>6) window.__pickDragged=1;
+    if(window.__pickDragged){ pick=[p0[0],p0[1]]; snapHit=null; window.__pickMark=null; }
+    else { pick=applySnap(p0[0],p0[1]); }
     if(!pick) pick=[p0[0],p0[1]];
     coord.value='X= '+pick[0].toFixed(3)+'   Y= '+pick[1].toFixed(3);
     if(loupeOn) showLoupe(_pc[0],_pc[1]);
@@ -3268,27 +3341,24 @@ cv.addEventListener('pointermove',e=>{
   if(loupeOn){ var _pcf=pickClientXY(e); showLoupe(_pcf[0],_pcf[1]); }
 });
 cv.addEventListener('pointerup',e=>{
-  dragging=false; try{if(cv.releasePointerCapture&&e.pointerId!=null&&cv.hasPointerCapture(e.pointerId))cv.releasePointerCapture(e.pointerId);}catch(_rel){} loupeOn=false; hideLoupe();
-  /* أداة إحداثي النقطة: ثبّت آخر موضع عند الإفلات حتى لو لم تحدث pointermove أثناء اللمسة */
-  if(window.__idMode){ updateIdMarkAt(e); return; }
+  dragging=false; loupeOn=false; hideLoupe();
   if(moved) return;
   if(window.__eraseMode){
     try{
       const re0=cv.getBoundingClientRect();
-      const _per=pickClientXY(e);
-      const pw=toWorld(_per[0]-re0.left,_per[1]-re0.top);
+      const pw=toWorld(e.clientX-re0.left,e.clientY-re0.top);
       if(pw && window.__dsokyEraseAt(pw)) return;
     }catch(e0){}
   }
   const r=cv.getBoundingClientRect();
   const _pcu=pickClientXY(e);
   const p0=toWorld(_pcu[0]-r.left,_pcu[1]-r.top);
-  const _snapped=applySnap(p0[0],p0[1]);
-  const p=(_snapped && isFinite(_snapped[0]) && isFinite(_snapped[1]))?_snapped:[p0[0],p0[1]];
+  const p = window.__pickDragged ? [p0[0],p0[1]] : applySnap(p0[0],p0[1]);
   window.__rawPick=[p0[0],p0[1]];
   if((pickLive()||drawing.active) && !window.__idMode){ try{ window.__pickMark={x:p[0],y:p[1]}; }catch(e){} }
   window.__pickDragged=0;
   pick=[p[0],p[1]];
+  try{ if((pickLive()||drawing.active) && navigator.vibrate) navigator.vibrate(8); }catch(e){}
   showPickBar(needsPoint() || pickLive());
   coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
   if(!needsPoint() && propArm){
@@ -4119,7 +4189,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=266;
+var APP_VER=267;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -8390,6 +8460,21 @@ function nearestOnLine(wx,wy,tol){
   return found?[bx,by]:null;
 }
 
+/* التقاط النقطة: الأقرب لصباعك هو اللي يتختار. المدى الواسع (120 بكسل) بس لأدوات الترقيم عشان مراكز القوايم */
+function pickSnapCentre(x,y){
+  var wide=false;
+  try{ wide=!!(drawing && (drawing.tool==='num'||drawing.tool==='numonly')) || !!window.__flowActive; }catch(e){}
+  if(wide){
+    var a=nearestSnap(x,y, 120/view.scale, 3);
+    return a || nearestSnap(x,y, 34/view.scale, null);
+  }
+  var pt=nearestSnap(x,y, 40/view.scale, 3), any=nearestSnap(x,y, 34/view.scale, null);
+  if(pt && any){
+    var dp=Math.hypot(pt[0]-x,pt[1]-y), da=Math.hypot(any[0]-x,any[1]-y);
+    return (da+8/view.scale<dp) ? any : pt;
+  }
+  return pt || any;
+}
 function applySnap(x,y){
   snapHit=null;
   if(window.__faceOverride){
@@ -8408,9 +8493,7 @@ function applySnap(x,y){
   var want=window.__pickKind||'centre';
   var s=null;
   if(want==='centre'){
-    /* نطاق التقاط محدود بالبكسل؛ لا تسحب الاختيار إلى مركز بعيد عن موضع اللمس */
-    s=nearestSnap(x,y, 24/view.scale, 3);        /* the centre dot: a POINT entity */
-    if(!s) s=nearestSnap(x,y, 24/view.scale, null);
+    s=pickSnapCentre(x,y);
   } else {
     var ln=nearestOnLine(x,y, 40/view.scale);    /* a face: the nearest point on the line itself */
     if(ln) s=[ln[0],ln[1],0];
@@ -8603,7 +8686,7 @@ function drawChain(){
       var mx=(q[k][0]+q[k-1][0])/2 + nx*th*0.9;
       var my=(q[k][1]+q[k-1][1])/2 + ny*th*0.9;
       out.push({kind:'text',p:[mx,my],t:cum.toFixed(3),h:th,layer:'رسم',col:'#6ee7a0',
-        b:[mx,my,mx,my],drn:2});
+        b:[mx,my,mx,my],drn:2,sl:Math.hypot(q[k][0]-q[k-1][0], q[k][1]-q[k-1][1])});
     }
   }
   mutateShapes(function(){ for(var z=0;z<out.length;z++){ shapes.push(out[z]); drawn.push(out[z]); } });
@@ -8646,10 +8729,56 @@ function numDrawTable(){
   mutateShapes(function(){ for(var z=0;z<out.length;z++){ shapes.push(out[z]); drawn.push(out[z]); } });
   saveDrawn(); draw(); toast('اتكتب جدول '+pts.length+' قويم تحت الرسمة');
 }
+(function(){
+  var K='pegcad_numshow', modes=['auto','always','hide'];
+  var names={auto:'الأرقام: تلقائي',always:'الأرقام: دايمًا',hide:'الأرقام: مخفية'};
+  try{ var m=localStorage.getItem(K); window.__numShow=(modes.indexOf(m)>=0)?m:'auto'; }catch(e){ window.__numShow='auto'; }
+  var b=document.getElementById('numShowBtn'); if(!b) return;
+  b.textContent=names[window.__numShow];
+  b.addEventListener('click',function(){
+    var i=(modes.indexOf(window.__numShow)+1)%modes.length; window.__numShow=modes[i];
+    try{ localStorage.setItem(K,window.__numShow); }catch(e){}
+    b.textContent=names[window.__numShow];
+    try{ draw(); }catch(e){}
+  });
+})();
 function showNumbers(){
   var rows=drawing.numRows||[];
   if(!rows.length){ toast('مفيش قوائم مرقمة'); return; }
   showText('ترقيم القوائم — '+rows.length+' قويم\n\n'+rows.join('\n'));
+}
+/* اقلب E/N: يبدّل X مع Y لكل العناصر والنقط (لو الملف داخل بترتيب Northing/Easting) — ويتراجع عنه بزرار التراجع */
+function swapEN(){
+  if(!shapes.length && !points.length){ toast('مفيش رسمة تتقلب'); return; }
+  try{ snap(); }catch(e){}
+  var half=Math.PI/2;
+  function sp(q){ return (q && q.length>=2) ? [q[1],q[0]].concat(q.slice(2)) : q; }
+  var map=new Map();
+  function sw(s0){
+    var c=Object.assign({},s0);
+    if(c.pts) c.pts=c.pts.map(sp);
+    if(c.p) c.p=sp(c.p);
+    if(c.np) c.np=sp(c.np);
+    if(c.c) c.c=sp(c.c);
+    if(c.b && c.b.length>=4) c.b=[c.b[1],c.b[0],c.b[3],c.b[2]];
+    if(typeof c.nx==='number' && typeof c.ny==='number'){ var t0=c.nx; c.nx=c.ny; c.ny=t0; }
+    if(c.kind==='arc' && typeof s0.a1==='number' && typeof s0.a2==='number'){ c.a1=gNorm(half-s0.a2); c.a2=gNorm(half-s0.a1); }
+    if(c.kind==='ellipse' && typeof c.rot==='number') c.rot=half-c.rot;
+    map.set(s0,c);
+    return c;
+  }
+  shapes=shapes.map(sw);
+  fills=(fills||[]).map(function(f){ return map.get(f)||f; });
+  inserts=(inserts||[]).map(function(it){ if(!it||!it.pt) return it; var c=Object.assign({},it); c.pt=sp(it.pt); return c; });
+  points=points.map(function(q){ var c=Object.assign({},q); c.x=q.y; c.y=q.x; return c; });
+  drawn=shapes.filter(function(x){ return x.dr; });
+  measurePts=[]; buckets=null; snapIdx=null; labelShapes=null;
+  try{ segIdx=null; }catch(e){}
+  try{ window.__idMark=null; window.__angPts=[]; window.__pickMark=null; }catch(e){}
+  try{ clearPick(); }catch(e){}
+  try{ saveDrawn(); }catch(e){}
+  fit(); draw();
+  toast('اتبدّل E مع N — دوس تراجع لو عايز ترجع');
 }
 function groupOf(s){
   if(!s || !s.g) return [s];
@@ -9872,8 +10001,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     try{ if(window.view3d&&window.view3d.on) exit3d(); }catch(e){}
     try{ FLOW=null; fbar(false); }catch(e){}
     try{ endFlow(); }catch(e){}
-    try{ flow=null; FLOW=null; tapPt=null; tapMoved=false; }catch(e){}
-    try{ dragging=false; moved=false; loupeOn=false; hideLoupe(); }catch(e){}
+    try{ flow=null; tapPt=null; }catch(e){}
     idMode=true;
     window.__idMode=true;
     window.__idMark=null;
@@ -9902,11 +10030,12 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     if(moved){ dragging=false; loupeOn=false; hideLoupe(); showPickBar(false); return; }
     var q=[0,0];
     try{
-      var r1=cv.getBoundingClientRect();
-      /* نفس مركز السهم المزاح 46px هو مرجع الإحداثيات عند الإفلات */
-      var pc1=pickClientXY(e);
-      q=toWorld(pc1[0]-r1.left, pc1[1]-r1.top)||[0,0];
-      try{ var qs=applySnap(q[0],q[1]); if(qs&&isFinite(qs[0])&&isFinite(qs[1])) q=qs; }catch(e2){}
+      if(pick && isFinite(pick[0]) && isFinite(pick[1])){ q=[pick[0],pick[1]]; }   /* نفس النقطة اللي العدسة وريتهالك بالظبط */
+      else{
+        var r1=cv.getBoundingClientRect(), _pci=pickClientXY(e);
+        q=toWorld(_pci[0]-r1.left, _pci[1]-r1.top)||[0,0];
+        try{ var qs=applySnap(q[0],q[1]); if(qs&&isFinite(qs[0])) q=qs; }catch(e2){}
+      }
     }catch(err){}
     try{ coord.value='X= '+q[0].toFixed(3)+'   Y= '+q[1].toFixed(3); }catch(e3){}
     try{ window.__idMark=[q[0],q[1]]; }catch(e4){}
@@ -13064,18 +13193,15 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
     for(var i=0;i<lines.length;i++){
       var line=lines[i].trim();
       if(!line || line.charAt(0)==='#' || line.charAt(0)===';') continue;
-      /* Keep the original tokens: filtering non-numeric point IDs first shifts E/N columns. */
+      /* نسيب الأعمدة زي ما هي: لو فيه اسم نقطة نصّي مينفعش نشيله وإلا E/N يتزحزحوا */
       var tk=line.split(/[\s,;\t]+/).filter(function(x){ return x!==''; });
       var ord=order||'auto', name='', e=NaN, n=NaN, z=0;
-      if(ord==='auto'){
-        /* Auto mode treats 4+ columns as Point,E,N,Z; use ENZ/NEZ explicitly otherwise. */
-        ord=tk.length>=4?'PENZ':'ENZ';
-      }
+      if(ord==='auto') ord=tk.length>=4?'PENZ':'ENZ';
       if(ord==='PENZ'){
         if(tk.length<3) continue;
         name=tk[0]; e=numberAt(tk[1]); n=numberAt(tk[2]);
         if(tk.length>3){ var pz=numberAt(tk[3]); if(Number.isFinite(pz)) z=pz; }
-      } else if(ord==='NEZ') {
+      } else if(ord==='NEZ'){
         e=numberAt(tk[1]); n=numberAt(tk[0]);
         if(tk.length>2){ var nz=numberAt(tk[2]); if(Number.isFinite(nz)) z=nz; }
       } else {
@@ -13270,7 +13396,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
   function csv(){
     if(!ST.rows.length){ toast('اعمل المقارنة الأول'); return; }
     var out=['No,DesignPoint,SitePoint,DesignE,DesignN,SiteE,SiteN,dE_mm,dN_mm,dTotal_mm,dZ_mm,Status,Match,Note'];
-    function csvCell(v){ var x=String(v==null?'':v); return /[\",\r\n]/.test(x)?'\"'+x.replace(/\"/g,'\"\"')+'\"':x; }
+    function csvCell(v){ var x=String(v==null?'':v); return /[",\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x; }
     ST.rows.forEach(function(r,i){
       var vals=[i+1, r.d.name||'', (r.s&&r.s.name)||'',
         r.d.e.toFixed(3), r.d.n.toFixed(3),
@@ -13413,6 +13539,25 @@ textarea{-webkit-user-select:text !important;user-select:text !important;-webkit
   window.addEventListener('orientationchange',pos);
   setTimeout(pos,400); setTimeout(pos,1000); setTimeout(pos,2000); setTimeout(pos,3500);
   setInterval(pos,700);
+})();
+</script>
+<style>
+html,body{overscroll-behavior:none}
+</style>
+<script>
+/* الشاشة تفضل منوّرة وانت شغال في الموقع (لو المتصفح بيدعمها) */
+(function(){
+  var lock=null;
+  function req(){
+    try{
+      if(!('wakeLock' in navigator) || document.visibilityState!=='visible' || lock) return;
+      navigator.wakeLock.request('screen').then(function(l){
+        lock=l; l.addEventListener('release',function(){ lock=null; });
+      }).catch(function(){});
+    }catch(e){}
+  }
+  document.addEventListener('pointerdown',req,{passive:true});
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') req(); });
 })();
 </script>
 </body>
