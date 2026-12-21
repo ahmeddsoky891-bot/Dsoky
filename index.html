@@ -4259,7 +4259,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=336;
+var APP_VER=337;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -16335,7 +16335,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
   var MISS_KEY='pegcad_ask_miss', KEY_KEY='pegcad_ai_key', PROV_KEY='pegcad_ai_prov', MODE_KEY='pegcad_ai_mode';
   function ls(k,d){ try{ var v=localStorage.getItem(k); return v===null?d:v; }catch(e){ return d; } }
   function lset(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-  function aiMode(){ return ls(MODE_KEY,'off'); }        /* off | miss | always */
+  function aiMode(){ return ls(MODE_KEY,'miss'); }        /* off | miss | always */
   function aiKey(){ return ls(KEY_KEY,''); }
   function aiProv(){ return ls(PROV_KEY,'openai'); }
 
@@ -16349,6 +16349,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     a.unshift({q:s,n:1,ts:Date.now()}); missSave(a);
   };
   window.aiMissCount=function(){ return missAll().length; };
+  window.aiClearHistory=function(){ try{localStorage.removeItem('pegcad_ai_history_v2');}catch(e){} toast('ذاكرة المحادثة اتمسحت'); };
 
   window.aiMissPanel=function(){
     var a=missAll();
@@ -16439,39 +16440,81 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     }
     return out.join('، ');
   }
+  /* ذاكرة محادثة قصيرة للمساعد: تحفظ آخر 10 تبادلات على نفس الجهاز */
+  var AI_HISTORY_KEY='pegcad_ai_history_v2';
+  function aiHistory(){
+    try{ var a=JSON.parse(ls(AI_HISTORY_KEY,'[]')); return Array.isArray(a)?a.slice(-10):[]; }
+    catch(e){ return []; }
+  }
+  function aiHistorySave(a){ lset(AI_HISTORY_KEY,JSON.stringify(a.slice(-10))); }
+  function aiSafeError(j,fallback){
+    if(j && j.error) return j.error.message||j.error.status||fallback;
+    return fallback;
+  }
   window.aiRemote=function(q,img){
-    var key=aiKey(), prov=aiProv();
-    if(!key) return Promise.reject(new Error('مفيش مفتاح'));
-    var sys='انت مساعد تطبيق PEGCAD: تطبيق أوتوكاد ومساحة على الموبايل. جاوب بالعامية المصرية في سطرين بالكتير، وقول اسم الأداة وفين مكانها بالظبط. لو المستخدم باعت صورة أو لقطة من شاشته: بص على الصورة، قول له هو واقف فين، وبعدها ادّيه خطوات مرقّمة (١. ٢. ٣.) لدوس إيه بالظبط عشان يكمّل. دي أدوات التطبيق: '+catalogText();
-    var p;
+    var key=aiKey(), prov=aiProv(), question=String(q||'').trim();
+    if(!key) return Promise.reject(new Error('ضيف مفتاح الذكاء الاصطناعي من إعدادات المساعد الأول.'));
+    if(!question && !(img&&img.dataUrl)) return Promise.reject(new Error('اكتب سؤالك الأول.'));
+    var sys=[
+      'أنت المساعد الشخصي الذكي المدمج داخل تطبيق DSOKY DXF / PEGCAD، وهو تطبيق CAD هندسي ومساحة يعمل على الموبايل.',
+      'افهم العامية المصرية الطبيعية، اختلافات الكتابة والأخطاء الإملائية والاختصارات والمصطلحات الإنجليزية المكتوبة بالعربي، مثل: اوفست، trim، بلوك، لاير، اسكيل، بلوت، سناب، بولي لاين. لا تطلب إعادة صياغة السؤال لمجرد أنه عامي.',
+      'أجب عن الأسئلة العامة والعلمية والتعليمية والتقنية والهندسية، وليس التطبيق فقط. في الهندسة اشرح المفهوم والحل خطوة بخطوة، واكتب المعادلات والوحدات والافتراضات، وراجع الوحدات والنتيجة. غطِّ الهندسة المدنية والمعمارية والميكانيكية والكهربائية والمساحة والطرق والإنشاءات والرسم الفني وCAD وDXF.',
+      'أنت خبير شرح للتطبيق. قائمة الأدوات الفعلية المتاحة: '+catalogText()+'. لما المستخدم يسأل عن ميزة، اشرح وظيفتها وطريقة الوصول لها واستخدامها بخطوات مرقمة، واذكر اسم الزر كما يظهر في التطبيق.',
+      'لا تخترع زرار أو قائمة أو ميزة أو مكانها. لو البيانات لا تكفي لتأكيد مكان وظيفة، اطلب لقطة شاشة أو اسم الشاشة بدل تعليمات مضللة. فرّق بين المعلومة المؤكدة والاستنتاج.',
+      'لو المستخدم أرسل صورة شاشة، حلل العناصر الظاهرة فقط، وحدد مكانه في الواجهة بقدر ما تسمح الصورة، ثم اشرح الخطوات التالية. لا تدّعي رؤية شيء غير ظاهر.',
+      'اكتب إجابة مفهومة ومباشرة. السؤال البسيط بإجابة قصيرة، والهندسي أو التعليمي بتفصيل كافٍ من غير اختصار مخل. استخدم نقاط وعناوين عند الحاجة، ولا تفرض حد سطرين.',
+      'لو السؤال محتاج بيانات ناقصة، اسأل سؤال توضيحي واحد محدد. لا تدّعي اليقين ولا تخترع أرقام أو مراجع.',
+      'في الحسابات الإنشائية أو الكهربائية أو أي موضوع سلامة، وضّح الافتراضات وحدود الإجابة ونبّه لمراجعة مهندس مختص قبل التنفيذ الفعلي.',
+      'حافظ على سياق المحادثة السابقة وافهم الإشارات زي: ده، دي، كمل، وطب بعد كده.'
+    ].join('\n');
+    var hist=aiHistory(), resultPromise, controller=null, timer=null;
+    try{ if(typeof AbortController!=='undefined') controller=new AbortController(); }catch(e){}
+    var fetchOpts={method:'POST',headers:{'Content-Type':'application/json'}};
+    if(controller) fetchOpts.signal=controller.signal;
+    timer=setTimeout(function(){ if(controller) controller.abort(); },60000);
     if(prov==='gemini'){
-      var gparts=[{text:String(q)}];
+      var contents=[];
+      hist.forEach(function(h){ contents.push({role:'user',parts:[{text:h.q}]}); contents.push({role:'model',parts:[{text:h.a}]}); });
+      var gparts=[{text:question||'اشرح الصورة المرفقة.'}];
       if(img && img.dataUrl){
         var gm=String(img.dataUrl).match(/^data:([^;]+);base64,(.*)$/);
         if(gm) gparts.push({inline_data:{mime_type:gm[1],data:gm[2]}});
       }
-      p=fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+encodeURIComponent(key),{
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:gparts}],generationConfig:{temperature:0.3,maxOutputTokens:500}})
-      }).then(function(r){ return r.json(); }).then(function(j){
-        if(j.error) throw new Error(j.error.message||'خطأ من Gemini');
-        var c=j.candidates&&j.candidates[0];
-        var t=c&&c.content&&c.content.parts&&c.content.parts.map(function(x){return x.text||'';}).join('');
-        return t||'';
-      });
+      contents.push({role:'user',parts:gparts});
+      fetchOpts.body=JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:contents,generationConfig:{temperature:0.35,maxOutputTokens:1800}});
+      resultPromise=fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+encodeURIComponent(key),fetchOpts)
+        .then(function(r){return r.json().then(function(j){if(!r.ok) throw new Error(aiSafeError(j,'فشل الاتصال بـ Gemini ('+r.status+')'));return j;});})
+        .then(function(j){
+          var c=j.candidates&&j.candidates[0], t=c&&c.content&&c.content.parts&&c.content.parts.map(function(x){return x.text||'';}).join('');
+          if(!t) throw new Error('الموديل مرجعش إجابة. جرّب تسأل بصياغة تانية.');
+          return t;
+        });
     }else{
-      var uContent=String(q);
-      if(img && img.dataUrl){ uContent=[{type:'text',text:String(q)},{type:'image_url',image_url:{url:img.dataUrl}}]; }
-      p=fetch('https://api.openai.com/v1/chat/completions',{
-        method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
-        body: JSON.stringify({model:'gpt-4o-mini',temperature:0.3,max_tokens:500,
-          messages:[{role:'system',content:sys},{role:'user',content:uContent}]})
-      }).then(function(r){ return r.json(); }).then(function(j){
-        if(j.error) throw new Error((j.error&&j.error.message)||'خطأ من OpenAI');
-        return (j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
-      });
+      var messages=[{role:'system',content:sys}];
+      hist.forEach(function(h){messages.push({role:'user',content:h.q});messages.push({role:'assistant',content:h.a});});
+      var uContent=question||'اشرح الصورة المرفقة.';
+      if(img && img.dataUrl) uContent=[{type:'text',text:uContent},{type:'image_url',image_url:{url:img.dataUrl}}];
+      messages.push({role:'user',content:uContent});
+      fetchOpts.headers.Authorization='Bearer '+key;
+      fetchOpts.body=JSON.stringify({model:'gpt-4o-mini',temperature:0.35,max_tokens:1800,messages:messages});
+      resultPromise=fetch('https://api.openai.com/v1/chat/completions',fetchOpts)
+        .then(function(r){return r.json().then(function(j){if(!r.ok) throw new Error(aiSafeError(j,'فشل الاتصال بـ OpenAI ('+r.status+')'));return j;});})
+        .then(function(j){
+          var t=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
+          if(!t) throw new Error('الموديل مرجعش إجابة. جرّب تسأل بصياغة تانية.');
+          return t;
+        });
     }
-    return p;
+    return resultPromise.then(function(answer){
+      clearTimeout(timer);
+      hist.push({q:question||'سؤال عن الصورة المرفقة',a:String(answer),ts:Date.now()});
+      aiHistorySave(hist);
+      return answer;
+    }).catch(function(e){
+      clearTimeout(timer);
+      if(e&&e.name==='AbortError') throw new Error('الطلب أخد وقت طويل. اتأكد من الإنترنت وحاول تاني.');
+      throw e;
+    });
   };
   window.aiAppendRemote=function(box,q){
     if(!box) return;
