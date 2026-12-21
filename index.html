@@ -4264,7 +4264,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=395;
+var APP_VER=396;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -17280,7 +17280,8 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       +'<option value="gemini"'+(prov==='gemini'?' selected':'')+'>Google Gemini (flash)</option></select>'
       +'<div class="small ar" style="margin-top:8px">المفتاح (بيتخزن على الجهاز بس)</div>'
       +'<input id="aiKeyIn" value="'+(key?String(key).replace(/"/g,'&quot;'):'')+'" placeholder="sk-... أو AIza...">'
-      +'<div class="row" style="margin-top:8px"><button class="primary" data-act="aiSetSave">حفظ</button><button data-act="aiSetDel" class="danger">امسح المفتاح</button></div>'
+      +'<div class="row" style="margin-top:8px"><button class="primary" data-act="aiSetSave">حفظ</button><button data-act="aiTestKey">اختبر المفتاح</button><button data-act="aiSetDel" class="danger">امسح المفتاح</button></div>'
+      +'<div id="aiTestOut" class="small ar" style="margin-top:6px"></div>'
       +'<div class="small ar" style="margin-top:8px;color:#9fc6ea">إزاي تجيب مفتاح مجاني: افتح <a href="https://aistudio.google.com/apikey" target="_blank" style="color:#7fd1ff">aistudio.google.com/apikey</a> ← سجّل دخول بجوجل ← «Create API key» ← انسخ المفتاح (بيبدأ AIza) والصقه فوق ← والمزوّد خليه Google Gemini (flash) ← حفظ.</div>'
       +'<div class="small ar" style="margin-top:10px;color:#ffb4a2">تنبيه مهم: المفتاح بيتخزن على الموبايل ده. أي حد معاه التطبيق ده على جهاز تاني مش هيشوفه، لكن أي حد يفتح الجهاز ده وياخد المفتاح هيقدر يستخدمه. استخدم مفتاح ليه حد صرف (spending limit) وقفله وقت ما تحب.</div>'
       +'<div class="small ar" style="margin-top:8px">محتاج نت. لو مفيش نت المساعد المحلي بيشتغل عادي.</div>'
@@ -17298,6 +17299,20 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     if(k) lset(KEY_KEY, String(k.value||'').trim());
     toast('اتحفظ');
     try{ closePanel(); }catch(e){}
+  };
+  window.aiTestKey=function(){
+    var m=document.getElementById('aiModeSel'), p=document.getElementById('aiProvSel'), k=document.getElementById('aiKeyIn');
+    if(m) lset(MODE_KEY,m.value); if(p) lset(PROV_KEY,p.value); if(k) lset(KEY_KEY,String(k.value||'').trim());
+    var o=document.getElementById('aiTestOut');
+    function esc2b(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+    if(o) o.innerHTML='<span style="color:#9fc6ea">بجرّب المفتاح…</span>';
+    try{
+      window.aiRemote('اكتب كلمة واحدة: تمام').then(function(t){
+        if(o) o.innerHTML='<span style="color:#9fe6b8">المفتاح شغال ✓ — رد: '+esc2b(String(t||'').slice(0,60))+'</span>';
+      }).catch(function(e){
+        if(o) o.innerHTML='<span style="color:#ffb4a2">المفتاح مش شغال: '+esc2b(String(e&&e.message||e))+'</span>';
+      });
+    }catch(e){ if(o) o.innerHTML='<span style="color:#ffb4a2">حصل خطأ: '+esc2b(e.message)+'</span>'; }
   };
   window.aiSetDel=function(){
     lset(KEY_KEY,''); lset(MODE_KEY,'off');
@@ -17322,9 +17337,23 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     catch(e){ return []; }
   }
   function aiHistorySave(a){ lset(AI_HISTORY_KEY,JSON.stringify(a.slice(-10))); }
+  function aiFriendly(x){
+    var t=String(x||'');
+    if(/API key not valid|API_KEY_INVALID|API key expired|API key not found/i.test(t))
+      return 'المفتاح مش صح أو ناقص. انسخه تاني من aistudio.google.com/apikey (لازم يبدأ بـ AIza) والصقه في الإعدادات واضغط «حفظ».';
+    if(/Incorrect API key|invalid_api_key|No API key provided/i.test(t))
+      return 'مفتاح OpenAI مش صح. اتأكد إنه بيبدأ بـ sk- وإن الحساب فيه رصيد.';
+    if(/RESOURCE_EXHAUSTED|quota|rate limit|429|insufficient_quota/i.test(t))
+      return 'خلصت الحصة أو الرصيد المتاح للمفتاح دلوقتي. استنى شوية أو فعّل الدفع في حساب المزوّد.';
+    if(/PERMISSION_DENIED|SERVICE_DISABLED|not enabled|has not been used/i.test(t))
+      return 'المفتاح مش مفعّل عليه Gemini API. فعّله من Google Cloud ← APIs & Services، أو اعمل مفتاح جديد من AI Studio.';
+    if(/model not found|is not found for API version|not supported/i.test(t))
+      return 'الموديل مش متاح للمفتاح ده. جرّب مفتاح تاني أو غيّر المزوّد.';
+    return t;
+  }
   function aiSafeError(j,fallback){
-    if(j && j.error) return j.error.message||j.error.status||fallback;
-    return fallback;
+    if(j && j.error) return aiFriendly(j.error.message||j.error.status||fallback);
+    return aiFriendly(fallback);
   }
   window.aiRemote=function(q,img){
     var key=aiKey(), prov=aiProv(), question=String(q||'').trim();
