@@ -4264,7 +4264,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=388;
+var APP_VER=390;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -10416,7 +10416,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     T('بعد','Dimension',['D','DIM','DLI','DIMLINEAR','DAL','DIMALIGNED'],function(){ setTool('dim'); },'بعد dimension ابعاد قياس'),
     T('ترقيم','Numbering',['NUM','NUMBER'],function(){ setTool('num'); },'ترقيم numbering قوائم'),
     T('توقيع النقاط','Stakeout',['STK','STAKE','توقيع','ازيموث'],function(){ setTool('stake'); },'توقيع نقاط مساحة زاوية ازيموث'),
-    T('حاسبة المناسيب','Levels',['LVL','LEVEL','مناسيب','ميزان'],function(){ lvlRender(); },'حاسبة مناسيب ميزان level BS FS'),
+    T('حاسبة المناسيب','Levels',['LVL','LEVEL','مناسيب','المناسيب','ميزان','حاسبة المناسيب','حاسبه المناسيب','حاسبه مناسيب'],function(){ lvlRender(); },'حاسبة مناسيب ميزان level BS FS'),
     T('كميات الحفر والردم','Volumes',['VOL','VOLUME','كميات','حفر','ردم'],function(){ volRender(); },'كميات حفر ردم volumes cut fill'),
     T('محطات وإزاحات','Station / Offset',['STA','STATION','محطة','ازاحة','محور'],function(){ setTool('so'); },'محطة ازاحة محور station offset'),
     T('المقاطع العرضية','Cross Sections',['XS','XSEC','مقاطع'],function(){ xsecRun(); },'مقاطع عرضية sections'),
@@ -15774,8 +15774,8 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     {k:'ضبط الثابته تعديل واجهه شيفت shift ازاي اضبط',a:'ضبط الثابتة (SHIFT): ١. حدد الثابتة (نقطة التحكم) بإحداثياتها من الرسمة. ٢. اختار نقطتين على الواجهة عشان تحدد اتجاهها. ٣. اكتب الإزاحة على طول الواجهة، وبعدها الإزاحة للداخل أو الخارج. ٤. البرنامج بيطلع الإحداثيات الجديدة لكل نقطة اخترتها، وبيكتب الفرق بالمليمتر. متغيّرش الواجهة المركبة قبل ما تتأكد من الاتجاه مع مهندس الموقع.'},
     {k:'الباند باند band set شريط مناسيب cut fill تحت البروفايل',a:'Band Set في Civil 3D: شريط بيتحط تحت البروفايل وبيوريك المناسيب والمسافات وفرق الحفر والردم عند كل محطة. بتضيفه من Profile View Properties ← Bands، وتختار Band Set وتحدد الستايل (مناسيب أو Cut/Fill).'},
     {k:'الصيغ المدعومه فتح رسمه dxf dwg اضافه رسمه صيغه بصيغه رسومات بضيف اضافة',a:'التطبيق بيفتح DXF مباشرة، وDWG بيتحوّل جوه التطبيق لنفس الرسمة بمحوّل داخلي. بتضيف رسمة من زرار «أضف رسمة» اللي فوق أو من «المزيد» ← أضف رسمة، وتختار الملف من الموبايل. الصور بتنضاف من «صورة على النقطة» أو «لصق صورة أو مرجع».'},
-    {k:'تصدير صيغه بصيغه csv gsi dxf png pdf landxml بتصدير بصدّر بصدر بتستخرج بيستخرجها استخراج ملفات ملف بخرج اخرج اخراج بتخرج',a:'اللي التطبيق بيصدّره: CSV للنقط والمساحات وجدول الحديد والقطاعات والمحطات والحفر والردم والترافرس، وملف GSI لأجهزة لايكا، ولوحة DXF، وXML (LandXML) للسطح والبروفايل، وTXT لملاحظات الموقع، وتقرير كميات HTML، وصورة PNG، وPDF للطباعة. كل تصدير من تاب «التصدير» أو من «المزيد».'},
-    {k:'سحب الملفات تنزيل تحميل اسحب بسحب نزل نزّل احمل بحمل حمّل وين بيروح فين بيتحفظ ملف من البرنامج استخراج اخراج',a:'سحب الملف من البرنامج: ١. افتح الأداة اللي فيها البيانات اللي عايزها (نقط، حصر، قطاع، تقرير). ٢. دوس زرار «تصدير» جواها — أو من «المزيد» ← التصدير. ٣. اختار الصيغة (CSV أو GSI أو DXF أو LandXML أو PDF أو صورة). ٤. الملف بينزل على الموبايل: في الأندرويد تلاقيه في مجلد Download، وفي الآيفون من تطبيق «الملفات» ← التنزيلات. ٥. من هناك تقدر تبعته واتساب أو إيميل أو ترفعه على الأوتوكاد.'},
+    {k:'تصدير صيغه بصيغه csv gsi dxf png pdf landxml بتصدير بصدّر بصدر بتستخرج بيستخرجها استخراج ملفات ملف',a:'اللي التطبيق بيصدّره: CSV للنقط والمساحات وجدول الحديد والقطاعات والمحطات والحفر والردم والترافرس، وملف GSI لأجهزة لايكا، ولوحة DXF، وXML (LandXML) للسطح والبروفايل، وTXT لملاحظات الموقع، وتقرير كميات HTML، وصورة PNG، وPDF للطباعة. كل تصدير من تاب «التصدير» أو من «المزيد».'},
+    {k:'سحب الملفات تنزيل تحميل اسحب بسحب نزل نزّل احمل بحمل حمّل وين بيروح فين بيتحفظ ملف من البرنامج استخراج اخراج بخرج اخرج اخرجه اطلع طلع هطلع',a:'سحب الملف من البرنامج: ١. افتح الأداة اللي فيها البيانات اللي عايزها (نقط، حصر، قطاع، تقرير). ٢. دوس زرار «تصدير» جواها — أو من «المزيد» ← التصدير. ٣. اختار الصيغة (CSV أو GSI أو DXF أو LandXML أو PDF أو صورة). ٤. الملف بينزل على الموبايل: في الأندرويد تلاقيه في مجلد Download، وفي الآيفون من تطبيق «الملفات» ← التنزيلات. ٥. من هناك تقدر تبعته واتساب أو إيميل أو ترفعه على الأوتوكاد.'},
     {k:'حفظ الشغل المشروع الرسمه تلقائي autosave حفظ',a:'حفظ الشغل: دوس «حفظ» في الشريط اللي فوق أو «حفظ» من «المزيد»، وفيه «حفظ تلقائي» جنبه بيحفظ نسخة أول ما تعدّل. لو قفلت التطبيق، افتح «رسوماتي» وهتلاقي آخر نسخة. خد بالك: الحفظ مش تصدير — التصدير بيطلع ملف برة البرنامج (CSV/DXF/PDF وغيرها).'},
     {k:'اسم التطبيق اسم البرنامج اتنطق PEGCAD بيج كاد بادكاد',a:'اسم التطبيق PEGCAD (بيتقال «بيج كاد») — peg يعني الوتد اللي بيتحط في الأرض + CAD. اتسمى قبل كده Dsoky وDsoky Cad، وباقي اسم الباكدج على أندرويد com.dsoky.dxf، وممكن تلاقي اسم الملفات Dsoky. الموقع: ahmeddsoky891-bot.github.io/Dsoky.'},
     {k:'المقطع الطولي بروفايل profile معنى يعني مقطع طولي قطاع طولي',a:'المقطع الطولي (البروفايل): رسم بياني للمنسوب على طول خط — الأفقي مسافات (محطات) والرأسي مناسيب. بيفيدك في: تعرف ميول الأرض والتصميم، وتحسب الحفر والردم، وتحدد أماكن القطع. في التطبيق: «Civil 3D» ← «المقطع الطولي»، حدد المحور أو البولي لاين، والبرنامج يرسم المقطع بجدول مسافات ومناسيب وتقدر تصدّره CSV. وفي Civil 3D: Profile ← Create Surface Profile على الـ Alignment، وبعدها Design Profile.'},
@@ -16039,6 +16039,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       [/طول|كام متر|مسافه|مساحة الشريط/,'قياس'],
       [/وزن الحديد|وزن سيخ|كجم|وزن المتر|سيخ|اسياخ/,'حصر الحديد'],
       [/شعره|ارتفاع الجهاز|منسوب نقطة|قرايه|ميزان|ليفل|مساله|معادله ميزان/,'حاسبة المناسيب'],
+      [/حاسبه مناسيب|حاسبة المناسيب|حاسبه المناسيب|مناسيب/,'حاسبة المناسيب'],
       [/بالنسبة للمحور|بالنسبه للمحور|للمحور|محور|محطه|ازاحه|offset|station/,'محطات وإزاحات'],
       [/اقص|قص|زايد|هات الجزء/,'قص'],
       [/ملاحظه/,'ملاحظات الموقع'],
@@ -16322,6 +16323,13 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     return tmp.innerHTML;
   }
 
+  function lvlBtn(){
+    try{
+      var id='o'+(++ON);
+      OPENERS[id]=function(){ try{ lvlRender(); }catch(e){ toast('مش قادر أفتح الحاسبة'); } };
+      return '<div class="row" style="margin-top:8px"><button class="primary" data-act="chatRun" data-val="'+id+'">افتح حاسبة المناسيب</button></div>';
+    }catch(e){ return ''; }
+  }
   var FUW={'ازاي':1,'ازاى':1,'كيف':1,'طريقه':1,'طريقة':1,'استخدام':1,'استعمل':1,'بتستخدم':1,'استخدمها':1,'استعملها':1,'استخدمه':1,
     'هي':1,'هو':1,'دي':1,'ده':1,'دا':1,'فين':1,'مكانها':1,'مكانه':1,'مكان':1,'افتحها':1,'افتحه':1,'افتحلي':1,'افتح':1,
     'شغلها':1,'شغله':1,'شغل':1,'بقى':1,'بقي':1,'تاني':1,'كمان':1,'و':1,'طب':1,'طيب':1,'امال':1,'يعني':1,'وكمان':1};
@@ -16645,7 +16653,165 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
         +'٣. «عايز تمرين» — وأنا أديك تمرين وأصححه معاك</span>';
     return out;
   }
+  /* ===== حل مسألة الميزان (BS/FS) من نص أو من صورة ===== */
+  window.__levelSolve=function(txt){
+    var s=String(txt||'').replace(/[٠-٩]/g,function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); });
+    var S=s.replace(/[،,]/g,'.');
+    function n1(re){ var m=S.match(re); return m?parseFloat(m[1]):null; }
+    var bs=n1(/BS\s*[=:\-]?\s*([0-9]+(?:\.[0-9]+)?)/i);
+    var fs=n1(/FS\s*[=:\-]?\s*([0-9]+(?:\.[0-9]+)?)/i);
+    if(bs==null) bs=n1(/(?:القراءه الخلفيه|القراءة الخلفية|خلفيه|خلفية)[^0-9]{0,25}([0-9]+(?:\.[0-9]+)?)/);
+    if(fs==null) fs=n1(/(?:القراءه الاماميه|القراءة الأمامية|اماميه|أمامية)[^0-9]{0,25}([0-9]+(?:\.[0-9]+)?)/);
+    var base0=null;
+    if(bs==null||fs==null){
+      /* مفيش تسميات: لو فيه رقم كبير واحد بس (المنسوب) ورقمين صغيرين → نفترضهم BS و FS بالترتيب */
+      var all=(S.match(/[0-9]+(?:\.[0-9]+)?/g)||[]).map(parseFloat);
+      var bigs=all.filter(function(v){ return v>10; });
+      var smalls=all.filter(function(v){ return v>0 && v<10; });
+      if(bigs.length>=1 && smalls.length>=2){
+        base0=bigs[0];
+        bs=smalls[0]; fs=smalls[1];
+      }
+    }
+    if(bs==null||fs==null) return null;
+    if(bs<=0||fs<=0) return null;
+    var base=null;
+    var mb=S.match(/منسوب[^0-9]{0,50}?([0-9]{1,7}(?:\.[0-9]{1,4})?)/);
+    if(mb){ var cand=parseFloat(mb[1]); if(cand!==bs && cand!==fs) base=cand; }
+    if(base==null && base0!=null) base=base0;
+    var r3=function(x){ return Math.round(x*1000)/1000; };
+    var hi=(base!=null)?base+bs:null;
+    var nn=(hi!=null)?hi-fs:null;
+    var out='<b>مسألة الميزان — طريقة ارتفاع الجهاز (HI)</b><br>';
+    if(base!=null){
+      out+='<b>١. HI = المنسوب المعلوم + BS</b> = '+esc(base)+' + '+esc(bs)+' = <b>'+esc(r3(hi))+'</b> م<br>';
+      out+='<b>٢. المنسوب الجديد = HI − FS</b> = '+esc(r3(hi))+' − '+esc(fs)+' = <b>'+esc(r3(nn))+'</b> م<br>';
+    } else {
+      out+='<b>HI = المنسوب المعلوم + BS</b>، وبعدها <b>المنسوب الجديد = HI − FS</b><br>';
+      out+='<span style="color:#9fc6ea">مش شايف المنسوب المعلوم في الكلام — اكتبهولي (مثلاً «المنسوب 100.000») وأنا أطلع الرقم النهائي.</span><br>';
+    }
+    if(nn!=null){
+      var nums=S.match(/[0-9]+(?:\.[0-9]+)?/g)||[];
+      var opt=[], seen={};
+      for(var i=0;i<nums.length;i++){
+        var v=parseFloat(nums[i]);
+        if(v===bs||v===fs||v===base) continue;
+        if(seen[v]) continue; seen[v]=1;
+        if(Math.abs(v-nn)<=0.002){ opt.push(v); }
+      }
+      if(opt.length) out+='<b>الاختيار الصح: '+esc(opt[0])+'</b> (هو نفس الناتج) ✓<br>';
+      else if(/[0-9]+\.[0-9]+/.test(S)) out+='<span style="color:#9fc6ea">لو في اختيارات في السؤال، اللي يساوي '+esc(r3(nn))+' هو الصح.</span><br>';
+    }
+    out+='<span style="color:#9fc6ea;font-size:12px">وفي التطبيق: تاب «قياس» ← «حاسبة المناسيب» تدخل المنسوب والقرايات وهي تطلعلك الجدول كله.</span>';
+    return out;
+  };
+
+  /* ===== ذاكرة المساعد: أجوبة صاحب التطبيق بيعلّمها بنفسه ===== */
+  var LKEY='pegcad_learned';
+  function lNrm(x){
+    return String(x||'').toLowerCase()
+      .replace(/[\u064B-\u0652\u0670\u0640]/g,'')
+      .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+      .replace(/[^\w\u0600-\u06FF]+/g,' ').replace(/\s+/g,' ').trim()
+      .split(' ').filter(Boolean).map(function(w){
+        w=w.replace(/^ال/,'').replace(/^بال/,'').replace(/^وال/,'').replace(/^لل/,'');
+        return (window.__EGY_SYN&&window.__EGY_SYN[w])||w;
+      }).join(' ');
+  }
+  function lLoad(){ try{ return JSON.parse(localStorage.getItem(LKEY)||'[]'); }catch(e){ return []; } }
+  function lSave(a){ try{ localStorage.setItem(LKEY, JSON.stringify(a.slice(-400))); }catch(e){} window.__learned=a; }
+  window.__learned=lLoad();
+  window.__learnedAll=function(){ return lLoad(); };
+  window.__learnedFind=function(q){
+    var n=lNrm(q); if(!n) return null;
+    var L=lLoad(), best=null, bs=0;
+    for(var i=0;i<L.length;i++){
+      var kn=lNrm(L[i].q||''); if(!kn) continue;
+      var sc=0;
+      if(kn===n){ sc=100; }
+      else{
+        var kt=kn.split(' ').filter(Boolean), hit=0;
+        for(var k=0;k<kt.length;k++){ if(kt[k].length>1 && (' '+n+' ').indexOf(' '+kt[k]+' ')>=0) hit++; }
+        sc=kt.length?Math.round(100*hit/kt.length):0;
+        if(sc>=70) sc=Math.min(96,sc+10);
+      }
+      if(sc>bs){ bs=sc; best=L[i]; }
+    }
+    return (bs>=70)?{item:best,score:bs}:null;
+  };
+  window.__learnedSave=function(q,a){
+    q=String(q||'').trim(); a=String(a||'').trim();
+    if(!q||!a) return lLoad().length;
+    var L=lLoad(), n=lNrm(q), idx=-1;
+    for(var i=0;i<L.length;i++){ if(lNrm(L[i].q||'')===n){ idx=i; break; } }
+    if(idx>=0) L[idx]={q:q,a:a,t:Date.now()};
+    else L.push({q:q,a:a,t:Date.now()});
+    lSave(L); return L.length;
+  };
+  window.__learnedClear=function(){ lSave([]); return 0; };
+  function lHtml(it){
+    return '<b>'+esc(it.q)+'</b><br><span style="font-size:14px">'+esc(it.a).replace(/\n/g,'<br>')+'</span>'
+      +'<br><span style="color:#9fc6ea;font-size:12px">جواب محفوظ عندك</span>';
+  }
+  function plainHtml(h){
+    var d=document.createElement('div'); d.innerHTML=String(h||'');
+    var bs=d.querySelectorAll('button'); for(var i=0;i<bs.length;i++){ if(bs[i].parentNode) bs[i].parentNode.removeChild(bs[i]); }
+    var t=String(d.textContent||'').replace(/\s+\n/g,'\n').replace(/\n\s+/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+    return t;
+  }
+  function learnCmd(t){
+    var n=lNrm(t), words=n.split(' ').filter(Boolean);
+    if(!n) return null;
+    var MEM=/(محفوظات|محفوظه|محفوظة|محفوظ|ذاكره|ذاكرة)/;
+    var SHOW=/(عرض|اعرض|ايه|فين|شوف|وريني|قايمه|قائمة|كام|كلمني)/;
+    var CLEAR=/(امسح|احذف|شيل|نضف|نظف|الغي)/;
+    var EXPO=/(صدر|صدّر|اطلع|هات|ابعته|نسخ|export)/;
+    if(CLEAR.test(n) && MEM.test(n)){ window.__learnedClear(); return '<span style="color:#9fc6ea">مسحت المحفوظات كلها.</span>'; }
+    if(EXPO.test(n) && MEM.test(n)){
+      var L0=lLoad(), J=JSON.stringify(L0);
+      return '<b>المحفوظات ('+L0.length+') — انسخ النص ده وابعتهولي:</b><br><textarea readonly style="width:100%;height:120px;font-size:11px;direction:ltr">'+esc(J)+'</textarea>';
+    }
+    if(MEM.test(n) && words.length<=7 && (SHOW.test(n) || words.length<=2)){
+      var L=lLoad();
+      if(!L.length) return '<span style="color:#9fc6ea">مفيش حاجة محفوظة لسه. اسأل سؤالك، وبعد ما أرد عليك اكتب «احفظ» وأنا أحفظ السؤال والجواب.</span>';
+      var o='<b>المحفوظ عندك: '+L.length+' سؤال</b><br>';
+      L.slice(-12).forEach(function(x,i){ o+='<b>'+(i+1)+'.</b> '+esc(x.q)+'<br>'; });
+      o+='<span style="color:#9fc6ea;font-size:12px">«امسح المحفوظات» تمسحهم، و«صدّر المحفوظات» تاخدهم نص وتبعتهولي عشان يدخلوا جوه التطبيق لكل الناس.</span>';
+      return o;
+    }
+    var SAVE=/(احفظ|احفظه|احفظها|احفظلي|حفظ|حفظه|حفظها|سجل|سجله|سجلها|خزن|خزنه|خزنها|تعلم|اتعلم|علمه|علمها)/;
+    var REFW=/(ده|دا|دي|كده|عندك|جواب|اجابه|إجابة|رد|تعديل|سؤال|سوال|كمان)/;
+    var FILEISH=/(ملف|رسمه|رسمة|مشروع|شغل|لوحه|لوحة)/;
+    if(SAVE.test(n) && words.length<=10 && (REFW.test(n) || !FILEISH.test(n))){
+      var lq='', la='', SKIP=/^(احفظ|احفظه|احفظها|احفظلي|حفظ|تعلم|سجل|خزن)/;
+      for(var i=LOG.length-1;i>=0;i--){ if(LOG[i].w==='a'){ la=plainHtml(LOG[i].h); break; } }
+      for(var j=LOG.length-1;j>=0;j--){
+        if(LOG[j].w!=='u') continue;
+        var cand=plainHtml(LOG[j].h);
+        if(SKIP.test(lNrm(cand))) continue;
+        lq=cand; break;
+      }
+      if(!lq || !la) return '<span style="color:#9fc6ea">اسألني السؤال الأول، وبعد ما أرد عليك اكتب «احفظ» وأنا أحفظ السؤال والجواب.</span>';
+      if(/محفوظ عندك/.test(la)) return '<span style="color:#9fc6ea">الجواب اللي فات كان محفوظ أصلاً ✓</span>';
+      var cnt=window.__learnedSave(lq, la);
+      return '<b>حفظت ✓</b><br>السؤال: '+esc(lq)+'<br>'
+        +'<span style="color:#9fc6ea">أي حد يسأل سؤال زي ده هياخد نفس الجواب. المحفوظ عندك بقى '+cnt+' سؤال.</span><br>'
+        +'<span style="color:#8fb2cf;font-size:12px">وعشان يدخل جوه التطبيق لكل الناس: اكتب «صدّر المحفوظات» وابعتلي النص.</span>';
+    }
+    return null;
+  }
+
   function chatAnswer(t, withImg){
+    /* ٠) المحفوظات: أوامر الحفظ والجواب اللي اتعلمه */
+    if(!(withImg && PENDING)){
+      var lc=null;
+      try{ lc=learnCmd(t); }catch(e){}
+      if(lc){ window.__lastGuide=1; return lc; }
+      try{
+        var lf=window.__learnedFind(t);
+        if(lf){ window.__lastGuide=1; return lHtml(lf.item); }
+      }catch(e){}
+    }
     /* ١) صورة أو فيديو */
     if(withImg && PENDING){
       var img=PENDING; PENDING=null;
@@ -16662,10 +16828,14 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
           var tt=String(txt||'').replace(/\s+/g,' ').trim();
           var words=tt.split(' ').filter(function(w){ return w && w.length>1; });
           var okRead = words.length>=3 && tt.replace(/[^\w\u0600-\u06FF]/g,'').length>=8;
+          try{ window.__lastOcr=tt; }catch(e){}
           var g=screenGuess(tt);
           var wantText=/(اقرا|اقرأ|النص|نسخ|اكتب اللي|ترجم|حوّل|حول)/.test(String(q||''));
+          var lvImg=null;
+          try{ lvImg=window.__levelSolve(tt+' '+String(q||'')); }catch(e){}
           var out;
-          if(wantText && okRead){
+          if(lvImg){ out=lvImg+lvlBtn(); }
+          else if(wantText && okRead){
             out='<b>النص اللي في اللقطة:</b><br><span style="color:#9fc6ea">'+esc(tt.slice(0,300))+'</span>';
             if(g) out+='<br><br>'+g;
             if(G.i>=0) out+='<br><br>'+guideStepHtml();
@@ -16744,6 +16914,24 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     if(/^(ايه حكايه|في ايه|مالك|ايه اخبار|ايه النظام|اخبار ايه)$/.test(q0)){
       window.__lastGuide=1; return '<span style="color:#9fc6ea">مفيش، كله تمام. تحب نكمل في إيه؟</span>';
     }
+    /* مسألة ميزان / معادلة مناسيب: نحلها بالأرقام */
+    (function(){
+      var tS=String(t||'');
+      var lvq=/(معادل|ميزان|منسوب|ليفل|شعره|شعرة|bs|fs|level)/i.test(tS);
+      var solveQ=/(حل|احل|أحل|احسب|أحسب|اطلع|طلع|ناتج|الحل|حلها|حله)/.test(tS);
+      var hasOwnNums=(tS.match(/[0-9]/g)||[]).length>=2;
+      if(lvq || solveQ){
+        var lvT=tS+((!hasOwnNums && window.__lastOcr)?(' '+window.__lastOcr):'');
+        var lv=null; try{ lv=window.__levelSolve(lvT); }catch(e){}
+        if(lv){ G={i:-1,s:0}; window.__lastGuide=1; window.__lvAns=lv+lvlBtn(); }
+        else if(solveQ){
+          window.__lvAns='<b>ابعتلي الأرقام وأنا أحلها:</b><br>'
+            +'• المنسوب المعلوم (مثلاً 100.000)<br>• القراءة الخلفية BS (مثلاً 1.350)<br>• القراءة الأمامية FS (مثلاً 2.150)<br>'
+            +'<span style="color:#9fc6ea;font-size:12px">أو اكتبهم في سطر واحد: «منسوب 100.000 BS 1.350 FS 2.150».</span>'+lvlBtn();
+        }
+      }
+    })();
+    if(window.__lvAns){ var _lv=window.__lvAns; window.__lvAns=null; return _lv; }
     /* تطابق قوي مع المرجع الهندسي يسبق أدلة التطبيق */
     var toolExact=(function(){ try{ var q=nrm(t), L=window.__DSOKY_TOOLS||[]; for(var i=0;i<L.length;i++){ var nm=nrm(L[i].ar||''); if(nm.length>=6 && nm.split(' ').length>1 && q.indexOf(nm)>=0) return true; } }catch(e){} return false; })();
     var rfS=((!toolExact)&&window.__refStrong?window.__refStrong(t):null);
