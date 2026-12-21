@@ -1074,6 +1074,13 @@ body.bbhide #quickbar{display:none}
     <button id="numCsv">تصدير القائمة CSV</button>
     <button id="numShowBtn">الأرقام: تلقائي</button>
   </div>
+  <div class="row">
+    <button id="numRedo">أعد رسم الأبعاد من الأرقام الحالية</button>
+    <button id="numFlip">اقلب اتجاه الأبعاد</button>
+  </div>
+  <div class="row">
+    <button id="numDel" class="danger">حذف ترقيم</button>
+  </div>
 </div>
 <div id="txtbox">
   <div id="txtMsg">اكتب النص</div>
@@ -1790,7 +1797,7 @@ function buildBuckets(){
   for(const s of shapes){
     const c=s.col||'#7fd1ff';
     let a=m.get(c); if(!a){a=[];m.set(c,a);} a.push(s);
-    if(s.fill && s.kind==='poly'){ (a.fl||(a.fl=[])).push(s); }
+    if(s.fill && s.kind==='poly'){ (s.solid?(a.sl||(a.sl=[])):(a.fl||(a.fl=[]))).push(s); }
   }
   buckets=m;
   buildLabelShapes();
@@ -1987,6 +1994,17 @@ function draw(){
     }
     if(anyFill) ctx.fill();
     ctx.globalAlpha=1;
+    if(arr.sl && !window.__fastDraw){
+      let any2=false; ctx.fillStyle=col; ctx.beginPath();
+      for(const s of arr.sl){
+        if(hidden && !visible(s.layer)) continue;
+        if(cull(s.b)) continue;
+        const q0=toScreen(s.pts[0][0],s.pts[0][1]); ctx.moveTo(q0[0],q0[1]);
+        for(let k=1;k<s.pts.length;k++){ const q=toScreen(s.pts[k][0],s.pts[k][1]); ctx.lineTo(q[0],q[1]); }
+        ctx.closePath(); any2=true;
+      }
+      if(any2) ctx.fill();
+    }
 
     ctx.strokeStyle=col; ctx.beginPath();
     for(const s of arr){
@@ -2118,7 +2136,7 @@ function draw(){
       if(window.__fastDraw) continue;   /* وانت بتسحب أو بتزوّم: النصوص بتتقفّل عشان الحركة تبقى سلسة */
       const p=toScreen(s.p[0],s.p[1]);
       let th, tx, ty;
-      if(s.dr){
+      if(s.dr && s.drn!==2){
         var zrT=1; try{ zrT=view.scale/(view.fitScale||view.scale); }catch(e){}
         var _numAl=1;
         if(s.drn===1){
@@ -2201,7 +2219,7 @@ function draw(){
         th=(s.h||2.5)*view.scale;
         var _a2=1;
         if(s.drn===2){
-          if(th<7) continue; if(th>16) th=16;
+          if(th<7) continue; if(th>(s.box?20:16)) th=(s.box?20:16);
           var _slv=s.sl;
           if(typeof _slv!=='number' && /^\d+(\.\d+)?$/.test(String(s.t))) _slv=chainSegEst(s);
           if(typeof _slv==='number' && (window.__numShow||'auto')!=='always'){
@@ -2214,6 +2232,21 @@ function draw(){
         else if(th<5.5) continue;
         tx=p[0]; ty=p[1];
         ctx.globalAlpha=_a2;
+      }
+      if(s.box){
+        /* قيمة البعد جوه صندوق على خط البعد (زي شكل الأوتوكاد): الصندوق بيفضي الخط اللي وراه */
+        ctx.save();
+        ctx.font='600 '+th.toFixed(1)+'px system-ui,sans-serif';
+        var _bt=String(s.t), _tw=ctx.measureText(_bt).width, _pw=th*0.45+3, _ph=th*0.3+2;
+        var _bx=tx-_tw/2-_pw, _by=ty-th/2-_ph, _bw=_tw+_pw*2, _bh=th+_ph*2;
+        ctx.clearRect(_bx,_by,_bw,_bh);
+        ctx.strokeStyle=s.col||'#00e676'; ctx.lineWidth=1;
+        ctx.strokeRect(_bx+0.5,_by+0.5,_bw-1,_bh-1);
+        ctx.fillStyle=s.col||'#00e676'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(_bt,tx,ty+th*0.05);
+        ctx.restore();
+        ctx.globalAlpha=1;
+        continue;
       }
       ctx.font=(s.drn===2?th:Math.min(22,Math.max(9,th))).toFixed(1)+'px system-ui,sans-serif';
       ctx.fillStyle=s.col||'#8fa2b8';
@@ -3343,6 +3376,14 @@ cv.addEventListener('pointermove',e=>{
 cv.addEventListener('pointerup',e=>{
   dragging=false; loupeOn=false; hideLoupe();
   if(moved) return;
+  if(drawing.numDel){
+    try{
+      const _rd=cv.getBoundingClientRect();
+      const _pd=toWorld(e.clientX-_rd.left, e.clientY-_rd.top);
+      numDeleteAt([_pd[0],_pd[1]]);
+    }catch(_ed){}
+    return;
+  }
   if(window.__eraseMode){
     try{
       const re0=cv.getBoundingClientRect();
@@ -3392,6 +3433,7 @@ function commitPoint(p){
     var pa=profPick[0], pb=profPick[1]; profPick=null; profLine=[pa,pb];
     surfacePanel(); drawProfile(pa,pb); toast('المقطع جاهز'); draw(); return;
   }
+  if(drawing.numDel){ numDeleteAt([p[0],p[1]]); return; }
   if(drawing.active){
     coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
     if(drawing.tool==='numonly'){
@@ -4191,7 +4233,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=270;
+var APP_VER=272;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -5071,7 +5113,8 @@ document.getElementById('shift').addEventListener('click',async ev=>{
   try{ await navigator.clipboard.writeText(text); toast('اتنسخ '+shift.results.length+' نقطة'); }
   catch(_){ showText(text); }
 });
-function drawnKey(){ return 'dsoky_drawn_'+(currentName||'default'); }
+function drawnKey(){ return 'dsoky_drawn_'+String(currentName||'default').replace(/\.(dxf|dwg)$/i,''); }
+function drawnKeyRaw(){ return 'dsoky_drawn_'+(currentName||'default'); }
 var __sdTimer=null;
 function saveDrawn(){
   try{
@@ -5086,6 +5129,16 @@ try{
   window.addEventListener('beforeunload',flushDrawn);
   document.addEventListener('visibilitychange',function(){ if(document.hidden) flushDrawn(); });
 }catch(e){}
+/* خصائص إضافية لازم تتحفظ: من غيرها الأرقام بتفقد نوعها بعد ما تقفل وتفتح وتبقى كبيرة ومش بتختفي مع الزوم */
+var __EXTRA_KEYS=['drn','np','noclash','fixed','fs','nx','ny','nd','sl','box','fill','solid'];
+function __extraOf(s){
+  var X=null;
+  for(var i=0;i<__EXTRA_KEYS.length;i++){
+    var k=__EXTRA_KEYS[i], v=s[k];
+    if(v!=null && v!==false){ if(!X) X={}; X[k]=v; }
+  }
+  return X;
+}
 function saveDrawnNow(){
   try{
     var out=drawn.filter(function(s){ return !s.photoId; }).map(function(s){
@@ -5096,7 +5149,7 @@ function saveDrawnNow(){
               cw:(s.cw==null?null:s.cw), ch:(s.ch==null?null:s.ch),
               rx:(s.rx==null?null:s.rx), ry:(s.ry==null?null:s.ry), rot:(s.rot==null?null:s.rot),
               r1:(s.r1==null?null:s.r1), r2:(s.r2==null?null:s.r2),
-              col:s.col||null, closed:!!s.closed, g:s.g||null};
+              col:s.col||null, closed:!!s.closed, g:s.g||null, x:__extraOf(s)};
     });
     localStorage.setItem(drawnKey(), JSON.stringify(out));
   }catch(_){}
@@ -5117,7 +5170,8 @@ function addDrawn(pts,closed,save){
 function loadDrawn(){
   drawn=[];
   try{
-    var a=JSON.parse(localStorage.getItem(drawnKey())||'[]');
+    var __rw=localStorage.getItem(drawnKey()); if(__rw==null) __rw=localStorage.getItem(drawnKeyRaw());
+    var a=JSON.parse(__rw||'[]');
     for(var i=0;i<a.length;i++){
       var o=a[i]; if(!o||!o.k) continue;
       var sh={kind:o.k, col:o.col||'#6ee7a0', closed:!!o.closed, dr:true, layer:'رسم'};
@@ -5139,6 +5193,15 @@ function loadDrawn(){
       if(o.r1!=null) sh.r1=o.r1;
       if(o.r2!=null) sh.r2=o.r2;
       if(o.g) sh.g=o.g;
+      if(o.x){ for(var __xk in o.x){ sh[__xk]=o.x[__xk]; } }
+      /* رسمات اتحفظت قبل التعديل: نرجّع نوع الأرقام والسلسلة من لونها وشكلها */
+      if(sh.drn==null){
+        if(sh.kind==='text' && sh.p){
+          var __tt=String(sh.t==null?'':sh.t);
+          if(sh.col==='#ffe066' && /^\d+$/.test(__tt)){ sh.drn=1; sh.np=[sh.p[0],sh.p[1]]; sh.noclash=true; }
+          else if(sh.col==='#6ee7a0' && /^\d+\.\d{3}$/.test(__tt)){ sh.drn=2; }
+        } else if(sh.kind==='line' && sh.col==='#00e676'){ sh.drn=2; }
+      }
       if(sh.pts) sh.b=bboxOf(sh.pts);
       else if(sh.c && sh.r!=null) sh.b=[sh.c[0]-sh.r, sh.c[1]-sh.r, sh.c[0]+sh.r, sh.c[1]+sh.r];
       else if(sh.p) sh.b=[sh.p[0],sh.p[1],sh.p[0],sh.p[1]];
@@ -5543,8 +5606,24 @@ document.getElementById('btnNum').addEventListener('click',function(){
   draw();
 });
 document.getElementById('numSort').addEventListener('click',function(e){ e.stopPropagation(); numSortDown(); });
+document.getElementById('numRedo').addEventListener('click',function(e){ e.stopPropagation(); numRebuildChain(); });
+document.getElementById('numFlip').addEventListener('click',function(e){ e.stopPropagation(); drawing.numFlip=!drawing.numFlip; if(drawing.numPts&&drawing.numPts.length>=2){ drawChain(); draw(); } else { numRebuildChain(); } });
+document.getElementById('numDel').addEventListener('click',function(e){
+  e.stopPropagation();
+  var on=!drawing.numDel;
+  drawing.numDel=on;
+  this.classList.toggle('on',on);
+  this.textContent = on ? 'حذف ترقيم: شغال' : 'حذف ترقيم';
+  if(on){
+    if(!drawing.active){ drawing.active=true; drawing.tool='numonly'; }
+  }
+  var nm=document.getElementById('numMsg');
+  if(nm) nm.textContent = on ? 'دوس على الرقم أو المقاس اللي عايز تمسحه' : 'دوس على القوايم اللي عايز ترقمها';
+  draw();
+});
 document.getElementById('numTable').addEventListener('click',function(e){ e.stopPropagation(); numDrawTable(); });
 document.getElementById('numDone').addEventListener('click',function(){
+  numDelReset();
   document.getElementById('numpanel').classList.remove('open');
   document.getElementById('btnNum').classList.remove('on');
   drawing.active=false; drawing.tool='line';
@@ -5554,14 +5633,78 @@ document.getElementById('numDone').addEventListener('click',function(){
 function numWipe(){
   /* removes every shape this numbering session put on the sheet: the numbers and the chain dims */
   mutateShapes(function(){
-    for(var i=shapes.length-1;i>=0;i--){ if(shapes[i] && shapes[i].drn){ shapes.splice(i,1); } }
-    for(var j=drawn.length-1;j>=0;j--){ if(drawn[j] && drawn[j].drn){ drawn.splice(j,1); } }
+    for(var i=shapes.length-1;i>=0;i--){ if(shapes[i] && (shapes[i].drn===1||shapes[i].drn===2)){ shapes.splice(i,1); } }
+    for(var j=drawn.length-1;j>=0;j--){ if(drawn[j] && (drawn[j].drn===1||drawn[j].drn===2)){ drawn.splice(j,1); } }
   });
   drawing.numShapes=[]; drawing.numCount=0; drawing.numRows=[]; drawing.numFirst=null; drawing.numLast=null;
   saveDrawn();
 }
+/* ===== حذف ترقيم: دوس على الرقم أو على المقاس اللي فوقه يتمسح، والباقي يترقم من جديد ===== */
+function numCollect(){
+  var out=[];
+  for(var i=0;i<shapes.length;i++){
+    var s=shapes[i];
+    if(s && s.kind==='text' && s.drn===1 && s.p){
+      var v=parseInt(s.t,10);
+      var px=(s.np?s.np[0]:s.p[0]), py=(s.np?s.np[1]:s.p[1]);
+      out.push({s:s, v:(isFinite(v)?v:9999), x:px, y:py});
+    }
+  }
+  out.sort(function(a,b){ return a.v-b.v; });
+  return out;
+}
+function numDelReset(){
+  drawing.numDel=false;
+  try{ var b=document.getElementById('numDel'); if(b){ b.classList.remove('on'); b.textContent='حذف ترقيم'; } }catch(e){}
+}
+function numDeleteAt(p){
+  var nums=numCollect();
+  if(!nums.length){ toast('مفيش أرقام على الرسمة'); return false; }
+  var h=null;
+  try{ h=hitShape(p[0],p[1], 24/view.scale); }catch(e){}
+  var onDim=!!(h && h.drn===2);
+  /* المسافات بالبكسل على الشاشة — أدق مع الزوم */
+  var sp=[p[0],p[1]];
+  try{ sp=toScreen(p[0],p[1]); }catch(e){}
+  var best=null, bd=1e18;
+  for(var i=0;i<nums.length;i++){
+    var c=null;
+    try{ c=toScreen(nums[i].x, nums[i].y); }catch(e2){ c=[nums[i].x, nums[i].y]; }
+    var d=onDim ? Math.abs(sp[0]-c[0]) : Math.hypot(sp[0]-c[0], sp[1]-c[1]);
+    if(d<bd){ bd=d; best=nums[i]; }
+  }
+  if(!best) return false;
+  var tolPx = onDim ? 64 : 36;
+  if(bd>tolPx){ toast('دوس على الرقم نفسه أو على المقاس اللي فوقه'); return false; }
+  var victim=best;
+  var hadChain=false;
+  for(var c=0;c<shapes.length;c++){ if(shapes[c] && shapes[c].drn===2){ hadChain=true; break; } }
+  if(!drawing.numH || drawing.numH<=0){ drawing.numH=victim.s.h||0.1; }
+  mutateShapes(function(){
+    var k=shapes.indexOf(victim.s); if(k>=0) shapes.splice(k,1);
+    var m=drawn.indexOf(victim.s); if(m>=0) drawn.splice(m,1);
+  });
+  var rest=numCollect();
+  mutateShapes(function(){
+    for(var r=0;r<rest.length;r++){ rest[r].s.t=String(r+1); }
+  });
+  drawing.numPts=[]; drawing.numShapes=[];
+  for(var q=0;q<rest.length;q++){
+    drawing.numPts.push([rest[q].x, rest[q].y]);
+    drawing.numShapes.push(rest[q].s);
+  }
+  drawing.numCount=rest.length;
+  drawing.numFirst=rest.length?[rest[0].x,rest[0].y]:null;
+  drawing.numLast=rest.length?[rest[rest.length-1].x,rest[rest.length-1].y]:null;
+  if(hadChain) drawChain();
+  saveDrawn();
+  draw();
+  toast('اتمسح رقم '+victim.v+' — الباقي اترقم من جديد');
+  return true;
+}
 function numStop(){
   /* يوقف أداة الترقيم من غير ما يمسح الأرقام اللي اتكتبت */
+  try{ numDelReset(); }catch(e){}
   try{ document.getElementById('numpanel').classList.remove('open'); }catch(e){}
   try{ document.getElementById('btnNum').classList.remove('on'); }catch(e){}
   try{ if(drawing.tool==='num'||drawing.tool==='numonly'){ drawing.active=false; drawing.tool='line'; } }catch(e){}
@@ -8656,43 +8799,76 @@ function chainClear(){
   });
 }
 function drawChain(){
+  /* أبعاد متدرجة من أول قويم: كل صف بعد = سهمين + القيمة في صندوق، والصفوف نازلة لتحت */
   var pts=(drawing.numPts||[]).slice();
   chainClear();
   if(pts.length<2){ saveDrawn(); return; }
   var n=pts.length;
-  var d=52/view.scale;                       /* مسافة السلسلة عن القويم بالبكسل */
-  /* محور واحد للسلسلة من أول قويم لآخر قويم */
-  var ax=pts[n-1][0]-pts[0][0], ay=pts[n-1][1]-pts[0][1], al=Math.hypot(ax,ay);
+  var th=(drawing.numH&&drawing.numH>0)?drawing.numH:0.1;
+  var d0=Math.max(52/view.scale, th*4);        /* أول صف تحت القوايم */
+  var gap=th*3.4;                              /* المسافة بين الصفوف */
+  var over=gap*0.55;                           /* امتداد خط الإسقاط بعد الصف */
+  var La=th*1.25, Wa=th*0.34;                  /* طول السهم ونصف عرضه */
+  var COL='#00e676';
+  var O=pts[0];
+  var ax=pts[n-1][0]-O[0], ay=pts[n-1][1]-O[1], al=Math.hypot(ax,ay);
   if(al<1e-9){ ax=1; ay=0; al=1; }
   ax/=al; ay/=al;
   var nx=-ay, ny=ax;
-  var ctr=null; try{ if(bounds) ctr=[(bounds[0]+bounds[2])/2,(bounds[1]+bounds[3])/2]; }catch(e){}
-  if(ctr && ((pts[0][0]-ctr[0])*nx+(pts[0][1]-ctr[1])*ny) < 0){ nx=-nx; ny=-ny; }   /* برّه المبنى */
-  var q0=[pts[0][0]+nx*d, pts[0][1]+ny*d];
-  var q=pts.map(function(pp){
-    var t=(pp[0]-q0[0])*ax+(pp[1]-q0[1])*ay;
-    return [q0[0]+ax*t, q0[1]+ay*t];
-  });
-  var th=(drawing.numH&&drawing.numH>0)?drawing.numH:0.1;
-  var tick=th*1.2;
+  var ctr=null;
+  try{ if(bounds){ ctr=Array.isArray(bounds) ? [(bounds[0]+bounds[2])/2,(bounds[1]+bounds[3])/2]
+                                              : [(bounds.minX+bounds.maxX)/2,(bounds.minY+bounds.maxY)/2]; } }catch(e){}
+  if(ctr && isFinite(ctr[0]) && isFinite(ctr[1]) && ((O[0]-ctr[0])*nx+(O[1]-ctr[1])*ny) < 0){ nx=-nx; ny=-ny; }   /* برّه المبنى */
+  if(drawing.numFlip){ nx=-nx; ny=-ny; }
+  function at(t,dp){ return [O[0]+ax*t+nx*dp, O[1]+ay*t+ny*dp]; }
+  var tt=[0]; for(var i=1;i<n;i++) tt.push((pts[i][0]-O[0])*ax+(pts[i][1]-O[1])*ay);
   var out=[];
-  function L(a,b){ out.push({kind:'line',pts:[a,b],layer:'رسم',col:'#00e676',dr:true,
-      b:[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])],drn:2}); }
-  for(var i=0;i<n;i++){ if(Math.hypot(q[i][0]-pts[i][0],q[i][1]-pts[i][1])>1e-9) L(pts[i],q[i]); }
-  if(Math.hypot(q[n-1][0]-q[0][0],q[n-1][1]-q[0][1])>1e-9) L(q[0],q[n-1]);
-  var cum=0;
-  for(var k=0;k<n;k++){
-    L([q[k][0]-nx*tick*0.5,q[k][1]-ny*tick*0.5],[q[k][0]+nx*tick*0.5,q[k][1]+ny*tick*0.5]);
-    if(k>0){
-      cum+=Math.hypot(pts[k][0]-pts[k-1][0], pts[k][1]-pts[k-1][1]);
-      var mx=(q[k][0]+q[k-1][0])/2 + nx*th*0.9;
-      var my=(q[k][1]+q[k-1][1])/2 + ny*th*0.9;
-      out.push({kind:'text',p:[mx,my],t:cum.toFixed(3),h:th,layer:'رسم',col:'#6ee7a0',
-        b:[mx,my,mx,my],drn:2,sl:Math.hypot(q[k][0]-q[k-1][0], q[k][1]-q[k-1][1])});
+  function L(a1,b1){ out.push({kind:'line',pts:[a1,b1],layer:'رسم',col:COL,dr:true,
+      b:[Math.min(a1[0],b1[0]),Math.min(a1[1],b1[1]),Math.max(a1[0],b1[0]),Math.max(a1[1],b1[1])],drn:2}); }
+  function A(tip,u){          /* سهم: الرأس عند tip، والجسم ناحية u */
+    var bx=tip[0]+u[0]*La, by=tip[1]+u[1]*La, px=-u[1]*Wa, py=u[0]*Wa;
+    var P=[tip,[bx+px,by+py],[bx-px,by-py]];
+    out.push({kind:'poly',pts:P,closed:true,fill:true,solid:true,layer:'رسم',col:COL,dr:true,b:bboxOf(P),drn:2});
+  }
+  var Dmax=d0+(n-2)*gap;
+  /* خط إسقاط القويم الأول (الأساس) لحد آخر صف */
+  L(O, at(0,Dmax+over));
+  for(var k=1;k<n;k++){
+    var Dk=d0+(k-1)*gap, tk=tt[k];
+    var B=at(0,Dk), Q=at(tk,Dk);
+    L(pts[k], at(tk,Dk+over));                 /* خط إسقاط القويم k */
+    var Lk=Math.abs(tk);
+    if(Lk<1e-9) continue;
+    var sgn=(tk>=0)?1:-1;
+    var u=[ax*sgn, ay*sgn];                     /* من الأساس ناحية القويم k */
+    L(B,Q);
+    if(Lk >= 2*La+th*6){ A(B,u); A(Q,[-u[0],-u[1]]); }                 /* السهمين جوه */
+    else {                                                              /* قصير: السهمين برّه وبيشاوروا لجوه */
+      A(B,[-u[0],-u[1]]); A(Q,u);
+      L(B,[B[0]-u[0]*La*2.2,B[1]-u[1]*La*2.2]);
+      L(Q,[Q[0]+u[0]*La*2.2,Q[1]+u[1]*La*2.2]);
     }
+    var mid=at(tk/2,Dk);
+    out.push({kind:'text',p:mid,t:Lk.toFixed(3),h:th,layer:'رسم',col:COL,dr:true,box:true,
+      b:[mid[0],mid[1],mid[0],mid[1]],drn:2,sl:Math.abs(tk-tt[k-1])});
   }
   mutateShapes(function(){ for(var z=0;z<out.length;z++){ shapes.push(out[z]); drawn.push(out[z]); } });
   saveDrawn();
+}
+/* يعيد رسم الأبعاد من الأرقام الموجودة على اللوحة (مرتّبة بالرقم) بالشكل الجديد */
+function numRebuildChain(){
+  var nums=[];
+  for(var i=0;i<shapes.length;i++){ var s=shapes[i]; if(s && s.drn===1 && s.p){ var v=parseInt(s.t,10); if(isFinite(v)) nums.push({v:v,s:s}); } }
+  if(nums.length<2){ toast('رقّم قويمين على الأقل الأول'); return; }
+  nums.sort(function(a,b){ return a.v-b.v; });
+  drawing.numShapes=nums.map(function(o){ return o.s; });
+  drawing.numPts=nums.map(function(o){ var q=o.s.np||o.s.p; return [q[0],q[1]]; });
+  drawing.numCount=nums[nums.length-1].v;
+  drawing.numFirst=drawing.numPts[0].slice();
+  var hs=nums.map(function(o){ return o.s.h||0; }).filter(function(h){ return h>0; }).sort(function(a,b){ return a-b; });
+  if(hs.length) drawing.numH=hs[Math.floor(hs.length/2)];
+  drawChain(); draw();
+  toast('اترسمت الأبعاد من '+nums.length+' قويم');
 }
 function numSortedPts(){
   var arr=(drawing.numShapes||[]).slice();
