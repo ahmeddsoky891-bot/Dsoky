@@ -4259,7 +4259,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=282;
+var APP_VER=284;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -13782,17 +13782,26 @@ html,body{overscroll-behavior:none}
   /* ---------- reader ---------- */
   function read(src){
     var i=0,n=src.length;
-    function ws(){ for(;;){ while(i<n && /\s/.test(src[i])) i++; if(src[i]===';'){ while(i<n && src[i]!=='\n') i++; continue; } break; } }
+    function lineOf(k){ var c=1; for(var q=0;q<k && q<n;q++){ if(src[q]==='\n') c++; } return c; }
+    function err(m){ throw new Error(m+' (سطر '+lineOf(i)+')'); }
+    function ws(){
+      for(;;){
+        while(i<n && /\s/.test(src[i])) i++;
+        if(src[i]===';' && src[i+1]==='|'){ i+=2; while(i<n && !(src[i]==='|'&&src[i+1]===';')) i++; if(i<n) i+=2; continue; }
+        if(src[i]===';'){ while(i<n && src[i]!=='\n') i++; continue; }
+        break;
+      }
+    }
     function rd(){
       ws();
-      if(i>=n) throw new Error('الكود خلص فجأة — قوس ناقص');
+      if(i>=n) err('الكود خلص فجأة — قوس ناقص');
       var c=src[i];
       if(c==='('){ i++; var L=[];
-        for(;;){ ws(); if(i>=n) throw new Error('قوس ناقص');
+        for(;;){ ws(); if(i>=n) err('قوس ناقص');
           if(src[i]===')'){ i++; return L; }
           if(src[i]==='.' && /[\s)]/.test(src[i+1]||')')){ i++; var tail=rd(); ws(); if(src[i]===')') i++; if(Array.isArray(tail)) { for(var k=0;k<tail.length;k++) L.push(tail[k]); } else L.push(tail); return L; }
           L.push(rd()); } }
-      if(c===')') throw new Error('قوس زيادة');
+      if(c===')') err('قوس زيادة');
       if(c==="'"){ i++; return [sym('QUOTE'), rd()]; }
       if(c==='"'){ i++; var s=''; while(i<n){ var ch=src[i++]; if(ch==='\\'){ var e=src[i++]; s+=(e==='n'?'\n':(e==='t'?'\t':e)); } else if(ch==='"') break; else s+=ch; } return s; }
       var st=i;
@@ -14186,7 +14195,7 @@ html,body{overscroll-behavior:none}
   function fmt(v,d){ return Number(v).toFixed(d===undefined?3:d); }
   function todayStr(){ var d=new Date(); function p2(n){return String(n).padStart(2,'0');} return p2(d.getDate())+'-'+p2(d.getMonth()+1)+'-'+d.getFullYear(); }
 
-  function collectRows(){
+  function numberedRows(){
     var nums=[];
     for(var i=0;i<shapes.length;i++){
       var s=shapes[i];
@@ -14195,7 +14204,10 @@ html,body{overscroll-behavior:none}
         if(isFinite(v)) nums.push({n:v, e:(s.np?s.np[0]:s.p[0]), nn:(s.np?s.np[1]:s.p[1])});
       }
     }
-    if(nums.length){ nums.sort(function(a,b){ return a.n-b.n; }); return nums; }
+    nums.sort(function(a,b){ return a.n-b.n; });
+    return nums;
+  }
+  function pointsRows(){
     var out=[];
     try{
       if(points && points.length){
@@ -14206,6 +14218,30 @@ html,body{overscroll-behavior:none}
       }
     }catch(e){}
     return out;
+  }
+  function collectRows(){
+    var a=numberedRows(); if(a.length) return a;
+    return pointsRows();
+  }
+
+  function chooseSource(){
+    return new Promise(function(res){
+      if(!window.openPanel){ res('auto'); return; }
+      var h='<div class="card">'
+        +'<button class="primary" data-src="pick" style="width:100%;margin-bottom:6px">أنا أحدد القوايم بإيدي</button>'
+        +'<button class="primary" data-src="num" style="width:100%;margin-bottom:6px">من الترقيم</button>'
+        +'<button class="primary" data-src="pts" style="width:100%;margin-bottom:6px">من ملف النقط</button>'
+        +'</div>';
+      try{ window.openPanel('إحداثيات الجدول منين؟', h); }catch(e){ res('auto'); return; }
+      var bs=document.querySelectorAll('#panelBody button[data-src]');
+      Array.prototype.forEach.call(bs,function(b){
+        b.addEventListener('click',function(){
+          var v=b.getAttribute('data-src');
+          try{ window.closePanel(); }catch(e){}
+          res(v);
+        });
+      });
+    });
   }
 
   function drawTable(rows, title){
@@ -14284,9 +14320,22 @@ html,body{overscroll-behavior:none}
   }
   window.__dsokyCoordsTableSync=function(title, manual){
     if(manual) return pickAndBuild(title);
-    var rows=collectRows();
-    if(!rows.length) return pickAndBuild(title);
-    return buildFrom(rows,title);
+    chooseSource().then(function(src){
+      if(src==='pick'){ pickAndBuild(title); return; }
+      if(src==='num'){
+        var a=numberedRows();
+        if(!a.length){ toast('مفيش ترقيم على الرسمة — رقّم القوايم الأول'); return; }
+        buildFrom(a,title); return;
+      }
+      if(src==='pts'){
+        var b=pointsRows();
+        if(!b.length){ toast('مفيش ملف نقط محمّل'); return; }
+        buildFrom(b,title); return;
+      }
+      var r=collectRows();
+      if(r.length) buildFrom(r,title); else pickAndBuild(title);
+    });
+    return null;
   };
 
   window.__dsokyCoordsTable=function(){
