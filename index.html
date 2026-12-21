@@ -4264,7 +4264,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=390;
+var APP_VER=391;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -16759,6 +16759,37 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     var t=String(d.textContent||'').replace(/\s+\n/g,'\n').replace(/\n\s+/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
     return t;
   }
+  /* ===== أسئلة برة الهندسة: تروح للموديل زيه زي شات جي بي تي ===== */
+  function generalAnswer(t){
+    var ready=false;
+    try{ ready=!!window.aiReady(); }catch(e){}
+    if(!ready){
+      return '<span style="color:#9fc6ea">أنا من غير نت برد على أسئلة التطبيق والهندسة بس. لو عايزني أرد على أي سؤال برة الهندسة (زي شات جي بي تي)، فعّل مفتاح الذكاء الاصطناعي من «⚙ إعدادات المساعد» وأنا أرد على كل حاجة.</span>';
+    }
+    var l=document.getElementById('chatLog');
+    if(!l) return null;
+    var d=document.createElement('div');
+    d.className='ar';
+    d.style.cssText='max-width:90%;padding:8px 10px;border-radius:12px;font-size:13px;line-height:1.85;align-self:flex-end;background:#0f2536;color:#e8f1fa;border:1px solid #1d3c56';
+    d.innerHTML='<span style="color:#9fc6ea">🤖 بفكر…</span>';
+    l.appendChild(d); scroll();
+    try{
+      window.aiRemote(t).then(function(txt){
+        var body=esc(String(txt||'')).replace(/\n/g,'<br>');
+        var out='<div class="ar" style="font-size:13px;line-height:1.9">'+body+'</div>';
+        d.innerHTML=out; LOG.push({w:'a',h:out}); save();
+      }).catch(function(e){
+        var m=String(e&&e.message||e);
+        if(/Failed to fetch|NetworkError|Load failed/i.test(m)) m='مفيش نت أو الطلب اتمنع.';
+        var out='<span style="color:#ffb4a2">مش قادر أرد على السؤال ده دلوقتي: '+esc(m)+'</span>';
+        d.innerHTML=out; LOG.push({w:'a',h:out}); save();
+      });
+    }catch(e){
+      d.innerHTML='<span style="color:#ffb4a2">مش قادر أوصل للموديل.</span>';
+    }
+    return null;
+  }
+
   function learnCmd(t){
     var n=lNrm(t), words=n.split(' ').filter(Boolean);
     if(!n) return null;
@@ -16888,7 +16919,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     }
         if(window.__offDomain && window.__offDomain(t)){
       G={i:-1,s:0}; window.__lastGuide=1;
-      return '<span style="color:#9fc6ea">أنا متخصص في الأسئلة الهندسية بس: أوتوكاد، سيفل، مساحة، تنفيذ، وحصر. السؤال ده برة مجالي فمش هرد عليه.</span>';
+      return generalAnswer(t);
     }
     if(/(اتعلم|أتعلم|اتعلمه|هتعلم|من الصفر|دورة|كورس|خطة تعلم|اشرحلي من الاول|عايز اتعلم)/.test(t) && /(اوتوكاد|autocad|الرسم|رسم هندسي|سيفل|civil|مساح|توتال|ستيشن)/i.test(t)){
       G={i:-1,s:0}; window.__lastGuide=1; return learnHtml(t);
@@ -16972,6 +17003,10 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
         if(!/(مش لاقي حاجة|Nothing matched)/.test(h2)) html=h2;
       }
     }
+    if(/(مش لاقي حاجة|Nothing matched)/.test(html)){
+      var aiOk=false; try{ aiOk=!!window.aiReady(); }catch(e){}
+      if(aiOk){ CTX.q=t; return generalAnswer(t); }
+    }
     CTX.q=t;
     if(window.__askAiLast) CTX.tool=window.__askAiLast;
     if(G.i>=0 && /(مش لاقي حاجة|Nothing matched)/.test(html)){
@@ -16990,7 +17025,8 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     if(VIEW!==null){ VIEW=null; window.chatPanel(); }
     LOG.push({w:'u',h:esc(t)}); bubble('u',esc(t));
     HIST.push(t); if(HIST.length>8) HIST=HIST.slice(-8);
-    var html=chatAnswer(t,false);
+    var html=null;
+    try{ window.__noRemote=true; html=chatAnswer(t,false); } finally { window.__noRemote=false; }
     if(html===null) return;                 /* الرد async */
     if(!html) html='<span style="color:#ffb4a2">مفيش إجابة.</span>';
     if(window.__BRIEF && html.length>260){
@@ -17318,8 +17354,10 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       throw e;
     });
   };
+  window.aiReady=function(){ try{ return !!(aiKey()) && aiMode()!=='off'; }catch(e){ return false; } };
   window.aiAppendRemote=function(box,q){
     if(!box) return;
+    if(window.__noRemote) return;
     if(aiMode()==='off' || !aiKey()) return;
     var d=document.createElement('div');
     d.className='card'; d.style.marginTop='8px';
