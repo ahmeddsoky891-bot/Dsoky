@@ -4264,7 +4264,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=405;
+var APP_VER=407;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -14032,6 +14032,7 @@ function ui(msg,btns,opt){
   });
 }
 function askPoint(msg){ return ui(msg,[{t:'خلصت / Enter',v:null}],{setup:function(done){return tapListen(function(w){done([w[0],w[1],0]);});}}); }
+try{ window.__askPoint=askPoint; }catch(e){}
 function askVal(msg,kind){
   return ui(msg,[{t:'تمام',input:1},{t:'الافتراضي / Enter',v:null}],{input:kind}).then(function(v){
     if(v===null||v===undefined||String(v).trim()==='') return null;
@@ -16780,8 +16781,54 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
   }
   /* كلمات مالة معنى في المطابقة: بنشيلها من الطرفين عشان «ايه هي عاصمة فرنسا» = «عاصمة فرنسا» */
   var QSTOP={'ايه':1,'إيه':1,'يعني':1,'يعنى':1,'هو':1,'هي':1,'هى':1,'في':1,'فى':1,'من':1,'علي':1,'على':1,'عن':1,'كام':1,'اي':1,'اى':1,'يا':1,'لو':1,'سمحت':1,'بسرعه':1,'بسرعة':1,'قوليلي':1,'قولى':1,'قول':1,'ممكن':1,'ولا':1,'طب':1,'كده':1,'ده':1,'دا':1,'دي':1,'انت':1,'انا':1,'بقي':1,'بقى':1,'او':1,'و':1,'بس':1,'عشان':1,'لان':1};
+  var QSYN={'اظبط':'ضبط','اضبط':'ضبط','ظبط':'ضبط','يظبط':'ضبط','تنصيب':'ضبط','نصب':'ضبط',
+   'بكسايت':'backsight','باكسايت':'backsight','اسناد':'backsight','ريزكشن':'resection',
+   'نقط':'نقطه','نقاط':'نقطه','نقطة':'نقطه','بوينت':'نقطه','points':'نقطه',
+   'اسياخ':'سيخ','أسياخ':'سيخ','سيخان':'سيخ',
+   'مناسيب':'منسوب','كوت':'منسوب','كوتة':'منسوب','كوتا':'منسوب','منسوبين':'منسوب',
+   'قرايه':'قراءه','قراية':'قراءه','قراءة':'قراءه','قراءات':'قراءه','قرايات':'قراءه',
+   'طباعة':'طباعه','اطبع':'طباعه','أطبع':'طباعه','بلوت':'طباعه','plot':'طباعه','برنت':'طباعه',
+   'سكيل':'مقياس','scale':'مقياس','مقاس':'مقياس',
+   'ارفع':'استيراد','أرفع':'استيراد','رفع':'استيراد','تحميل':'استيراد','import':'استيراد',
+   'export':'تصدير','اطلع':'تصدير',
+   'كلادنج':'كلادينج','cladding':'كلادينج',
+   'خرسانة':'خرسانه','خرسانات':'خرسانه',
+   'حدايد':'حديد','تسليح':'حديد','rebar':'حديد',
+   'احسب':'حساب','أحسب':'حساب','احسبلي':'حساب','حسابات':'حساب',
+   'شدة':'شده','خشب':'شده','خشبيه':'شده',
+   'طوب':'بلوك','blocks':'بلوك',
+   'سرفيس':'سطح','surface':'سطح',
+   'قطاع':'مقطع','section':'مقطع','سيشن':'مقطع',
+   'profile':'بروفايل',
+   'طبقات':'طبقه','لاير':'طبقه','layer':'طبقه',
+   'ابعاد':'بعد','أبعاد':'بعد','ديمنشن':'بعد','dimension':'بعد',
+   'زاوية':'زاويه','angle':'زاويه',
+   'مسافة':'مسافه','distance':'مسافه',
+   'احداثيات':'احداثي','كوردينات':'احداثي','coordinates':'احداثي',
+   'stakeout':'توقيع','setout':'توقيع',
+   'traverse':'ترافيرس',
+   'ليفل':'ميزان','level':'ميزان',
+   'total':'توتال','station':'ستيشن',
+   'autocad':'اوتوكاد','cad':'كاد',
+   'civil':'سيفل','3d':'سيفل',
+   'ملفات':'ملف','file':'ملف','files':'ملف',
+   'واجهة':'واجهه','facade':'واجهه','فاساد':'واجهه',
+   'glass':'زجاج','ألومنيوم':'الومنيوم','aluminum':'الومنيوم',
+   'بيتحسب':'حساب','بتتحسب':'حساب','يتحسب':'حساب','تحسب':'حساب','نحسب':'حساب','بتحسب':'حساب','حسبه':'حساب',
+   'قرايتين':'قراءه','قراءتين':'قراءه','القرايه':'قراءه','القراءة':'قراءه',
+   'يقص':'قص','قصه':'قص','اقص':'قص','أقص':'قص','بتقص':'قص',
+   'امد':'تمديد','أمد':'تمديد','يمد':'تمديد','اطول':'تمديد','أطول':'تمديد',
+   'شغال':'يعمل','بيشتغل':'يعمل','يشتغل':'يعمل','تعمل':'يعمل','بتعمل':'يعمل',
+   'غلط':'خطا','خطأ':'خطا','مشاكل':'مشكله','عطل':'مشكله','مبيعملش':'مشكله',
+   'القص':'shear','قص':'trim','اقص':'trim','أقص':'trim','بتقص':'trim','يقص':'trim'};
   function contentToks(x){
-    return tokSet(x).filter(function(w){ return w.length>1 && !QSTOP[w]; });
+    var out=[], t=tokSet(x), i, w;
+    for(i=0;i<t.length;i++){
+      w=t[i];
+      if(w.length<2 || QSTOP[w]) continue;
+      out.push(QSYN[w]||w);
+    }
+    return out;
   }
   function simScore(qn,kn){
     if(!qn||!kn) return 0;
@@ -16833,14 +16880,59 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
   window.__kb=[];
   function kbItems(){ try{ return Array.isArray(window.__kb)?window.__kb:[]; }catch(e){ return []; } }
   function kbScore(kn,n){ return simScore(n,kn); }
+  var __kbIdx=null, __kbRef=null, __kbDF=null, __kbN=0;
+  function kbToks(x){ return contentToks(x); }
+  function kbBuildIdx(){
+    var L=kbItems(), out=[], df={};
+    for(var i=0;i<L.length;i++){
+      var it=L[i]||{};
+      var vs=[it.q||''].concat((it.alt&&it.alt.length)?it.alt:[]);
+      var toks=[], seen={};
+      for(var v=0;v<vs.length;v++){
+        var tk=kbToks(lNrm(vs[v]));
+        toks.push(tk);
+        for(var t=0;t<tk.length;t++){ if(!seen[tk[t]]){ seen[tk[t]]=1; df[tk[t]]=(df[tk[t]]||0)+1; } }
+      }
+      out.push({toks:toks, it:it});
+    }
+    __kbIdx=out; __kbDF=df; __kbN=out.length; __kbRef=L;
+  }
+  function kbIdf(t){
+    var n=__kbN||1, d=(__kbDF&&__kbDF[t])||0;
+    return Math.log(1 + n/(1+d));
+  }
+  function kbScorePair(qT, kT){
+    if(!qT.length || !kT.length) return 0;
+    var i,j, wK=0, hitK=0, usedQ={};
+    for(i=0;i<kT.length;i++){
+      var wk=kbIdf(kT[i]); wK+=wk;
+      for(j=0;j<qT.length;j++){
+        if(usedQ[j]) continue;
+        if(tokEq(kT[i],qT[j])){ hitK+=wk; usedQ[j]=1; break; }
+      }
+    }
+    var wQ=0, hitQ=0;
+    for(j=0;j<qT.length;j++){ wQ+=kbIdf(qT[j]); if(usedQ[j]) hitQ+=kbIdf(qT[j]); }
+    var covK=wK?hitK/wK:0, covQ=wQ?hitQ/wQ:0;
+    if(!covK||!covQ) return 0;
+    var f1=2*covK*covQ/(covK+covQ);
+    return Math.round(100*f1);
+  }
   window.__kbFind=function(q){
     var n=lNrm(q); if(!n) return null;
-    var L=kbItems(), best=null, bs=0;
-    for(var i=0;i<L.length;i++){
-      var it=L[i]||{}; var sc=kbScore(lNrm(it.q||''),n);
-      if(sc>bs){ bs=sc; best=it; }
+    var qT=kbToks(n);
+    if(!qT.length) return null;
+    if(!__kbIdx || __kbRef!==window.__kb) kbBuildIdx();
+    var best=null, bs=0, blen=1e9;
+    for(var i=0;i<__kbIdx.length;i++){
+      var e=__kbIdx[i], sc=0;
+      for(var j=0;j<e.toks.length;j++){
+        var s2=kbScorePair(qT, e.toks[j]);
+        if(s2>sc) sc=s2;
+      }
+      if(sc>bs || (sc===bs && e.toks[0].length<blen)){ bs=sc; best=e.it; blen=e.toks[0].length; }
     }
-    return (bs>=80)?{item:best,score:bs}:null;
+    return (bs>=62)?{item:best,score:bs}:null;
   };
   window.__kbCount=function(){ return kbItems().length; };
   function kbHtml(it){
@@ -17947,7 +18039,7 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
     }
     if(!isFinite(minx)){ minx=0;miny=0;maxx=10;maxy=10; }
     var W=Math.max(maxx-minx,1e-6), H=Math.max(maxy-miny,1e-6);
-    var th=Math.max(H/42, W/110);
+    var th=2.5;
     var pad=1.6*th, rh=2.0*th, trh=2.4*th;
     var w1=pad+twidth('Point No.',th), w2=pad+twidth('Easting',th), w3=pad+twidth('Northing',th);
     for(var r=0;r<rows.length;r++){
@@ -17991,10 +18083,11 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
     toast('الجدول اترسم على يمين الرسمة — '+rows.length+' نقطة');
   }
   function pickManual(){
-    if(typeof askPoint!=='function'){ toast('مش قادر أحدد نقط'); return; }
+    var AP=window.__askPoint||((typeof askPoint==='function')?askPoint:null);
+    if(!AP){ toast('مش قادر أحدد نقط'); return; }
     var pts=[];
     function loop(){
-      askPoint('دوس على النقطة '+(pts.length+1)+' — «خلصت» لما تخلص').then(function(p){
+      AP('دوس على النقطة '+(pts.length+1)+' — «خلصت» لما تخلص').then(function(p){
         if(!p){ done(); return; }
         pts.push({n:pts.length+1, e:p[0], nn:p[1]});
         loop();
