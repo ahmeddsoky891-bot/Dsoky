@@ -4266,7 +4266,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=352;
+var APP_VER=353;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -15351,7 +15351,8 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     ['Match Properties','MA','نسخ خصائص عنصر لعنصر'],['Purge','PU','تنظيف الملف من غير المستخدم'],
     ['Audit','AUDIT','فحص وإصلاح أخطاء الملف'],['Overkill','OVERKILL','حذف الخطوط المكررة'],
     ['Xref','XR','إرفاق لوحة خارجية'],['Dimstyle','D','ستايل الأبعاد'],['Mtext','MT','نص متعدد الأسطر'],
-    ['Plot','PLOT','الطباعة'],['Appload','AP','تحميل ليسب'],['Units','UNITS','الوحدات والدقة'],['Layer','LA','الطبقات']    ['3D Array','3A','مصفوفة ثلاثية الأبعاد'],
+    ['Plot','PLOT','الطباعة'],['Appload','AP','تحميل ليسب'],['Units','UNITS','الوحدات والدقة'],['Layer','LA','الطبقات'],
+    ['3D Array','3A','مصفوفة ثلاثية الأبعاد'],
     ['3D Orbit','3DO','تدوير المجسم بالماوس'],
     ['3D Face','3F','وجه ثلاثي الأبعاد'],
     ['3D Polyline','3P','خط ثلاثي الأبعاد'],
@@ -15642,6 +15643,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
   function acadFind(t){
     var q=norm(t), qq=' '+q+' ';
     for(var i=0;i<ACAD.length;i++){
+      if(!ACAD[i]) continue;
       var nm=norm(ACAD[i][0]), sc=norm(ACAD[i][1]);
       if(qq.indexOf(' '+nm+' ')>=0 || qq.indexOf(' '+sc.toLowerCase()+' ')>=0) return ACAD[i];
       if(ACAD[i][2] && q.indexOf(norm(ACAD[i][2]).split(' ')[0])>=0 && /اختصار|امر|أمر|بيعمل|وظيفه|وظيفة|shortcut/.test(q)) return ACAD[i];
@@ -15733,7 +15735,8 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     var glT=gl.map(function(x){ return x.target; });
     glT.forEach(function(g){ qt=qt.concat(toks(g)); });
     /* سؤال عن معنى كلمة */
-    if(/(يعني|معني|معنى|تعريف|ايه معناها|ايه معني)/.test(qn) && gl.length){
+    var glossToolHit=(window.__DSOKY_TOOLS||[]).some(function(t){var nn=norm(t.ar);return nn.length>=6 && qn.indexOf(nn)>=0;});
+    if(/(يعني|معني|معنى|تعريف|ايه معناها|ايه معني)/.test(qn) && gl.length && !glossToolHit){
       var gx=gl[0];
       if(EN){
         out+='<div class="ar" style="font-size:13px;line-height:1.9"><b>'+esc2(gx.term)+'</b>: '+esc2(gx.desc)
