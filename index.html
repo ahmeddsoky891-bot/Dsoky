@@ -4264,7 +4264,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=391;
+var APP_VER=395;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -16764,7 +16764,12 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     var ready=false;
     try{ ready=!!window.aiReady(); }catch(e){}
     if(!ready){
-      return '<span style="color:#9fc6ea">أنا من غير نت برد على أسئلة التطبيق والهندسة بس. لو عايزني أرد على أي سؤال برة الهندسة (زي شات جي بي تي)، فعّل مفتاح الذكاء الاصطناعي من «⚙ إعدادات المساعد» وأنا أرد على كل حاجة.</span>';
+      return '<b>عايزني أرد على أي سؤال زي شات جي بي تي؟ محتاج مفتاح مجاني من جوجل:</b><br>'
+        +'١. افتح <b>aistudio.google.com/apikey</b> من المتصفح على الموبايل.<br>'
+        +'٢. سجّل دخول بجوجل، دوس «Create API key»، وانسخ المفتاح (بيبدأ بـ AIza).<br>'
+        +'٣. ارجع هنا: «⚙ إعدادات المساعد» ← الصق المفتاح في خانة «المفتاح» ← اختار Google Gemini (flash) ← «حفظ».<br>'
+        +'<span style="color:#9fc6ea;font-size:12px">أسئلة التطبيق والهندسة شغالة من غير مفتاح ومن غير نت عادي.</span>'
+        +'<div class="row" style="margin-top:8px"><button data-act="aiSettings">⚙ إعدادات المساعد</button></div>';
     }
     var l=document.getElementById('chatLog');
     if(!l) return null;
@@ -16790,6 +16795,35 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     return null;
   }
 
+  /* ===== معرفة الإعدادات والمفتاح واللغة ===== */
+  var ANS_KEY='<b>المفتاح</b> ده كود طويل (زي كلمة سر) بتجيبه من شركة الذكاء الاصطناعي، وهو اللي بيخلي المساعد يرد على أي سؤال زي شات جي بي تي. من غيره المساعد بيرد على أسئلة التطبيق والهندسة بس.<br>'
+    +'<b>إزاي تجيبه (مجاني من جوجل):</b><br>١. افتح aistudio.google.com/apikey من المتصفح.<br>٢. سجّل دخول بحساب جوجل.<br>٣. دوس «Create API key» وانسخ المفتاح (بيبدأ بـ AIza).<br>٤. في التطبيق: «⚙ إعدادات المساعد» ← المزوّد «Google Gemini (flash)» ← الصق المفتاح في خانة «المفتاح» ← «حفظ».<br>'
+    +'ولو عايز OpenAI: مفتاحه بيبدأ sk- وبيحتاج رصيد مدفوع.<br>'
+    +'<b>بيتخزن فين؟</b> على الموبايل بس (مش بيروح لأي سيرفر)، وأي حد يفتح التطبيق على جهازك ويبص في الإعدادات هيشوفه — فاستخدم مفتاح ليه حد صرف (spending limit).';
+  var ANS_KEYDEL='<b>مسح المفتاح:</b> «⚙ إعدادات المساعد» ← زرار «امسح المفتاح». ده بيمسح المفتاح وبيقفل وضع الذكاء الاصطناعي، والمساعد المحلي بيفضل شغال عادي. تقدر ترجع تحط مفتاح تاني في أي وقت.';
+  var ANS_LANG='<b>لغة الأسئلة والصوت</b> في «⚙ إعدادات المساعد» ← «لغة الأسئلة والصوت»: عربي (مصري) / English / تلقائي. لو اخترت English المساعد بيرد إنجليزي والصوت بيتسجل إنجليزي. و«تلقائي» بيخلّي المحرك الداخلي يكتشف اللغة لوحده.';
+  var ANS_VOICE='<b>محرك الصوت</b> (زرار 🎤) في «⚙ إعدادات المساعد»: ١. محرك الموبايل — سريع ودقيق ومن غير تحميل. ٢. داخلي سريع بدون جوجل — بينزّل ٤٠ ميجا أول مرة. ٣. داخلي أدق بدون جوجل — ٧٥ ميجا. التحميل مرة واحدة ومحتاج نت، وبعدها بيشتغل أوفلاين. جوه الـ APK أندرويد بيمنع التسجيل من صفحة محلية، فخليك على محرك الموبايل.';
+  var ANS_OCR='<b>قارئ الصور (OCR):</b> بيحمّل حوالي ٦-٨ ميجا أول مرة ومحتاج نت وقت التحميل بس. بعد كده بيشتغل من غير تحميل تاني، ولو نضّفت كاش المتصفح هيتحمّل مرة تانية.';
+  var ANS_MODE='<b>وضع الذكاء الاصطناعي</b> في الإعدادات: «مقفول» = المساعد المحلي بس. «يشتغل لما المساعد المحلي ميعرفش» = ده الأحسن، يرد محلي على أسئلة التطبيق ويسأل الموديل في الباقي. «يشتغل مع كل سؤال» = كل حاجة تروح للموديل.';
+  var ANS_PROV='<b>المزوّد</b> في الإعدادات: OpenAI (gpt-4o-mini) — مفتاحه بيبدأ sk- ومحتاج رصيد مدفوع. Google Gemini (flash) — فيه استخدام مجاني محدود، ومفتاحه بيبدأ AIza. اختار اللي معاك مفتاحه.';
+  var ANS_SET='<b>إعدادات المساعد:</b> افتح «اسأل AI التطبيق» ← تحت فيه زرار «⚙ إعدادات المساعد». جواها: لغة الأسئلة والصوت، محرك الصوت، وضع الذكاء الاصطناعي، المزوّد، المفتاح، وحفظ/مسح.';
+  var ANS_GEN='<b>أسئلة برة الهندسة:</b> أي سؤال (كورة، أفلام، جغرافيا، أي حاجة) بيروح للموديل ويرد عليك زي شات جي بي تي — بشرط يكون فيه مفتاح محفوظ في الإعدادات والوضع مش مقفول. من غير مفتاح، المساعد بيرد على أسئلة التطبيق والهندسة بس.';
+  function helpFind(t){
+    var n=lNrm(t);
+    if(!n) return null;
+    var M=/(مفتاح|api|apikey|\bkey\b|توكن|token)/.test(n);
+    if(M && /(امسح|مسحت|مسح|احذف|حذفت|شيل|الغي|الغيت|ضاع|نسيت|اتمسح)/.test(n)) return ANS_KEYDEL;
+    if(M) return ANS_KEY;
+    if(/(لغة|لغه|انجليزي|english|تلقائي)/.test(n) && /(اسئله|سؤال|مساعد|صوت|كلام|رد)/.test(n)) return ANS_LANG;
+    if(/(محرك|صوت|تسجيل|مايك|ميكروفون)/.test(n) && /(ميجا|داخلي|جوجل|native|نيتف|محرك|اختار)/.test(n)) return ANS_VOICE;
+    if(/(قارى|قاري|قارئ).{0,12}صور|(ocr)|قراءه الصور/.test(n)) return ANS_OCR;
+    if(/(وضع الذكاء|ذكاء اصطناعي|ai mode)/.test(n) && /(قفل|مقفول|شغل|وضع|دايما|دائما|ميعرفش|يشتغل|احسن|افضل)/.test(n)) return ANS_MODE;
+    if(/(مزود|openai|gemini|جيميني)/.test(n) && /(مزود|فرق|احسن|افضل|اختار|انهي)/.test(n)) return ANS_PROV;
+    if(/(اعدادات|settings)/.test(n)) return ANS_SET;
+    if(/(اسئله عامه|بره الهندسه|برا الهندسه|كورة|كوره|ماتش|شات جي بي تي|شات جيبيتي|chatgpt|جيميني يسال)/.test(n)) return ANS_GEN;
+    return null;
+  }
+
   function learnCmd(t){
     var n=lNrm(t), words=n.split(' ').filter(Boolean);
     if(!n) return null;
@@ -16810,10 +16844,11 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       o+='<span style="color:#9fc6ea;font-size:12px">«امسح المحفوظات» تمسحهم، و«صدّر المحفوظات» تاخدهم نص وتبعتهولي عشان يدخلوا جوه التطبيق لكل الناس.</span>';
       return o;
     }
-    var SAVE=/(احفظ|احفظه|احفظها|احفظلي|حفظ|حفظه|حفظها|سجل|سجله|سجلها|خزن|خزنه|خزنها|تعلم|اتعلم|علمه|علمها)/;
+    var SAVE=/^(احفظ|احفظه|احفظها|احفظلي|حفظ|حفظه|حفظها|سجل|سجله|سجلها|خزن|خزنه|خزنها|تعلم|اتعلم|علمه|علمها)( |$)/.test(n)
+          || /(^| )(احفظ|احفظه|احفظها|احفظلي)( |$)/.test(n);
     var REFW=/(ده|دا|دي|كده|عندك|جواب|اجابه|إجابة|رد|تعديل|سؤال|سوال|كمان)/;
     var FILEISH=/(ملف|رسمه|رسمة|مشروع|شغل|لوحه|لوحة)/;
-    if(SAVE.test(n) && words.length<=10 && (REFW.test(n) || !FILEISH.test(n))){
+    if(SAVE && words.length<=10 && (REFW.test(n) || !FILEISH.test(n))){
       var lq='', la='', SKIP=/^(احفظ|احفظه|احفظها|احفظلي|حفظ|تعلم|سجل|خزن)/;
       for(var i=LOG.length-1;i>=0;i--){ if(LOG[i].w==='a'){ la=plainHtml(LOG[i].h); break; } }
       for(var j=LOG.length-1;j>=0;j--){
@@ -16841,6 +16876,10 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       try{
         var lf=window.__learnedFind(t);
         if(lf){ window.__lastGuide=1; return lHtml(lf.item); }
+      }catch(e){}
+      try{
+        var hc=helpFind(t);
+        if(hc){ window.__lastGuide=1; return hc; }
       }catch(e){}
     }
     /* ١) صورة أو فيديو */
@@ -17003,10 +17042,6 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
         if(!/(مش لاقي حاجة|Nothing matched)/.test(h2)) html=h2;
       }
     }
-    if(/(مش لاقي حاجة|Nothing matched)/.test(html)){
-      var aiOk=false; try{ aiOk=!!window.aiReady(); }catch(e){}
-      if(aiOk){ CTX.q=t; return generalAnswer(t); }
-    }
     CTX.q=t;
     if(window.__askAiLast) CTX.tool=window.__askAiLast;
     if(G.i>=0 && /(مش لاقي حاجة|Nothing matched)/.test(html)){
@@ -17014,6 +17049,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       return '<span style="color:#9fc6ea">مش متأكد إني فهمت. إحنا في دليل «'+esc(g2.n)+'»:</span><br>'+guideStepHtml()
         +'<br><span style="color:#9fc6ea;font-size:12px">اكتب «عيد» تسمع الخطوة تاني، أو رقم خطوة (مثلاً «وقفت في ٣»)، أو «كل الخطوات» تشوفهم كلهم.</span>';
     }
+    if(/(مش لاقي حاجة|Nothing matched)/.test(html)) return generalAnswer(t);
     return html;
   }
 
@@ -17245,6 +17281,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       +'<div class="small ar" style="margin-top:8px">المفتاح (بيتخزن على الجهاز بس)</div>'
       +'<input id="aiKeyIn" value="'+(key?String(key).replace(/"/g,'&quot;'):'')+'" placeholder="sk-... أو AIza...">'
       +'<div class="row" style="margin-top:8px"><button class="primary" data-act="aiSetSave">حفظ</button><button data-act="aiSetDel" class="danger">امسح المفتاح</button></div>'
+      +'<div class="small ar" style="margin-top:8px;color:#9fc6ea">إزاي تجيب مفتاح مجاني: افتح <a href="https://aistudio.google.com/apikey" target="_blank" style="color:#7fd1ff">aistudio.google.com/apikey</a> ← سجّل دخول بجوجل ← «Create API key» ← انسخ المفتاح (بيبدأ AIza) والصقه فوق ← والمزوّد خليه Google Gemini (flash) ← حفظ.</div>'
       +'<div class="small ar" style="margin-top:10px;color:#ffb4a2">تنبيه مهم: المفتاح بيتخزن على الموبايل ده. أي حد معاه التطبيق ده على جهاز تاني مش هيشوفه، لكن أي حد يفتح الجهاز ده وياخد المفتاح هيقدر يستخدمه. استخدم مفتاح ليه حد صرف (spending limit) وقفله وقت ما تحب.</div>'
       +'<div class="small ar" style="margin-top:8px">محتاج نت. لو مفيش نت المساعد المحلي بيشتغل عادي.</div>'
       +'</div>';
