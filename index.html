@@ -4259,7 +4259,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=302;
+var APP_VER=303;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -6039,22 +6039,27 @@ function bootRestore(){
     pb=document.getElementById('panelBody');
     if(!pb || pb.__wire) return;
     pb.__wire=1;
-    var seqAtDown=null;
+    var seqAtDown=null, htmlAtDown=-1;
     pb.addEventListener('pointerdown',function(){
       var panel=document.getElementById('panel');
       seqAtDown=panel?(panel.getAttribute('data-seq')||'0'):'0';
+      htmlAtDown=(pb.innerHTML||'').length;
     },true);
     pb.addEventListener('click',function(e){
       var b=e.target.closest?e.target.closest('button'):null;
       if(!b) return;
+      if(b.hasAttribute('data-keep')){ seqAtDown=null; return; }   /* الزر بيفضل في نفس اللوحة */
       var panel=document.getElementById('panel');
       var s0=(seqAtDown!==null)?seqAtDown:(panel?(panel.getAttribute('data-seq')||'0'):'0');
-      seqAtDown=null;
+      var h0=(htmlAtDown>=0)?htmlAtDown:(pb.innerHTML||'').length;
+      seqAtDown=null; htmlAtDown=-1;
       b.classList.add('sel');
       setTimeout(function(){
         try{
           var s1=panel?(panel.getAttribute('data-seq')||'0'):'0';
-          if(s1===s0) closePanel();     /* nothing new opened -> back to the drawing */
+          var h1=(pb.innerHTML||'').length;
+          /* لو مفيش لوحة جديدة اتفتحت ومفيش محتوى اتغير -> ارجع للرسمة */
+          if(s1===s0 && h1===h0) closePanel();
         }catch(_){}
       },300);
     });
@@ -15280,7 +15285,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       +'<div class="small ar" style="margin-bottom:6px">اسألني عن أي حاجة في البرنامج بالعامية: أداة معينة، أو إزاي تعمل حاجة.</div>'
       +(window.aiChips?window.aiChips():'')
       +'<textarea id="aiQ" placeholder="مثال: فين أداة الترقيم؟ / إزاي أطبع الرسمة بمقياس؟" style="height:74px"></textarea>'
-      +'<div class="row" style="margin-top:6px"><button class="primary" data-act="aiAsk">اسأل</button><button data-act="aiVoice">🎤 اتكلم</button><button data-act="aiClear">مسح</button></div>'
+      +'<div class="row" style="margin-top:6px"><button class="primary" data-act="aiAsk" data-keep="1">اسأل</button><button data-act="aiVoice">🎤 اتكلم</button><button data-act="aiClear" data-keep="1">مسح</button></div>'
       +'<div class="row" style="margin-top:6px"><button data-act="aiSettings" style="font-size:11px">⚙ إعدادات المساعد</button>'
       +'<button data-act="aiMiss" style="font-size:11px">📋 أسئلة مش موجودة ('+(window.aiMissCount?window.aiMissCount():0)+')</button></div>'
       +'</div>'
