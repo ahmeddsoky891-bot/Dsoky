@@ -1,6 +1,6 @@
 /* DSOKY service worker — offline app shell */
-var CACHE = 'dsoky-v398';
-var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json'];
+var CACHE = 'dsoky-v401';
+var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json', './kb.json'];
 
 self.addEventListener('install', function(e){
   self.skipWaiting();
