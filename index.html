@@ -17,7 +17,7 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
 })();
 </script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -595,7 +595,7 @@ body.cadmode #botbar{display:none}
 #btnAddTop svg{width:17px!important;height:17px!important;stroke:#58b6ff!important}
 #bar #btnAddTop span{display:block!important;font-size:10px!important;color:#58b6ff!important;line-height:1;white-space:nowrap}
 
-#bar{gap:0!important;padding:6px 6px!important}
+#bar{gap:0!important;padding:6px 6px!important;padding-top:calc(6px + env(safe-area-inset-top,0px))!important}
 #barScroll{display:flex;align-items:center;gap:2px;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;direction:ltr}
 #barScroll::-webkit-scrollbar{display:none}
 #barScroll button,#barScroll label{width:38px;min-width:38px;height:40px}
@@ -4189,7 +4189,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=267;
+var APP_VER=268;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
