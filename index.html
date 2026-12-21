@@ -4264,7 +4264,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=396;
+var APP_VER=398;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -9460,6 +9460,7 @@ document.getElementById('panelBody').addEventListener('click',function(e){
   if(act==='aiSettings'){ return window.aiSettingsPanel(); }
   if(act==='aiSetSave'){ return window.aiSetSave(); }
   if(act==='aiSetDel'){ return window.aiSetDel(); }
+  if(act==='aiTestKey'){ return window.aiTestKey?window.aiTestKey():null; }
   if(act==='aiMiss'){ return window.aiMissPanel(); }
   if(act==='aiMissClear'){ return window.aiMissClear(); }
   if(act==='aiMissCopy'){ return window.aiMissCopy(); }
@@ -17280,7 +17281,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       +'<option value="gemini"'+(prov==='gemini'?' selected':'')+'>Google Gemini (flash)</option></select>'
       +'<div class="small ar" style="margin-top:8px">المفتاح (بيتخزن على الجهاز بس)</div>'
       +'<input id="aiKeyIn" value="'+(key?String(key).replace(/"/g,'&quot;'):'')+'" placeholder="sk-... أو AIza...">'
-      +'<div class="row" style="margin-top:8px"><button class="primary" data-act="aiSetSave">حفظ</button><button data-act="aiTestKey">اختبر المفتاح</button><button data-act="aiSetDel" class="danger">امسح المفتاح</button></div>'
+      +'<div class="row" style="margin-top:8px"><button class="primary" data-act="aiSetSave">حفظ</button><button data-act="aiTestKey" data-keep="1">اختبر المفتاح</button><button data-act="aiSetDel" class="danger">امسح المفتاح</button></div>'
       +'<div id="aiTestOut" class="small ar" style="margin-top:6px"></div>'
       +'<div class="small ar" style="margin-top:8px;color:#9fc6ea">إزاي تجيب مفتاح مجاني: افتح <a href="https://aistudio.google.com/apikey" target="_blank" style="color:#7fd1ff">aistudio.google.com/apikey</a> ← سجّل دخول بجوجل ← «Create API key» ← انسخ المفتاح (بيبدأ AIza) والصقه فوق ← والمزوّد خليه Google Gemini (flash) ← حفظ.</div>'
       +'<div class="small ar" style="margin-top:10px;color:#ffb4a2">تنبيه مهم: المفتاح بيتخزن على الموبايل ده. أي حد معاه التطبيق ده على جهاز تاني مش هيشوفه، لكن أي حد يفتح الجهاز ده وياخد المفتاح هيقدر يستخدمه. استخدم مفتاح ليه حد صرف (spending limit) وقفله وقت ما تحب.</div>'
@@ -17305,12 +17306,15 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     if(m) lset(MODE_KEY,m.value); if(p) lset(PROV_KEY,p.value); if(k) lset(KEY_KEY,String(k.value||'').trim());
     var o=document.getElementById('aiTestOut');
     function esc2b(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-    if(o) o.innerHTML='<span style="color:#9fc6ea">بجرّب المفتاح…</span>';
+    var kk=String((k&&k.value)||'').trim();
+    var hint='<span style="color:#8fb2cf;font-size:12px">المزوّد: '+((p&&p.value)==='gemini'?'Google Gemini':'OpenAI')+' — المفتاح: '+(kk?('يبدأ بـ '+kk.slice(0,4)+' وطوله '+kk.length+' حرف'):'فاضي')+'</span><br>';
+    if(o) o.innerHTML=hint+'<span style="color:#9fc6ea">بجرّب المفتاح…</span>';
     try{
       window.aiRemote('اكتب كلمة واحدة: تمام').then(function(t){
-        if(o) o.innerHTML='<span style="color:#9fe6b8">المفتاح شغال ✓ — رد: '+esc2b(String(t||'').slice(0,60))+'</span>';
+        if(o) o.innerHTML=hint+'<span style="color:#9fe6b8">المفتاح شغال ✓ — رد: '+esc2b(String(t||'').slice(0,60))+'</span>';
       }).catch(function(e){
-        if(o) o.innerHTML='<span style="color:#ffb4a2">المفتاح مش شغال: '+esc2b(String(e&&e.message||e))+'</span>';
+        if(o) o.innerHTML=hint+'<span style="color:#ffb4a2">المفتاح مش شغال: '+esc2b(String(e&&e.message||e))
+          +(e&&e.raw?('<br><span style="color:#8fb2cf;font-size:11px">الرسالة الأصلية: '+esc2b(String(e.raw))+'</span>'):'')+'</span>';
       });
     }catch(e){ if(o) o.innerHTML='<span style="color:#ffb4a2">حصل خطأ: '+esc2b(e.message)+'</span>'; }
   };
@@ -17386,13 +17390,25 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       }
       contents.push({role:'user',parts:gparts});
       fetchOpts.body=JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:contents,generationConfig:{temperature:0.35,maxOutputTokens:1800}});
-      resultPromise=fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+encodeURIComponent(key),fetchOpts)
-        .then(function(r){return r.json().then(function(j){if(!r.ok) throw new Error(aiSafeError(j,'فشل الاتصال بـ Gemini ('+r.status+')'));return j;});})
-        .then(function(j){
-          var c=j.candidates&&j.candidates[0], t=c&&c.content&&c.content.parts&&c.content.parts.map(function(x){return x.text||'';}).join('');
-          if(!t) throw new Error('الموديل مرجعش إجابة. جرّب تسأل بصياغة تانية.');
-          return t;
+      var GMODELS=['gemini-3.8-flash','gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash'];
+      function gemCall(model){
+        return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+encodeURIComponent(key),fetchOpts)
+          .then(function(r){return r.json().then(function(j){if(!r.ok){ var er=new Error(aiSafeError(j,'فشل الاتصال بـ Gemini ('+r.status+')')); try{ er.raw=(j&&j.error&&(j.error.message||j.error.status))||('HTTP '+r.status); er.status=r.status; }catch(_){} throw er; } return j;});})
+          .then(function(j){
+            var c=j.candidates&&j.candidates[0], t=c&&c.content&&c.content.parts&&c.content.parts.map(function(x){return x.text||'';}).join('');
+            if(!t) throw new Error('الموديل مرجعش إجابة. جرّب تسأل بصياغة تانية.');
+            return t;
+          });
+      }
+      function tryGem(i){
+        if(i>=GMODELS.length) return Promise.reject(new Error('مفيش موديل متاح للمفتاح ده. جرّب تعمل مفتاح جديد من AI Studio.'));
+        return gemCall(GMODELS[i]).catch(function(e){
+          var m=String((e&&(e.raw||e.message))||'');
+          if(/no longer available|NOT_FOUND|not found|is not supported|does not exist|deprecated|no access/i.test(m)) return tryGem(i+1);
+          throw e;
         });
+      }
+      resultPromise=tryGem(0);
     }else{
       var messages=[{role:'system',content:sys}];
       hist.forEach(function(h){messages.push({role:'user',content:h.q});messages.push({role:'assistant',content:h.a});});
