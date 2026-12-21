@@ -4259,7 +4259,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=309;
+var APP_VER=312;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -6079,6 +6079,7 @@ function openPanel(title,html){
 function closePanel(){
   try{ if(window.__voiceState && window.__voiceState!=='idle' && window.aiVoiceCancel) window.aiVoiceCancel(); }catch(e){}
   document.getElementById('panel').classList.remove('open');
+  try{ document.getElementById('panel').classList.remove('chatmode'); }catch(e){}
 }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 function sizeTxt(n){ return n>1048576 ? (n/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(n/1024))+' KB'; }
@@ -14249,11 +14250,14 @@ function matchFlt(s,flt){
 function entList(s){
   if(!s||!s.kind) return null;
   var L=[dp(-1,s), dp(0,shapeType(s)), dp(8,s.layer||'0')];
-  if(s.kind==='text'){ L.push([10,s.p[0],s.p[1],0]); L.push(dp(1,String(s.t))); L.push(dp(40,Number(s.h||0.25))); }
-  else if(s.kind==='circle'){ L.push([10,s.c[0],s.c[1],0]); L.push(dp(40,Number(s.r||1))); }
-  else if(s.kind==='point'){ L.push([10,s.c[0],s.c[1],0]); }
+  /* النقطة ممكن تكون متخزنة في .p أو .c — نقرا الاتنين عشان الليسب ما يقعش */
+  var _pc=(s.c&&s.c.length?s.c:(s.p&&s.p.length?s.p:[0,0]));
+  if(s.kind==='text'){ var _tp=(s.p&&s.p.length?s.p:_pc); L.push([10,_tp[0],_tp[1],0]); L.push(dp(1,String(s.t))); L.push(dp(40,Number(s.h||0.25))); }
+  else if(s.kind==='circle'){ L.push([10,_pc[0],_pc[1],0]); L.push(dp(40,Number(s.r||1))); }
+  else if(s.kind==='point'){ L.push([10,_pc[0],_pc[1],0]); }
   else if(s.kind==='line'){ L.push([10,s.pts[0][0],s.pts[0][1],0]); L.push([11,s.pts[1][0],s.pts[1][1],0]); }
   else if(s.kind==='poly'&&s.pts){ for(var i=0;i<s.pts.length;i++) L.push([10,s.pts[i][0],s.pts[i][1],0]); }
+  else if(s.kind==='arc'&&s.c){ L.push([10,s.c[0],s.c[1],0]); L.push(dp(40,Number(s.r||1))); }
   return L;
 }
 var EXT2={
@@ -15527,51 +15531,51 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
 
   /* ===== دليل خطوات: «عايز أعمل كذا» → خطوة خطوة، و«عملت» → اللي بعدها ===== */
   var GUIDES=[
-    {p:'خط',k:'ارسم خط بولي لاين رسمه',n:'رسم خط',st:[
+    {p:'خط ارسم رسم بولي ارسمه اتعلم',k:'خط ارسم رسم بولي ارسمه اتعلم',n:'رسم خط',st:[
       'افتح تاب «رسم» اللي تحت.',
       'دوس على «خط» — أو «بولي لاين» لو عايز خط متصل.',
       'دوس أول نقطة على الرسمة، وبعدها النقطة التانية.',
       'لو بولي لاين: كمّل باقي النقط ودوس «تم».',
       'لو غلطت في نقطة: «تراجع» في الشريط اللي فوق.'
     ]},
-    {p:'احداثيات',k:'احداثيات كوردنيت نقطه طلع coordinate',n:'إحداثيات نقطة',st:[
+    {p:'احداثيات كوردنيت احداثي coordinate',k:'احداثيات كوردنيت احداثي coordinate',n:'إحداثيات نقطة',st:[
       'تاب «قياس» تحت ← «إحداثيات نقطة».',
       'دوس على النقطة اللي عايز إحداثياتها على الرسمة.',
       'الإحداثي هيظهر في الشريط اللي تحت (X و Y).',
       'لو عايز تنسخه: دوس على الرقم وهتلاقي «نسخ».'
     ]},
-    {p:'نقط',k:'نقط ملف csv استيراد احداثيات نقاط',n:'إدخال نقاط من ملف',st:[
+    {p:'نقط نقاط csv',k:'نقط نقاط csv',n:'إدخال نقاط من ملف',st:[
       'جهّز الملف بالترتيب: رقم، E، N، منسوب — كل عمود بفاصلة.',
       'زرار «نقاط» في الشريط اللي فوق.',
       'اختار الملف من الموبايل.',
       'بعد ما يقرأ، دوس «ملاءمة» عشان الرسمة تظهر كلها.'
     ]},
-    {p:'سطح',k:'سطح مناسيب civil كميات حفر ردم',n:'السطح والمناسيب',st:[
+    {p:'سطح مناسيب كنتور',k:'سطح مناسيب كنتور',n:'السطح والمناسيب',st:[
       '«المزيد» ← «السطح والمناسيب» (أو زرار «سطح» في الشريط).',
       'اختار النقط اللي هتعمل منها السطح.',
       'دوس «اعمل السطح».',
       'لو عايز الفرق: «كميات الحفر والردم».'
     ]},
-    {p:'طباعه',k:'طباعه اطبع مقياس pdf ورقه',n:'الطباعة بمقياس',st:[
+    {p:'طباعه اطبع بلوت',k:'طباعه اطبع بلوت',n:'الطباعة بمقياس',st:[
       'زرار الطباعة اللي فوق.',
       'اكتب اسم المشروع واسم المهندس.',
       'اختار المقياس (مثلاً 1:100).',
       '«اطبع بمقياس مضبوط» لو عايز ورقة بمقاس الرسمة الحقيقي، أو «اعمل لوحة PDF».'
     ]},
-    {p:'ترقيم',k:'ترقيم قوائم اعمده ارقام',n:'الترقيم',st:[
+    {p:'ترقيم قويم',k:'ترقيم قويم',n:'الترقيم',st:[
       '«المزيد» ← «الترقيم».',
       'دوس على كل قايم بالترتيب من أول واحدة لآخر واحدة.',
       'الأرقام هتظهر على الرسمة تحت القوائم.',
       'لو عايز تشيلهم: «حذف ترقيم».'
     ]},
-    {p:'ثابته',k:'ثابته تعديل شيفت facade ازاحه',n:'تعديل الثابتة',st:[
+    {p:'ثابته شيفت facade',k:'ثابته شيفت facade',n:'تعديل الثابتة',st:[
       'زرار «تعديل ثابتة» اللي فوق.',
       'دوس على الثابتة (نقطة المعلومة).',
       'دوس على النقطة اللي عايز تعدلها.',
       'اكتب الإزاحة بالمليمتر (مثلاً 2).',
       'دوس «تم» — الفرق هيظهر على الرسمة.'
     ]},
-    {p:'مجسم',k:'مجسم 3d حصر واجهات مبنى كتله massing',n:'مجسم 3D والحصر',st:[
+    {p:'مجسم 3d massing',k:'مجسم 3d massing',n:'مجسم 3D والحصر',st:[
       'زرار «مجسم 3D» في آخر الشريط اللي تحت.',
       'في تاب «الرفع»: اختار ملف النقط أو DXF، أو اكتب الأبعاد بإيدك، وبعدها دوس «طبّق الأبعاد».',
       'في تاب «المجسم 3D»: اسحب بإيدك تلف المبنى، واختار نظام الواجهة (زجاج / كلادينج / مختلط).',
@@ -15580,7 +15584,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       '«الحسابات»: مساحات الخامات وأطوال القوائم والعوارض والأوزان وجدول التقطيع.',
       '«التصدير»: صورة، أو لوحة DXF، أو نقط الواجهات CSV — وبيحفظ المشروع.'
     ]},
-    {p:'اوتوكاد',k:'اوتوكاد autocad لاب امر line pline apploud اوامر',n:'أوتوكاد على اللابتوب',st:[
+    {p:'اوتوكاد autocad',k:'اوتوكاد autocad',n:'أوتوكاد على اللابتوب',st:[
       'افتح أوتوكاد 2014، واكتب الأمر في سطر الأوامر اللي تحت (Command) واضغط Enter.',
       'خط: اكتب LINE — دوس أول نقطة، وبعدها التانية، وEnter لما تخلص.',
       'خط متصل: PLINE — دوس النقط بالترتيب، وEnter في الآخر.',
@@ -15588,7 +15592,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       'نقط: اكتب POINT والصق السطر (رقم,E,N,منسوب) في سطر الأوامر، وبعدها Z ثم E عشان تشوفهم.',
       'حفظ: Ctrl+S بيحفظ DWG. ولو عايز DXF: SAVEAS واختار DXF.'
     ]},
-    {p:'سيفل',k:'سيفل civil 3d سطح بروفايل نقاط',n:'Civil 3D',st:[
+    {p:'سيفل civil',k:'سيفل civil',n:'Civil 3D',st:[
       'ابدأ بالنقط: Points ← Create Points، أو استورد ملف نقاط (Add ← Point File).',
       'السطح: Surfaces ← Create Surface، واختار النقط أو الخطوط اللي هتبني منها.',
       'الكنتورات: Surface Properties ← Contours، وحدد الفاصل بين الكنتورات.',
@@ -15603,8 +15607,10 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     var q=nrmG(t), best=-1, bs=0;
     var qq=' '+q+' ';
     for(var i=0;i<GUIDES.length;i++){
-      var pw=nrmG(GUIDES[i].p||'');
-      if(pw && qq.indexOf(' '+pw+' ')>=0) return i;
+      var pws=nrmG(GUIDES[i].p||'').split(' ').filter(Boolean);
+      for(var k=0;k<pws.length;k++){
+        if(pws[k] && pws[k].length>=2 && qq.indexOf(' '+pws[k]+' ')>=0) return i;
+      }
     }
     GUIDES.forEach(function(g,i){
       var kt=g.k.split(' '), sc=0;
@@ -15777,11 +15783,12 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       return null;   /* الرد بيوصل لوحده */
     }
     /* ٢) أوامر الدليل */
+    window.__lastGuide=0;
     var gc=guideCmd(t);
-    if(gc && G.i>=0) return guideAnswer(gc);
+    if(gc && G.i>=0){ window.__lastGuide=1; return guideAnswer(gc); }
     /* ٣) بداية دليل جديد */
     var gi=guideFind(t);
-    if(gi>=0){ G={i:gi,s:0}; return '<span style="color:#9fc6ea">خلينا نمشيها خطوة خطوة:</span><br>'+guideStepHtml(); }
+    if(gi>=0){ G={i:gi,s:0}; window.__lastGuide=1; return '<span style="color:#9fc6ea">خلينا نمشيها خطوة خطوة:</span><br>'+guideStepHtml(); }
     /* ٤) تكملة على نفس الموضوع */
     var fu=followUp(t);
     if(fu && fu.open){ try{ fu.open(); }catch(e){} return '<span style="color:#9fc6ea">فتحتها لك ✓</span>'; }
@@ -15812,6 +15819,15 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     var html=chatAnswer(t,false);
     if(html===null) return;                 /* الرد async */
     if(!html) html='<span style="color:#ffb4a2">مفيش إجابة.</span>';
+    /* لو المستخدم قال «لا» والرد طلع نفسه اللي قبله: ما نكررش، نسأله يوضح */
+    var prev='';
+    for(var z=LOG.length-1;z>=0;z--){ if(LOG[z].w==='a'){ prev=LOG[z].h; break; } }
+    if(!window.__lastGuide && /^(لا|مش|غلط|قصدي|لأ)/.test(nrm(t)) && (prev===html || /مش لاقي حاجة|Nothing matched/.test(html))){
+      html='<span style="color:#9fc6ea">معلش، فهمت إن الرد اللي فات مش هو اللي عايزه. وضّح لي أكتر:</span><br>'
+        +'• عايز تعمل إيه بالظبط؟ (ارسم خط / إحداثيات / سطح / طباعة / مجسم 3D)<br>'
+        +'• ولا عايز تعرف أداة فين؟ اكتب اسمها وأنا أقولك مكانها.';
+      G={i:-1,s:0}; CTX.q='';
+    }
     LOG.push({w:'a',h:html}); bubble('a',html);
     if(LOG.length>40) LOG=LOG.slice(-40);
     save();
@@ -15871,23 +15887,44 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
   };
 
   window.chatPanel=function(keep){
-    var h='<div class="card" style="padding:8px">'
-      +'<div id="chatLog" style="display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto"></div>'
-      +'</div>'
-      +'<div class="card">'
-      +'<textarea id="chatIn" placeholder="اكتب أو اتكلم… أي حاجة عن البرنامج" style="height:58px"></textarea>'
-      +'<div class="row" style="margin-top:6px">'
-      +'<button class="primary" data-act="chatSend" data-keep="1">إرسال</button>'
+    if(!document.getElementById('chatCss')){
+      var st=document.createElement('style'); st.id='chatCss';
+      st.textContent=''
+        +'#panel.chatmode{padding:6px;background:#0b0f13}'
+        +'#panel.chatmode #panelBody{overflow:hidden;padding-bottom:0;gap:0}'
+        +'#chatWrap{display:flex;flex-direction:column;height:100%;gap:6px;min-height:0}'
+        +'#chatTop{display:flex;gap:6px;align-items:center}'
+        +'#chatTop button{background:#1b2733;border:1px solid #26364a;color:#cfe0ee;border-radius:9px;padding:8px 10px;font-size:12px;font-family:inherit}'
+        +'#chatLog{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;min-height:0}'
+        +'#chatBar{display:flex;gap:6px;align-items:flex-end;padding-top:2px}'
+        +'#chatIn{flex:1;min-height:46px;max-height:120px;background:#141d26;border:1px solid #26364a;border-radius:14px;color:#e8f1fa;padding:12px;font-size:14px;font-family:inherit;resize:none}'
+        +'#chatBar .ic{width:48px;height:48px;flex:0 0 48px;border:0;border-radius:14px;display:flex;align-items:center;justify-content:center;background:#1b2733;color:#cfe0ee}'
+        +'#chatBar .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}'
+        +'#chatBar .snd{background:#2f6fd0;color:#fff}'
+        +'#chatBar .stop{background:#b23b3b;color:#fff}'
+        +'#chatBar .canc{background:#3a2733;color:#ff9aa2}';
+      document.head.appendChild(st);
+    }
+    var micSvg='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>';
+    var sendSvg='<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6z"/></svg>';
+    var h='<div id="chatWrap">'
+      +'<div id="chatTop">'
+      +'<button data-act="chatClear" data-keep="1">مسح البيانات</button>'
+      +'<button data-act="chatHistory" data-keep="1">المحادثة القديمة</button>'
       +'<button data-act="chatPick" data-keep="1">📎 صورة/فيديو</button>'
-      +'<button data-act="aiVoice" data-keep="1">🎤 اتكلم</button>'
-      +'<button data-act="aiVoiceStop" data-keep="1" style="display:none">⏹ خلاص</button>'
-      +'<button data-act="aiVoiceCancel" data-keep="1" class="danger" style="display:none">✖ إلغاء</button>'
-      +'<button data-act="chatHistory" data-keep="1">📚 المحادثات القديمة</button>'
-      +'<button data-act="chatClear" data-keep="1">مسح الشات</button>'
+      +'</div>'
+      +'<div id="chatLog"></div>'
+      +'<div id="chatBar">'
+      +'<textarea id="chatIn" placeholder="اكتب سؤالك…" rows="1"></textarea>'
+      +'<button class="ic snd" data-act="chatSend" data-keep="1" title="إرسال">'+sendSvg+'</button>'
+      +'<button class="ic" data-act="aiVoice" data-keep="1" title="تسجيل">'+micSvg+'</button>'
+      +'<button class="ic stop" data-act="aiVoiceStop" data-keep="1" style="display:none" title="وقف">⏹</button>'
+      +'<button class="ic canc" data-act="aiVoiceCancel" data-keep="1" style="display:none" title="إلغاء">✖</button>'
       +'</div></div>'
       +'<div id="aiA" style="display:none"></div><textarea id="aiQ" style="display:none"></textarea>'
       +'<input type="file" id="chatFile" accept="image/*,video/*" style="display:none">';
     openPanel('مساعد PEGCAD', h);
+    try{ document.getElementById('panel').classList.add('chatmode'); }catch(e){}
     if(!keep){
       if(!LOG.length) bubble('a','أهلاً 👋 اسألني أي حاجة عن البرنامج: أداة فين، إزاي تستعملها، أو أي خطوة في الشغل.');
       else LOG.forEach(function(m){ bubble(m.w,m.h); });
@@ -15978,7 +16015,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       +'<option value="base"'+(ve==='base'?' selected':'')+'>داخلي أدق — بدون جوجل (75 ميجا)</option>'
       +'</select>'
       +'<div class="small ar" style="margin-top:6px;color:#9fc6ea">الداخلي بينزّل الموديل أول مرة (٤٠ أو ٧٥ ميجا) ويخزنه، وبعدها بيشتغل من غير نت. على الموقع بس — جوه الـ APK أندرويد بيمنع التسجيل من صفحة محلية، فخليك على محرك الموبايل.</div>'
-      +'<div class="small ar" style="margin-top:6px;color:#9fc6ea">قارئ الصور (OCR) بيحمّل حوالي ٦-٨ ميجا أول مرة بس، وبعدها بيشتغل أوفلاين ومجاني.</div>'
+      +'<div class="small ar" style="margin-top:6px;color:#9fc6ea">قارئ الصور (OCR) بيحمّل حوالي ٦-٨ ميجا أول مرة ومحتاج نت وقت التحميل بس. بعد كده بيشتغل من غير تحميل تاني، ولو نضّفت كاش المتصفح هيتحمّل مرة تانية.</div>'
       +'<div class="small ar" style="margin-top:14px;margin-bottom:6px">وضع الذكاء الاصطناعي</div>'
       +'<select id="aiModeSel">'
       +'<option value="off"'+(mode==='off'?' selected':'')+'>مقفول (المساعد المحلي بس)</option>'
@@ -16219,7 +16256,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       var m=document.querySelector('[data-act="aiVoice"]');
       var b=document.querySelector('[data-act="aiVoiceStop"]');
       var c=document.querySelector('[data-act="aiVoiceCancel"]');
-      if(m) m.textContent=(st==='idle')?'🎤 اتكلم':'🎤 شغال…';
+      if(m){ m.style.display=(st==='idle')?'':'none'; if(!m.querySelector('svg')) m.textContent=(st==='idle')?'🎤 اتكلم':'🎤 شغال…'; }
       if(b) b.style.display=(st==='idle')?'none':'';
       if(c) c.style.display=(st==='idle')?'none':'';
     }catch(e){}
