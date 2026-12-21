@@ -3302,8 +3302,15 @@ document.addEventListener('click',function(ev){
 function offTyped(){
   try{
     var el=document.getElementById('offDist'); if(!el) return 0;
-    var v=parseFloat(String(el.value||'').replace(',','.'));
-    return (isFinite(v)&&v>0)?v:0;
+    var raw=String(el.value||'').trim().toLowerCase().replace(',','.');
+    if(!raw) return 0;
+    var mult;
+    if(/مم|mm/.test(raw)) mult=0.001;
+    else if(/سم|cm/.test(raw)) mult=0.01;
+    else if(/م|m/.test(raw)) mult=1;
+    else mult=((typeof unitM==='number'&&unitM>0)?unitM:1);
+    var v=parseFloat(raw.replace(/[^0-9.\-]/g,''));
+    return (isFinite(v)&&v>0)?v*mult:0;
   }catch(e){ return 0; }
 }
 function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) return;
@@ -4259,7 +4266,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=337;
+var APP_VER=339;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -10386,7 +10393,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   },true);
 
     /* ================= DSOKY-101 : بحث الأدوات ================= */
-  function T(ar,en,al,run,kw){ return {ar:ar,en:en,al:al||[],run:run,kw:kw||''}; }
+  function T(ar,en,al,run,kw,how){ return {ar:ar,en:en,al:al||[],run:run,kw:kw||'',how:how||''}; }
   function NA(ar,en,al,why){ return {ar:ar,en:en,al:al||[],na:true,why:why||''}; }
 
   var TOOLS=[
@@ -10555,8 +10562,9 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     T('قص مرجع','Xclip',['XC','XCLIP'],function(){ xclip(); },'قص xclip'),
     T('خط لا نهائي','Xline',['XL','XLINE'],function(){ startT('xline','خط لا نهائي: دوس على نقطتين') },'خط لا نهائي xline مساعد'),
     T('مرجع خارجي','Xref',['XR','XREF'],function(){ underMenu(); },'مرجع xref خارجي'),
-    T('تصحيح الترافيرس','Traverse Adjustment',['TADJ','BOWDITCH','تصحيح ترافيرس','ترافيرس'],function(){ if(typeof tadjPanel==='function') tadjPanel(); },'تصحيح الترافيرس بولدتش bowditch توزيع الخطا الزاويه'),
-    T('الترافرس','Traverse',['TRAVERSE','ترافيرس','ترافرس'],function(){ if(typeof travPanel==='function') travPanel(); },'ترافرس traverse مضلع مساحي اطوال وزوايا'),
+    T('مستكشف الرسمة','Project Explorer',['PE','PROJECTEXPLORER','مستكشف'],function(){ if(typeof pePanel==='function') pePanel(); },'مستكشف الرسمة project explorer عناصر'),
+    T('تصحيح الترافيرس','Traverse Adjustment',['TADJ','BOWDITCH','تصحيح ترافيرس','ترافيرس','ترافريس','تصحيح الترافريس'],function(){ if(typeof tadjPanel==='function') tadjPanel(); },'تصحيح الترافيرس بولدتش bowditch توزيع الخطا الزاويه','١. اكتب E و N لنقطة البداية. ٢. لو عندك إحداثيات النهاية المعروفة اكتبها (اختياري) عشان تشوف خطأ القفل. ٣. في المربع الكبير اكتب كل ضلع في سطر: الزاوية من الشمال ثم المسافة. ٤. دوس «احسب وصحّح» — هيطلعلك تصحيح بولدتش لكل نقطة، وتقدر تصدّره CSV.'),
+    T('الترافرس','Traverse',['TRAVERSE','ترافيرس','ترافرس','ترافريس'],function(){ if(typeof travPanel==='function') travPanel(); },'ترافرس traverse مضلع مساحي اطوال وزوايا','١. اكتب إحداثيات نقطة البداية. ٢. اكتب كل ضلع: الزاوية من الشمال والمسافة. ٣. دوس «احسب» — يطلعلك إحداثيات كل نقطة وخطأ القفل. ٤. «ارسم» يرسم الترافرس، و«CSV» يصدّره.'),
     T('تحليل السطح','Surface Analysis',['SURFANAL','ANALYSIS'],function(){ if(typeof surfAnalyzePanel==='function') surfAnalyzePanel(); },'تحليل السطح مناسيب ميل اتجاه arrows'),
     T('Breaklines','Breaklines',['BREAK','BREAKLINES'],function(){ if(typeof breakPanel==='function') breakPanel(); },'breaklines حدود السطح كسر المثلثات'),
     T('جدول النقط','Point Table',['PTTABLE','POINTS'],function(){ if(typeof ptTablePanel==='function') ptTablePanel(); },'جدول النقط نقط احداثيات منسوب'),
@@ -15409,7 +15417,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     {k:'محضر استلام مناسيب حفر بنود',a:'محضر استلام مناسيب الحفر لازم فيه: 1) اسم المشروع والتاريخ والمقاول. 2) جدول النقط: رقم النقطة، إحداثياتها، المنسوب التصميمي، المنسوب المنفذ، والفرق. 3) حد السماحية (±2 سم مثلاً) ومين اتقبل ومين اترفض. 4) ملاحظات التربة لو ظهرت مخالفة. 5) توقيعات: المساح، مهندس الموقع، والاستشاري. وبلاش مناسيب من غير مرجع روبير مكتوب في المحضر.'},
     {k:'wgs84 etm انظمه الاحداثيات مصر',a:'WGS84 نظام عالمي بخطوط الطول والعرض (جيوديسي)، وETM هو إسقاط مستعرض لمصر (Transverse Mercator) بيطلع إحداثيات بمسافة بالمتر. الفرق في الأرقام كبير جداً، فلو المشروع على ETM والجهاز على WGS84 هتلاقي كل النقط في مكان غلط. التحويل بينهم محتاج بارامترات التحويل المعتمدة للمشروع (7 parameters) — خدها من الاستشاري أو من ملف المشروع، ومتخمنهاش.'},
     {k:'ارتفاع الجهاز نسيه المساح تاثير',a:'لو ارتفاع الجهاز غلط أو متناسي: كل المناسيب بتتزح بنفس القيمة (فرق ثابت)، لكن الإحداثيات الأفقية (E وN) مش بتتأثر خالص. يعني التوقيع الأفقي سليم والمناسيب كلها محتاجة تصحيح بقيمة الفرق. لو الفرق مش معروف، اربط على نقطة معلومة المنسوب من جديد.'},
-    {k:'ازاحه موازيه offset مللي مسافه اوتوكاد',a:'الإزاحة في التطبيق: تاب «تحرير» ← «إزاحة موازية» ← اكتب المسافة بالمتر (٥ مللي = 0.005) ← دوس على الخط ← دوس على الناحية اللي عايز النسخة فيها. ولو على أوتوكاد اللابتوب: أمر OFFSET ← اكتب 5 ← Enter ← اختار الخط ← دوس على الناحية.'},
+    {k:'ازاحه موازيه offset مللي سنتي مسافه اوتوكاد',a:'الإزاحة في التطبيق: تاب «تحرير» ← «إزاحة موازية» ← اكتب المسافة في الشريط اللي فوق، وبياخد وحدة الرسمة من «الوحدات»: لو وحدتك مللي اكتب 5، ولو متر اكتب 0.005. وتقدر تكتبها صريح: 5مم أو 5سم. بعد كده دوس على الخط، وبعدين دوس على الناحية اللي عايز النسخة فيها. ولو على أوتوكاد اللابتوب: أمر OFFSET ← اكتب 5 ← Enter ← اختار الخط ← دوس على الناحية.'},
     {k:'ترافرس المضلع الزاويه الزاويه مساحي اقفال',a:'الترافرس: 1) مجموع الزوايا النظرية = (n−2) × 180. 2) الفرق بين المقاس والنظري هو الخطأ الزاوي، توزعه بالتساوي بعلامة معاكسة على الزوايا. 3) تحسب الأطوال والانحرافات وتطلع إحداثيات النقط. 4) خطأ القفل الأفقي والرأسي توزعه على الأطوال بالنسبة (طريقة Bowditch) لو الفرق في حدود السماحية. السماحية بتتحدد من مواصفات المشروع، مش رقم من دماغك.'},
     {k:'منتصف قطعه احداثيات نقطه النص',a:'منتصف قطعة بين نقطتين: E = (E1+E2)/2 و N = (N1+N2)/2. ولو المقصود مركز مستطيل، خد متوسط الأربع نقط. لو المقصود مركز قاعدة على محور، الأفضل تحسبه من محاور التصميم مش من المتوسط.'},
     {k:'بميل القامه ميل القامه فرق القراءه ميزان',a:'لو القامة مايلة بزاوية θ، القراية بتزيد بنسبة (1/cosθ − 1) ≈ θ²/2 بالراديان. عملياً: قامة 1.50 م بميل 2° الفرق حوالي 1 مم بس، وميل 5° الفرق حوالي 6 مم. عشان كده الميل البسيط مش مشكلة، لكن الميل الواضح في مسافات طويلة بيفرق — خلي القامة رأسية بالفقاعة.'},
@@ -15597,6 +15605,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
         +(t.kw?'<span style="color:#9fc6ea">'+esc2(t.kw)+'</span><br>':'')
         +(t.na?('<span style="color:#ffb4a2">مش متاحة في التطبيق: '+esc2(t.why||'')+'</span>'):'')
         +(loc?'الموقع: <b>'+esc2(loc)+'</b>':'الموقع: من «المزيد» ← بحث الأدوات، أو دوس «افتحها» وأنا أفتحهالك.')
+        +(t.how?'<br><span style="color:#c9dcea">'+esc2(t.how)+'</span>':'')
         +'</div>';
       }
       if(!t.na) out+='<div class="row" style="margin-top:8px"><button class="primary" data-act="aiRun" data-val="0">'+(EN?'Open it':'افتحها')+'</button></div>';
@@ -16102,6 +16111,9 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       });
       return null;   /* الرد بيوصل لوحده */
     }
+    if(CTX.tool && String(CTX.tool.how||'').length>20 && /(فتحت|فتحتها|جواها|داخلها|وبعدين|وبعد كده|اعمل ايه|أعمل إيه|ازاي اكمل|إزاي أكمل|استخدمها|اصحح|أصحح|اكمل)/.test(nrm(t))){
+      return '<div class="ar" style="font-size:13px;line-height:1.9"><b>'+esc(String(CTX.tool.ar||''))+'</b><br>'+esc(String(CTX.tool.how))+'</div>';
+    }
         if(window.__offDomain && window.__offDomain(t)){
       G={i:-1,s:0}; window.__lastGuide=1;
       return '<span style="color:#9fc6ea">أنا متخصص في الأسئلة الهندسية بس: أوتوكاد، سيفل، مساحة، تنفيذ، وحصر. السؤال ده برة مجالي فمش هرد عليه.</span>';
@@ -16134,9 +16146,9 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     var toolExact=(function(){ try{ var q=nrm(t), L=window.__DSOKY_TOOLS||[]; for(var i=0;i<L.length;i++){ var nm=nrm(L[i].ar||''); if(nm.length>=6 && nm.split(' ').length>1 && q.indexOf(nm)>=0) return true; } }catch(e){} return false; })();
     var rfS=((!toolExact)&&window.__refStrong?window.__refStrong(t):null);
     if(rfS){ G={i:-1,s:0}; window.__lastGuide=1; return rfS; }
-    var gc=guideCmd(t);
+    var gc=toolExact?null:guideCmd(t);
     if(gc && G.i>=0){ window.__lastGuide=1; return guideAnswer(gc); }
-    var giNew=guideFind(t);
+    var giNew=toolExact?-1:guideFind(t);
     if(giNew>=0 && giNew!==G.i){ G={i:giNew,s:0}; window.__lastGuide=1; return guideAllHtml(); }
     if(G.i>=0){
       var sw=guideStepByWords(t);
@@ -16149,7 +16161,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       var rf0=(window.__refAsk?window.__refAsk(t):null);
       if(rf0){ G={i:-1,s:0}; window.__lastGuide=1; return rf0; }
     }
-    var gi=guideFind(t);
+    var gi=toolExact?-1:guideFind(t);
     if(gi>=0){ G={i:gi,s:0}; window.__lastGuide=1; return guideAllHtml(); }
     /* ٤) تكملة على نفس الموضوع */
     var fu=followUp(t);
