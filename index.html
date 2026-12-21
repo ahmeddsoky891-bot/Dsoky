@@ -4259,7 +4259,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=312;
+var APP_VER=321;
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent='v'+APP_VER+' · '+_cr.textContent; }); }catch(e){}
 function showUpdateBar(L,force){
@@ -6069,14 +6069,40 @@ function bootRestore(){
   setTimeout(wire,600);
 })();
 
+var PSTACK=[];
 function openPanel(title,html){
   var pnl=document.getElementById('panel');
+  /* لو فيه لوحة مفتوحة، احفظها عشان زر ✕ يرجع لها */
+  if(pnl.classList.contains('open')){
+    var curT=document.getElementById('panelTitle').textContent;
+    var curB=document.getElementById('panelBody').innerHTML;
+    var same=(curT===title);
+    if(!same){
+      PSTACK.push({t:curT,b:curB,chat:pnl.classList.contains('chatmode')});
+      if(PSTACK.length>8) PSTACK.shift();
+    }
+  } else { PSTACK=[]; }
   document.getElementById('panelTitle').textContent=title;
   document.getElementById('panelBody').innerHTML=html;
   pnl.classList.add('open');
   pnl.setAttribute('data-seq',String((parseInt(pnl.getAttribute('data-seq')||'0',10)||0)+1));
 }
+function panelBack(){
+  if(!PSTACK.length) return false;
+  var st=PSTACK.pop();
+  var pnl=document.getElementById('panel');
+  document.getElementById('panelTitle').textContent=st.t;
+  document.getElementById('panelBody').innerHTML=st.b;
+  pnl.classList.add('open');
+  if(st.chat) pnl.classList.add('chatmode'); else pnl.classList.remove('chatmode');
+  pnl.setAttribute('data-seq',String((parseInt(pnl.getAttribute('data-seq')||'0',10)||0)+1));
+  /* لو رجعنا للشات، نعيد توصيل أزراره وحاجته */
+  if(st.chat && window.chatPanel){ try{ window.chatPanel(); }catch(e){} }
+  return true;
+}
+window.__panelBack=panelBack;
 function closePanel(){
+  PSTACK=[];
   try{ if(window.__voiceState && window.__voiceState!=='idle' && window.aiVoiceCancel) window.aiVoiceCancel(); }catch(e){}
   document.getElementById('panel').classList.remove('open');
   try{ document.getElementById('panel').classList.remove('chatmode'); }catch(e){}
@@ -9562,7 +9588,10 @@ function expPanel(){
    +'<button data-act="expNotes">ملف TXT للملاحظات</button>'
    +'</div><div class="card"><div class="small ar">الصورة بتطلع في تاب جديد، اضغط عليها مطوّل وتحفظها في الصور. ملف النقاط بيفتح في إكسل.</div></div>');
 }
-document.getElementById('panelClose').addEventListener('click',closePanel);
+document.getElementById('panelClose').addEventListener('click',function(){
+  try{ if(window.__panelBack && window.__panelBack()) return; }catch(e){}
+  closePanel();
+});
 document.getElementById('btnSave').addEventListener('click',saveAllEdits);
 setTimeout(checkUpdate, 2500);
 
@@ -15274,18 +15303,77 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     for(var j=0;j<LOC.length;j++){ for(var q=0;q<LOC[j][1].length;q++){ var w=LOC[j][1][q]; if(w && n && (w.indexOf(n)>=0||n.indexOf(w)>=0)) return 'the «'+(LOCEN[LOC[j][0]]||LOC[j][0])+'» tab at the bottom'; } }
     return '';
   }
+  /* ===== مرجع هندسي: أوامر أوتوكاد + برامج + أساسيات (من مرجع المستخدم) ===== */
+  var ACAD=[
+    ['Line','L','رسم خط مستقيم'],['Polyline','PL','خط متصل (مهم لحساب المساحات والأطوال)'],
+    ['Rectangle','REC','مستطيل'],['Circle','C','دائرة'],['Arc','A','قوس'],['Hatch','H','تهشير'],
+    ['Move','M','تحريك عنصر'],['Copy','CO','نسخ عنصر'],['Rotate','RO','تدوير بزاوية'],
+    ['Offset','O','إزاحة موازية بمسافة'],['Trim','TR','قص الزيادات عند التقاطعات'],['Extend','EX','مد الخط لأقرب حد'],
+    ['Fillet','F','توصيل خطين (R=0 قائمة)'],['Mirror','MI','نسخة معكوسة'],['Scale','SC','تكبير أو تصغير'],
+    ['Stretch','S','شد أو تطويل جزء'],['Explode','X','تفجير بلوك أو بولي لاين'],['Join','J','دمج الخطوط في بولي لاين'],
+    ['Distance','DI','قياس مسافة بين نقطتين'],['Area','AA','حساب مساحة ومحيط'],['Block','B','إنشاء بلوك'],
+    ['Match Properties','MA','نسخ خصائص عنصر لعنصر'],['Purge','PU','تنظيف الملف من غير المستخدم'],
+    ['Audit','AUDIT','فحص وإصلاح أخطاء الملف'],['Overkill','OVERKILL','حذف الخطوط المكررة'],
+    ['Xref','XR','إرفاق لوحة خارجية'],['Dimstyle','D','ستايل الأبعاد'],['Mtext','MT','نص متعدد الأسطر'],
+    ['Plot','PLOT','الطباعة'],['Appload','AP','تحميل ليسب'],['Units','UNITS','الوحدات والدقة'],['Layer','LA','الطبقات']
+  ];
+  var REF=[
+    {k:'طباعه plot ctb pdf مقياس اطبع',a:'الطباعة في أوتوكاد: PLOT (أو Ctrl+P) ← اختار DWG To PDF.pc3 ← Window وحدد الجزء ← Center the plot ← Fit to paper أو مقياس محدد. وملفات CTB هي اللي بتتحكم في سماكة الخطوط حسب لون الطبقة.'},
+    {k:'model space paper layout viewport',a:'الرسم في Model Space بمقياس 1:1، والإخراج والطباعة في Layout عن طريق Viewports وتحديد المقياس.'},
+    {k:'layers طبقات قاعده',a:'أهم قاعدة في الشغل: افصل العناصر بالطبقات (حوائط، قوائم، محاور، أبعاد، نصوص، تهشير) واضبط لكل طبقة اللون ونوع الخط والسمك.'},
+    {k:'civil نقاط استيراد point group',a:'في Civil 3D: استورد نقاط المساحة CSV/TXT (PENZD أو PNEZD)، وقسّمها Point Groups (أرض طبيعية NGL، روبير BM، أشجار).'},
+    {k:'civil سطح surface ngl كنتور boundary',a:'السطح: Surfaces ← Create Surface من النقط أو الكنتور أو DEM، اضبط إظهار الكنتور، واعمل Boundary، وصلّح المثلثات من Edit Surface / Swap Edge.'},
+    {k:'civil alignment محور منحنيات stations',a:'المحور الأفقي: Alignments — ارسم المحور بالمنحنيات الأفقية والانتقالية، واضبط المحطات Stations والسرعة التصميمية.'},
+    {k:'civil profile بروفايل منسوب تصميم band',a:'البروفايل: Surface Profile لشكل الأرض على المحور، وبعدها Design Profile لمنسوب التصميم بمنحنيات رأسية (Crest وSag)، وضيف Band Set تحت البروفايل للمناسيب وCut/Fill.'},
+    {k:'civil assembly قطاع نموذجي subassembly',a:'القطاع النموذجي: Assemblies وSubassemblies من Tool Palette (حارات Lane، رصيف Curb، أكتاف Shoulder، ميول Daylight).'},
+    {k:'civil corridor ممر targets',a:'الممر: Corridors = Alignment + Profile + Assembly مع Targets لسطح الأرض، وبعدها Corridor Surface (Top وDatum) لحساب الكميات.'},
+    {k:'civil sample lines قطاعات كميات حفر ردم mass haul',a:'القطاعات والكميات: Sample Lines كل 20–25 متر، بعدها Section Views، وبعدها Compute Materials ← Cut & Fill، وتقدر تعمل Mass Haul Diagram.'},
+    {k:'civil شبكات مواسير pipe network مطابق',a:'الشبكات: Gravity Pipe Networks للصرف والمطار بـ Parts List وRules، وPressure Networks للمياه والحريق، وتظهر على البروفايل بأعماق وميول.'},
+    {k:'sap2000 جمالون خزانات',a:'SAP2000: تحليل وتصميم المنشآت الخاصة (جمالونات، خزانات، كباري). Frame Elements للكمرات والأعمدة، وShell Elements للبلاطات والحوائط.'},
+    {k:'etabs زلازل رياح ابراج drift',a:'ETABS: الخيار الأول للمباني متعددة الطوابق. بيعمل أحمال الزلازل والرياح (Response Spectrum وTime History وStatic Equivalent)، ويحسب Drift وP-Delta ومركز الكتلة والصلابة، ويصمم الأعمدة وحوائط القص.'},
+    {k:'safe بلاطات قواعد حصيره punching',a:'SAFE: تحليل وتصميم البلاطات (Solid وFlat وHollow Block) والأساسات (منفصلة، مشتركة، شريطية، حصيرة)، وبيعمل فحص الترخيم طويل الأمد والقص الثاقب، ويستورد الأحمال من ETABS بملف F2K.'},
+    {k:'csi column prokon',a:'CSI Column: تصميم قطاعات أعمدة غير منتظمة (Interaction Diagram). PROKON: تصميم سريع للعناصر الفردية (قواعد، كمرات، أعمدة، سلالم، حوائط ساندة).'},
+    {k:'tekla asd تفريد تسليح bbs',a:'ASD وTekla: إخراج لوحات التسليح والتفريد (Shop Drawings وBBS — جدول حصر الحديد).'},
+    {k:'revit bim يعني ايه',a:'BIM مش رسم خطوط: نموذج رقمي فيه أبعاد ومواد وتكلفة وكميات وتداخلات. Revit هو برنامج النمذجة.'},
+    {k:'lod مستويات التطوير',a:'مستويات LOD: 100 كتل، 200 تصميم مبدئي، 300 تفصيلي جاهز للتعاقد، 350 تنسيق تخصصات وكشف تعارضات، 400 تنفيذ وتصنيع، 500 As-Built للتشغيل والصيانة.'},
+    {k:'revit تخصصات معماري انشائي mep',a:'Revit Architecture للمعماري، Revit Structure للإنشائي (Grids وLevels وأعمدة وكمرات وتسليح)، Revit MEP للميكانيكا والكهرباء والصحي والحريق.'},
+    {k:'navisworks تعارضات clash 4d',a:'Navisworks: تجميع نماذج التخصصات وعمل Clash Detection قبل التنفيذ، ومحاكاة زمنية 4D.'},
+    {k:'primavera ms project جدوله مسار حرج',a:'Primavera P6 للمشروعات الكبيرة (المسار الحرج، تحميل الموارد، Earned Value). MS Project للمشروعات المتوسطة والصغيرة بواجهة أبسط.'},
+    {k:'sketchup 3ds max lumion enscape رندر اظهار',a:'SketchUp نمذجة سريعة، 3ds Max + V-Ray أو Corona رندر واقعي، Lumion وEnscape وTwinmotion إظهار فوري وفيديوهات، وPhotoshop لإخراج البوسترات.'},
+    {k:'احمال dead live رياح زلازل',a:'الأحمال: ميتة DL (وزن المنشأ والتشطيبات والحوائط)، حية LL (أشخاص وأثاث ومركبات حسب الكود ECP أو ASCE أو Eurocode)، جانبية (رياح وزلازل)، وإضافية (حرارة، ضغط تربة ومياه، هبوط غير متساوٍ).'},
+    {k:'بلاطات solid flat hollow هردي post tension',a:'أنواع البلاطات: Solid (بكروم، اقتصادية للمساحات الصغيرة)، Flat (بدون كمرات ولازم فحص Punching Shear)، Hollow Block (هردي للبحور المتوسطة وتقليل الوزن)، وPost-Tension للبحور الكبيرة.'}
+  ];
+  function acadFind(t){
+    var q=norm(t), qq=' '+q+' ';
+    for(var i=0;i<ACAD.length;i++){
+      var nm=norm(ACAD[i][0]), sc=norm(ACAD[i][1]);
+      if(qq.indexOf(' '+nm+' ')>=0 || qq.indexOf(' '+sc.toLowerCase()+' ')>=0) return ACAD[i];
+      if(ACAD[i][2] && q.indexOf(norm(ACAD[i][2]).split(' ')[0])>=0 && /اختصار|امر|أمر|بيعمل|وظيفه|وظيفة|shortcut/.test(q)) return ACAD[i];
+    }
+    return null;
+  }
+  function refFind(t){
+    var q=norm(t), best=null, bs=0;
+    REF.forEach(function(r){
+      var kt=norm(r.k).split(' '), sc=0;
+      kt.forEach(function(w){ if(w && w.length>=4 && q.indexOf(w)>=0) sc++; });
+      if(sc>bs){ bs=sc; best=r; }
+    });
+    return bs>=1?best:null;
+  }
   function isEnQ(t){ var lat=(t.match(/[A-Za-z]/g)||[]).length, ar=(t.match(/[\u0600-\u06FF]/g)||[]).length; return lat>ar; }
   var STOP={}, ENSTOP={};
   ('the a an how do i is it where in on to of for my can you me and what with this that there here give show tell about').split(' ').forEach(function(w){ if(w) ENSTOP[w]=1; });
   ('في من علي على عن الي إلى الى ازاي إزاي ازاى فين هو هي ايه إيه عايز عاوز محتاج ممكن انا أنا اعمل أعمل اعرف أعرف بتاع بتاعة ازرار زرار فيه فيها بيبقى بقي بقى كان دي ده دا يا لو ان أن عشان علشان عايزه عايزة').split(' ').forEach(function(w){ if(w) STOP[w]=1; });
 
   function norm(s){
+    s=(window.__egyFix?window.__egyFix(s):s);
     return String(s==null?'':s).toLowerCase()
       .replace(/[\u064B-\u0652\u0670\u0640]/g,'')
       .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
       .replace(/[^\w\u0600-\u06FF]+/g,' ')
       .replace(/\s+/g,' ').trim()
-      .split(' ').map(function(w){ return w.replace(/^ال/,''); }).join(' ');
+      .split(' ').map(function(w){ w=(window.__EGY_SYN&&window.__EGY_SYN[w])||w; return w.replace(/^ال/,''); }).join(' ');
   }
   function tokHit(a,b){
     if(!a||!b) return false;
@@ -15350,14 +15438,23 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     if(/(يعني|معني|معنى|تعريف|ايه معناها|ايه معني)/.test(qn) && gl.length){
       var gx=gl[0];
       if(EN){
-        out+='<div class="ar" style="font-size:13px;line-height:1.9"><b>'+esc2(gx.term)+'</b>: '+esc2(gx.desc)+'<br>'
-          +'In the app it is the tool <b>'+esc2(gx.target)+'</b>.</div>';
+        out+='<div class="ar" style="font-size:13px;line-height:1.9"><b>'+esc2(gx.term)+'</b>: '+esc2(gx.desc)
+          +(gx.target?('<br>In the app it is the tool <b>'+esc2(gx.target)+'</b>.'):'')+'</div>';
       } else {
-        out+='<div class="ar" style="font-size:13px;line-height:1.9"><b>'+esc2(gx.term)+'</b>: '+esc2(gx.desc)+'<br>'
-          +'وفي البرنامج تلاقيها في أداة <b>'+esc2(gx.target)+'</b>.</div>';
+        out+='<div class="ar" style="font-size:13px;line-height:1.9"><b>'+esc2(gx.term)+'</b>: '+esc2(gx.desc)
+          +(gx.target?('<br>وفي البرنامج تلاقيها في أداة <b>'+esc2(gx.target)+'</b>.'):'')+'</div>';
       }
       var t0=(window.__DSOKY_TOOLS||[]).filter(function(t){ return norm(t.ar)===norm(gx.target); })[0];
       if(t0){ RUNS.push(t0.run); out+='<div class="row" style="margin-top:8px"><button class="primary" data-act="aiRun" data-val="0">افتحها</button></div>'; }
+    }
+    if(!out){
+      var ac=acadFind(txt);
+      if(ac){
+        out='<div class="ar" style="font-size:13px;line-height:1.9"><b>'+esc2(ac[0])+'</b> — الاختصار <b>'+esc2(ac[1])+'</b><br>'+esc2(ac[2])+'</div>';
+      } else {
+        var rf=refFind(txt);
+        if(rf) out='<div class="ar" style="font-size:13px;line-height:1.9">'+esc2(rf.a)+'</div>';
+      }
     }
     if(!out){
     /* 1) أسئلة الشغل الجاهزة */
@@ -15441,19 +15538,27 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       else if(/مش لاقي/.test(out) && window.aiModeIs && window.aiModeIs('miss')) window.aiAppendRemote(box,txt);
     }catch(e){}
   };
+  window.__refAsk=function(t){
+    var ac=acadFind(t);
+    if(ac) return '<div class="ar" style="font-size:13px;line-height:1.9"><b>'+esc2(ac[0])+'</b> — الاختصار <b>'+esc2(ac[1])+'</b><br>'+esc2(ac[2])+'</div>';
+    var rf=refFind(t);
+    if(rf) return '<div class="ar" style="font-size:13px;line-height:1.9">'+esc2(rf.a)+'</div>';
+    return null;
+  };
   window.__askAi={panel:window.askAiPanel,ask:window.aiAsk,run:window.aiRun,runs:function(){ return RUNS; }};
 })();
 </script>
 <script>
 /* ===== شات مساعد PEGCAD — محادثة مستمرة (سؤال، رد، وتكملة) ===== */
 (function(){
-  var LOG=[], CTX={tool:null,q:''}, OPENERS={}, ON=0, KEY='pegcad_chat_log';
+  var LOG=[], CTX={tool:null,q:''}, OPENERS={}, ON=0, KEY='pegcad_chat_log', HIST=[];
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-  function nrm(s){ return String(s||'').toLowerCase()
+  function nrm(s){ s=(window.__egyFix?window.__egyFix(s):s);
+    return String(s||'').toLowerCase()
     .replace(/[\u064B-\u0652\u0670\u0640]/g,'')
     .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
     .replace(/[^\w\u0600-\u06FF]+/g,' ').replace(/\s+/g,' ').trim()
-    .split(' ').map(function(w){ return w.replace(/^ال/,''); }).join(' '); }
+    .split(' ').map(function(w){ w=(window.__EGY_SYN&&window.__EGY_SYN[w])||w; return w.replace(/^ال/,''); }).join(' '); }
   function save(){ try{ localStorage.setItem(KEY, JSON.stringify(LOG.slice(-40))); }catch(e){} }
   var SKEY='pegcad_chat_sessions', VIEW=null;
   function sessions(){ try{ return JSON.parse(localStorage.getItem(SKEY)||'[]'); }catch(e){ return []; } }
@@ -15626,8 +15731,36 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     out+='<span style="color:#9fc6ea;font-size:12px">لما تخلصها اكتب «عملت» وأنا أقولك اللي بعدها.</span>';
     return out;
   }
+  function arNum(s){
+    return String(s||'').replace(/[٠-٩]/g,function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); });
+  }
+  function guideStepByWords(t){
+    var g=GUIDES[G.i]; if(!g) return -1;
+    var q=nrm(t).split(' ').map(function(w){ return w.replace(/^و/,'').replace(/^ال/,'').replace(/^بال/,''); })
+      .filter(function(w){ return w.length>2; });
+    if(!q.length) return -1;
+    var best=-1, bs=0;
+    for(var i=0;i<g.st.length;i++){
+      var st=nrm(g.st[i]), sc=0;
+      q.forEach(function(w){ if(st.indexOf(w)>=0) sc++; });
+      if(sc>bs){ bs=sc; best=i; }
+    }
+    return bs>=(q.length<=2?1:2)?best:-1;
+  }
+  function guideAllHtml(){
+    var g=GUIDES[G.i]; if(!g) return '';
+    var out='<b>'+esc(g.n)+'</b> — كل الخطوات مرة واحدة:<br>';
+    for(var i=0;i<g.st.length;i++){ out+='<b>'+(i+1)+'.</b> '+esc(g.st[i])+'<br>'; }
+    out+='<br><span style="color:#9fc6ea">لو وقفت في خطوة، اكتب رقمها (مثلاً «وقفت في ٣») وأنا أشرحها لوحدها.</span>';
+    return out;
+  }
   function guideCmd(t){
-    var q=nrmG(t);
+    var q=nrmG(arNum(t));
+    var m=q.match(/(وقفت|معلقت|مش عارف|مش فاهم|واقف)[^0-9]{0,12}([0-9]{1,2})/);
+    if(m) return 'jump:'+m[2];
+    if(/^(من اول|ابدا من اول|نعيد من اول|نبدا من اول|من الاولاني)$/.test(q)) return 'restart';
+    if(/^(تاني|مش سمعت|قول تاني)$/.test(q)) return 'repeat';
+    if(/(عيد|كرر|اعد|أعد|رجعلي|رجع لي|كررها|عيدها)/.test(q) && q.split(' ').length<=6) return 'repeat';
     if(/^(عملت|تم|خلصت|عملتها|اللي بعده|بعدها|بعد كده|next)$/.test(q)) return 'next';
     if(/^(وقفت|مش عارف|مش فاهم|معلقت|مش لاقي|تايه)$/.test(q)) return 'repeat';
     if(/^(رجعت|اللي قبله|قبله|رجوع|back)$/.test(q)) return 'back';
@@ -15637,6 +15770,12 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
   function guideAnswer(cmd){
     if(G.i<0) return '';
     var g=GUIDES[G.i];
+    if(cmd==='restart'){ G.s=0; return '<span style="color:#9fc6ea">من الأول:</span><br>'+guideAllHtml(); }
+    if(cmd.indexOf('jump:')===0){
+      var n=parseInt(cmd.slice(5),10);
+      if(n>=1 && n<=g.st.length){ G.s=n-1; return '<span style="color:#9fc6ea">ماشي، الخطوة '+n+':</span><br>'+guideStepHtml(); }
+      return '<span style="color:#ffb4a2">مفيش خطوة بالرقم ده — الدليل فيه '+g.st.length+' خطوات.</span>';
+    }
     if(cmd==='next'){
       if(G.s<g.st.length-1){ G.s++; return guideStepHtml(); }
       var done='<b>'+esc(g.n)+'</b> — خلصنا الخطوات كلها ✓<br><span style="color:#9fc6ea">لو حصلت مشكلة في أي خطوة اكتب اسمها وأنا أرجعك ليها.</span>';
@@ -15738,6 +15877,30 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     return '<b>يبان إن الشاشة فيها:</b> '+hits.slice(0,6).map(function(h){ return esc(h); }).join('، ');
   }
 
+  /* ===== كل المميزات مرة واحدة ===== */
+  var FEATS=[
+    ['فتح الرسومات','DXF، وDWG بيتحوّل جواه، وملف نقط من التوتال (PENZD / CSV / GSI) بيفتحه على طول.'],
+    ['القياس','مسافة، زاوية، إحداثي نقطة، حصر مساحات، نصف قطر وقطر.'],
+    ['الرسم والتعديل','خط، بولي لاين، دائرة، قوس، مستطيل، نص، تهشير، تحريك، نسخ، تدوير، مرآة، قص، تمديد، فيليه، طبقات، تراجع.'],
+    ['الأبعاد والترقيم','أبعاد متتابعة، أبعاد من خط أساس، وترقيم القوائم على الرسمة.'],
+    ['السطح والمناسيب','سطح من النقط، كنتورات، كميات الحفر والردم، وحاسبة مناسيب.'],
+    ['Civil 3D','نقط وأسطح ومحاور، مقطع طولي، قطاع عرضي، جدول كميات، وتصدير LandXML.'],
+    ['مجسم 3D','كتلة المبنى بأدوارها، واجهات 2D بخامات (زجاج/كلادينج/سباندريل)، مسقط بمحاور القوائم، حصر الخامات والقوائم، تصدير DXF وCSV.'],
+    ['البروفايل الاحترافي','مقطع طولي من السطح بإطار وجريد ومناسيب وجدول محطات.'],
+    ['الطباعة والتصدير','PDF بمقياس مضبوط، صورة PNG، DXF، CSV، وExcel.'],
+    ['الليسب','تشغيل أكواد AutoCAD جوه التطبيق، حفظها، واستيراد ملف .lsp.'],
+    ['مقارنة التصميم بالموقع','فرق كل نقطة عن التصميم بالمليمتر (dE وdN) بالأخضر والأحمر.'],
+    ['التخصصات','مساحة ومعماري ومدني وطرق، وحصر حديد وخرسانة ومساحات.'],
+    ['المساعد الذكي','شات بالعامية، أدلة خطوات، قراءة نص من لقطات الشاشة، وصوت (محرك الموبايل أو محرك داخلي بدون جوجل).'],
+    ['حاجات عملية','أكتر من رسمة مفتوحة في نفس الوقت، نافذة صغيرة للرسمة التانية، وشغل أوفلاين.']
+  ];
+  function featsHtml(){
+    var out='<b>مميزات PEGCAD:</b><br>';
+    for(var i=0;i<FEATS.length;i++){ out+='<b>'+(i+1)+'. '+esc(FEATS[i][0])+':</b> '+esc(FEATS[i][1])+'<br>'; }
+    out+='<br><span style="color:#9fc6ea">عايز تفاصيل حاجة منهم؟ اكتب اسمها وأنا أقولك مكانها أو أمشي معاك خطوة خطوة.</span>';
+    return out;
+  }
+
   function chatAnswer(t, withImg){
     /* ١) صورة أو فيديو */
     if(withImg && PENDING){
@@ -15784,11 +15947,39 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     }
     /* ٢) أوامر الدليل */
     window.__lastGuide=0;
+    if(/(كل|جميع|قايمه|قائمة|عرض)\s*(المميزات|مميزات|الامكانيات|امكانيات)|^المميزات$|^(مميزات|امكانيات) التطبيق$|what can (it|you) do|all features/i.test(t)){
+      G={i:-1,s:0}; window.__lastGuide=1; return featsHtml();
+    }
+    /* ===== كلام عامية مش سؤال: ردّ قصير زي ما المصري بيتكلم ===== */
+    var q0=nrm(t);
+    if(/^(فكك|سيبه|سبها|طنش|كبر دماغك|بلاش|خلاص كده|معلش)$/.test(q0)){
+      G={i:-1,s:0}; CTX.q=''; window.__lastGuide=1;
+      return '<span style="color:#9fc6ea">تمام، سيبناها. لما تحتاجني أنا هنا.</span>';
+    }
+    if(/^(دنيا ماشيه|ماشي الحال|تمام كده|حمد لله|شكرا|تسلم|متشكر|تسلم ايدك)$/.test(q0)){
+      window.__lastGuide=1; return '<span style="color:#9fc6ea">الحمد لله. اسألني أي حاجة في البرنامج وأنا معاك.</span>';
+    }
+    if(/^(هات من اخر|من اخر|اختصر|باختصار|هات الزبده)$/.test(q0)){
+      window.__BRIEF=1; window.__lastGuide=1;
+      return '<span style="color:#9fc6ea">تمام، هختصر. اسأل.</span>';
+    }
+    if(/^(ايه حكايه|في ايه|مالك|ايه اخبار|ايه النظام|اخبار ايه)$/.test(q0)){
+      window.__lastGuide=1; return '<span style="color:#9fc6ea">مفيش، كله تمام. تحب نكمل في إيه؟</span>';
+    }
     var gc=guideCmd(t);
     if(gc && G.i>=0){ window.__lastGuide=1; return guideAnswer(gc); }
+    if(G.i>=0){
+      var sw=guideStepByWords(t);
+      if(sw>=0){ G.s=sw; window.__lastGuide=1; return '<span style="color:#9fc6ea">ماشي، الخطوة '+(sw+1)+':</span><br>'+guideStepHtml(); }
+    }
     /* ٣) بداية دليل جديد */
+    /* سؤال عن أوتوكاد/سيفل/برامج تانية → مرجع هندسي قبل أدلة التطبيق */
+    if(/اوتوكاد|autocad|سيفل|civil|etabs|safe|sap|revit|bim|lod|primavera|navisworks|tekla|برنامج/i.test(t)){
+      var rf0=(window.__refAsk?window.__refAsk(t):null);
+      if(rf0){ G={i:-1,s:0}; window.__lastGuide=1; return rf0; }
+    }
     var gi=guideFind(t);
-    if(gi>=0){ G={i:gi,s:0}; window.__lastGuide=1; return '<span style="color:#9fc6ea">خلينا نمشيها خطوة خطوة:</span><br>'+guideStepHtml(); }
+    if(gi>=0){ G={i:gi,s:0}; window.__lastGuide=1; return guideAllHtml(); }
     /* ٤) تكملة على نفس الموضوع */
     var fu=followUp(t);
     if(fu && fu.open){ try{ fu.open(); }catch(e){} return '<span style="color:#9fc6ea">فتحتها لك ✓</span>'; }
@@ -15800,12 +15991,21 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     }
     /* ٥) بحث عادي */
     var html=adopt(compute(t));
-    if(/(مش لاقي حاجة|Nothing matched)/.test(html) && CTX.q){
-      var h2=adopt(compute(CTX.q+' '+t));
-      if(!/(مش لاقي حاجة|Nothing matched)/.test(h2)) html=h2;
+    if(/(مش لاقي حاجة|Nothing matched)/.test(html)){
+      var ctx=CTX.q||'';
+      for(var hi=HIST.length-1; hi>=0 && hi>=HIST.length-2; hi--){ if(HIST[hi]!==t) ctx=HIST[hi]+' '+ctx; }
+      if(ctx){
+        var h2=adopt(compute(ctx+' '+t));
+        if(!/(مش لاقي حاجة|Nothing matched)/.test(h2)) html=h2;
+      }
     }
     CTX.q=t;
     if(window.__askAiLast) CTX.tool=window.__askAiLast;
+    if(G.i>=0 && /(مش لاقي حاجة|Nothing matched)/.test(html)){
+      var g2=GUIDES[G.i];
+      return '<span style="color:#9fc6ea">مش متأكد إني فهمت. إحنا في دليل «'+esc(g2.n)+'»:</span><br>'+guideStepHtml()
+        +'<br><span style="color:#9fc6ea;font-size:12px">اكتب «عيد» تسمع الخطوة تاني، أو رقم خطوة (مثلاً «وقفت في ٣»)، أو «كل الخطوات» تشوفهم كلهم.</span>';
+    }
     return html;
   }
 
@@ -15816,9 +16016,15 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     ta.value='';
     if(VIEW!==null){ VIEW=null; window.chatPanel(); }
     LOG.push({w:'u',h:esc(t)}); bubble('u',esc(t));
+    HIST.push(t); if(HIST.length>8) HIST=HIST.slice(-8);
     var html=chatAnswer(t,false);
     if(html===null) return;                 /* الرد async */
     if(!html) html='<span style="color:#ffb4a2">مفيش إجابة.</span>';
+    if(window.__BRIEF && html.length>260){
+      var parts=html.split(/<br\s*\/?>/);
+      html=parts.slice(0,3).join('<br>')+' <span style="color:#9fc6ea">…(اختصرت — اكتب «كل التفاصيل» لو عايز الباقي)</span>';
+      window.__BRIEF=0;
+    }
     /* لو المستخدم قال «لا» والرد طلع نفسه اللي قبله: ما نكررش، نسأله يوضح */
     var prev='';
     for(var z=LOG.length-1;z>=0;z--){ if(LOG[z].w==='a'){ prev=LOG[z].h; break; } }
@@ -15912,6 +16118,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       +'<button data-act="chatClear" data-keep="1">مسح البيانات</button>'
       +'<button data-act="chatHistory" data-keep="1">المحادثة القديمة</button>'
       +'<button data-act="chatPick" data-keep="1">📎 صورة/فيديو</button>'
+      +'<button data-act="aiMiss" data-keep="1">📋 أسئلة ناقصة ('+(window.aiMissCount?window.aiMissCount():0)+')</button>'
       +'</div>'
       +'<div id="chatLog"></div>'
       +'<div id="chatBar">'
@@ -16124,6 +16331,14 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
 })();
 </script>
 <script>
+/* ===== مرجع العامية المصرية: توحيد الحروف والمرادفات ===== */
+window.__EGY_SYN={عاوز:'عايز',عاوزه:'عايز',عاوزة:'عايز',رايد:'عايز',محتاج:'عايز',نفسي:'عايز',عايزين:'عايز',
+ دلوك:'دلوقتي',دلوكيت:'دلوقتي',دلوقتى:'دلوقتي',وين:'فين',كيف:'ازاي',ليش:'ليه',علشان:'عشان',طيب:'طب',
+ بقا:'بقى',بردو:'برضه',ايوا:'ايوه',ازاى:'ازاي',إزاي:'ازاي',إمتى:'امتى',إيه:'ايه',يعنى:'يعني',اديني:'هات',
+ دوقتي:'دلوقتي',هسه:'دلوقتي',خش:'ادخل',اطلع:'اخرج',حود:'لف',عدي:'اعبر',طوالي:'على طول'};
+window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').replace(/ذ/g,'د').replace(/ظ/g,'ض'); };
+</script>
+<script>
 /* ===== قاموس مصطلحات: يفهم الكلام الدارج والأسماء الأجنبية والمختصرات ===== */
 (function(){
   /* term : [الأداة أو الموضوع اللي بيروح له, شرح بالعامية] */
@@ -16221,14 +16436,64 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     'تحميل':['أضف رسمة','فتح ملف'],
     'ملف':['أضف رسمة','الملفات'],
     'حفظ':['حفظ','حفظ التعديلات'],
-    'سيف':['حفظ','الحفظ']
+    'سيف':['حفظ','الحفظ'],
+    /* ===== عامية مصرية (من مرجع العامية) ===== */
+    'دلوقتي':['','الآن — في الوقت الحالي.'],
+    'امبارح':['','أمس.'],
+    'بكره':['','غداً (أو «بكرة» بمعنى التأجيل).'],
+    'خش':['','ادخل.'],
+    'اطلع':['','اخرج أو اصعد — حسب الجملة.'],
+    'حود':['','انعطف يمين أو شمال.'],
+    'عدي':['','اعبر الشارع أو مرّ عليّ.'],
+    'طوالي':['','على طول للأمام مباشرة.'],
+    'فكه':['','عملة صغيرة.'],
+    'باكو':['','ألف جنيه في كلام السوق.'],
+    'سبوبه':['','شغل جانبي بيجيب فلوس.'],
+    'لقمه عيش':['','مصدر رزق وشغل.'],
+    'رخم':['','شخص تقيل في التعامل.'],
+    'جدع':['','شخص محترم وشهم.'],
+    'غلبان':['','بسيط وعلى نياته.'],
+    'فهلوي':['','شاطر وخفيف في الشغل.'],
+    'ناصح':['','فاهم وشاطر.'],
+    'حريف':['','محترف في شغله.'],
+    'مخنوق':['','متضايق ومضايقه حاجة.'],
+    'قرفان':['','زهقان ومش طايق.'],
+    'زهقان':['','حاسس بملل.'],
+    'متنرفز':['','عصبي ومتوتر.'],
+    'مكسوف':['','محرج أو خجلان.'],
+    'رايق':['','مرتاح ومزاجه حلو.'],
+    'جامد':['','قوي أو ممتاز — حسب الجملة.'],
+    'ميه ميه':['','ممتاز جداً.'],
+    'اي كلام':['','وحش أو مش مضبوط.'],
+    'نص نص':['','متوسط.'],
+    'على قد الايد':['','رخيص وفي المتناول.'],
+    'نار':['','غالي جداً في الأسعار.'],
+    'فصال':['','مساومة على السعر.'],
+    'قبض':['','استلام المرتب.'],
+    'سلفه':['','فلوس مقدماً.'],
+    'جمعيه':['','ادخار جماعي بين ناس.'],
+    'شغلانه':['','وظيفة أو شغل.'],
+    'كشري':['','أكلة مصرية شعبية.'],
+    'فطير مشلتت':['','فطير بلدي بالسمن.'],
+    'عيش بلدي':['','خبز بلدي.'],
+    'ميه ساقعه':['','ماء بارد.'],
+    'شاي تقيل':['','شاي غامق.'],
+    'قهوه مظبوط':['','قهوة بمقدار مضبوط.'],
+    'على الريحه':['','قهوة سريعة خفيفة.'],
+    'هات من الاخر':['','اختصر وقل الخلاصة.'],
+    'فكك':['','سيبك من الموضوع.'],
+    'كبر دماغك':['','متشغلش بالك.'],
+    'طنش':['','اتجاهل.'],
+    'الدنيا ماشيه':['','الحال مستقر.'],
+    'على ضمانتي':['','تأكيد قوي إن الكلام صح.']
   };
   function nrm(s){
+    s=(window.__egyFix?window.__egyFix(s):s);
     return String(s==null?'':s).toLowerCase()
       .replace(/[\u064B-\u0652\u0670\u0640]/g,'')
       .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
       .replace(/[^\w\u0600-\u06FF]+/g,' ').replace(/\s+/g,' ').trim()
-      .split(' ').map(function(w){ return w.replace(/^ال/,''); }).join(' ');
+      .split(' ').map(function(w){ w=(window.__EGY_SYN&&window.__EGY_SYN[w])||w; return w.replace(/^ال/,''); }).join(' ');
   }
   var KEYS=Object.keys(G).map(function(k){ return {k:k,n:nrm(k)}; });
   window.__glossFind=function(q){
