@@ -1,6 +1,6 @@
 /* DSOKY service worker — offline app shell */
-var CACHE = 'dsoky-v407w5';  /* v407·w5: table + numbering centre fixes; bumped so installed users refetch kb.json (cache-first for non-documents) */
-var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json', './kb.json'];
+var CACHE = 'dsoky-v407w6';  /* v407·w6: the 3,414-question knowledge base now lives inside index.html, so kb.json is gone from the shell */
+var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json'];
 
 self.addEventListener('install', function(e){
   self.skipWaiting();
