@@ -1014,6 +1014,7 @@ body.bbhide #quickbar{display:none}
       <button id="cadpgSearchBtn" title="ابحث عن الأداة"><svg viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6.6"/><path d="M15.4 15.4 20.6 20.6"/></svg></button>
       <input id="cadpgCmdIn" placeholder="ابحث عن الأداة" autocomplete="off" spellcheck="false">
       <button id="cadpgRun" title="تنفيذ"><svg viewBox="0 0 24 24"><path d="M5 4.5 19 12 5 19.5z"/></svg></button>
+      <button id="cadpgPtsIn" title="إدخال نقط CSV/GSI"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="1.7"/><circle cx="15.5" cy="7" r="1.7"/><circle cx="9.5" cy="17" r="1.7"/><circle cx="17" cy="15" r="1.7"/><path d="M4 20.5h16"/></svg><span>نقط</span></button>
       <button id="cadpgCmds" title="الأوامر"><svg viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="7" height="7" rx="1.2"/><rect x="13.6" y="3.4" width="7" height="7" rx="1.2"/><rect x="3.4" y="13.6" width="7" height="7" rx="1.2"/><rect x="13.6" y="13.6" width="7" height="7" rx="1.2"/></svg></button>
     </div>
     <div id="cadpgTabs">
@@ -1029,6 +1030,7 @@ body.bbhide #quickbar{display:none}
 
   <div id="cadpgFileMenu">
     <button data-file="open">فتح ملف DXF</button>
+    <button data-file="ptsin">إدخال نقط CSV/GSI</button>
     <button data-file="save">حفظ الرسمة</button>
     <button data-file="png">صورة PNG</button>
     <button data-file="csv">نقاط CSV</button>
@@ -2216,6 +2218,47 @@ function computeBounds(){
   bounds={minX:minX-padX, minY:minY-padY, maxX:maxX+padX, maxY:maxY+padY};
 }
 
+window.__fitAll=function(){
+  try{
+    var xs=[], ys=[];
+    var push=function(x,y){ if(isFinite(x)&&isFinite(y)){ xs.push(x); ys.push(y); } };
+    for(var i=0;i<shapes.length;i++){
+      var sh=shapes[i];
+      if(!sh) continue;
+      try{ if(!visible(sh.layer)) continue; }catch(e){}
+      if(sh.pts && sh.pts.length){ for(var k=0;k<sh.pts.length;k++) push(sh.pts[k][0], sh.pts[k][1]); }
+      else if(sh.c && isFinite(sh.r)){ push(sh.c[0]-sh.r, sh.c[1]-sh.r); push(sh.c[0]+sh.r, sh.c[1]+sh.r); }
+      else if(sh.p){ push(sh.p[0], sh.p[1]); }
+    }
+    var shX=xs.slice(), shY=ys.slice();
+    for(var j=0;j<points.length;j++){ push(points[j].x, points[j].y); }
+    if(!xs.length) return;
+    if(points.length && shX.length){
+      var pMinX=1e18,pMaxX=-1e18,pMinY=1e18,pMaxY=-1e18;
+      for(var q=0;q<points.length;q++){ var pp=points[q]; if(!isFinite(pp.x)||!isFinite(pp.y)) continue;
+        if(pp.x<pMinX)pMinX=pp.x; if(pp.x>pMaxX)pMaxX=pp.x; if(pp.y<pMinY)pMinY=pp.y; if(pp.y>pMaxY)pMaxY=pp.y; }
+      var sMinX=Math.min.apply(null,shX), sMaxX=Math.max.apply(null,shX), sMinY=Math.min.apply(null,shY), sMaxY=Math.max.apply(null,shY);
+      var pDiag=Math.hypot(pMaxX-pMinX, pMaxY-pMinY);
+      var gap=Math.max(0, Math.max(sMinX-pMaxX, pMinX-sMaxX)) + Math.max(0, Math.max(sMinY-pMaxY, pMinY-sMaxY));
+      if(pDiag>0 && gap > pDiag*5){ xs=[]; ys=[]; for(var r=0;r<points.length;r++) push(points[r].x, points[r].y); }
+    }
+    if(!xs.length) return;
+    var minX=Math.min.apply(null,xs), maxX=Math.max.apply(null,xs);
+    var minY=Math.min.apply(null,ys), maxY=Math.max.apply(null,ys);
+    var padX=(maxX-minX)*0.06+0.5, padY=(maxY-minY)*0.06+0.5;
+    minX-=padX; maxX+=padX; minY-=padY; maxY+=padY;
+    var w=cv.clientWidth, h=cv.clientHeight;
+    var dw=Math.max(maxX-minX,1e-9), dh=Math.max(maxY-minY,1e-9);
+    var sc=Math.min(w/dw, h/dh)*0.9;
+    view.scale=sc; view.fitScale=sc;
+    view.ox=w/2-((minX+maxX)/2)*sc;
+    view.oy=h/2+((minY+maxY)/2)*sc;
+    labelH=Math.max(0.06, Math.min(8, Math.hypot(maxX-minX, maxY-minY)*0.0075));
+    bounds={minX:minX,minY:minY,maxX:maxX,maxY:maxY};
+    buckets=null; snapIdx=null;
+    draw();
+  }catch(e){}
+};
 function fit(){
   computeBounds();
   if(!bounds) return;
@@ -5050,7 +5093,7 @@ function exitTools(){
   draw();
 }
 var APP_VER=407;
-var APP_TAG='w13';   /* لافتة نسخة الويب بس — الرقم 407 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_TAG='w15';   /* لافتة نسخة الويب بس — الرقم 407 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent=appVerLabel()+' · '+_cr.textContent; }); }catch(e){}
@@ -6228,6 +6271,10 @@ document.getElementById('btnDraw').addEventListener('click',function(e){
   document.getElementById('drawMsg').textContent='دوس على النقط اللي عايز ترسم عليها';
   updateDrawPanel(); draw();
 });
+try{
+  var _pi=document.getElementById('cadpgPtsIn');
+  if(_pi) _pi.addEventListener('click',function(e){ e.preventDefault(); var f=document.getElementById('filePts'); if(f){ f.value=''; f.click(); } });
+}catch(e){}
 function drawCmd(m){
   if(m==='line'||m==='poly'||m==='circle'||m==='rect'||m==='move'||m==='copy'||m==='rot'||m==='mir'||m==='off'||m==='text'||m==='dim'||m==='arc'||m==='poly2'||m==='scale'||m==='trim'||m==='ext'||m==='fil'||m==='prop'||m==='num'||m==='blk'||m==='expl'||m==='del'||m==='stake'||m==='join'||m==='cha'||m==='photo'||m==='photos'||m==='so'){
     drawing.tool=m; drawing.pts=[]; drawing.target=null; drawing.base=null; drawing.grp=[]; if(m==='num'){ drawing.numCount=0; drawing.numRows=[]; drawing.numFirst=null; drawing.numLast=null; }
@@ -6687,7 +6734,7 @@ document.getElementById('filePts').addEventListener('change',ev=>{
         if(pointsLookSwapped()) setTimeout(function(){ toast('راجع ترتيب الأعمدة: الأرقام شكلها شمال قبل شرق — لو الرسم طالع مقلوب دوس «اقلب E/N»',5200); },1200);
       }
     }catch(e){}
-    fit();
+    try{ window.__fitAll(); }catch(e){ fit(); }
   };
   rd.readAsText(f,'utf-8');
 });
@@ -10789,6 +10836,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
   /* ---------- الملف ---------- */
   var FILE_ACT={
     open:function(){ var f=$('fileDxf'); if(f) f.click(); },
+    ptsin:function(){ var f=$('filePts'); if(f){ f.value=''; f.click(); } else { try{ toast('مستورد النقط مش جاهز'); }catch(e){} } },
     save:function(){ var b=$('btnSave'); if(b) b.click(); },
     png:function(){ try{ exportImage(); note('صورة الرسمة اتصدّرت'); }catch(e){ note('التصدير مش متاح'); } },
     gsi:function(){
@@ -11824,6 +11872,7 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
     T('بعد','Dimension',['D','DIM','DLI','DIMLINEAR','DAL','DIMALIGNED'],function(){ setTool('dim'); },'بعد dimension ابعاد قياس'),
     T('ترقيم','Numbering',['NUM','NUMBER'],function(){ setTool('num'); },'ترقيم numbering قوائم'),
     T('توقيع النقاط','Stakeout',['STK','STAKE','توقيع','ازيموث'],function(){ setTool('stake'); },'توقيع نقاط مساحة زاوية ازيموث'),
+    T('إدخال نقط CSV/GSI','Import Points',['إدخال نقط','ادخال نقط','نقط CSV','نقط GSI','استيراد نقط','استيراد نقاط','تحميل نقط','ملف نقط','import points','points','import','pts'],function(){ var f=document.getElementById('filePts'); if(f){ f.value=''; f.click(); } },'ادخال نقط استيراد نقط ملف نقط توتال ستيشن csv gsi import points total station','إدخال ملف نقط من التوتال ستيشن جوه رسمة مفتوحة: من خانة اوتوكاد من زرار «نقط» فوق، أو من القائمة «إدخال نقط CSV/GSI»، أو من Insert ← Points CSV/GSI. بيقرا csv و txt و pts و gsi، ولو لقيت E و N مقلوبين فيه زرار «اقلب E/N». النقط بتنزل على الرسمة المفتوحة نفسها.'),
     T('Global Point','Global Point',['global point','نقط عالمية','تظبيط الرسمة','محاور الموقع','اكس واي','X-01','Y-01','اكس 01','globalpoint','توجيه الرسمة','احداثيات عالمية'],function(){ window.__globalPoint(); },'نقط عالمية توجيه الرسمة محاور الموقع احداثيات عالمية global point orient site axes','تظبيط الرسمة على محاور الموقع: تدخل نقطتين بإحداثياتها الحقيقية E/N أو زاوية ومحور، والبرنامج يحسب الدوران والإزاحة ويحوّل كل إحداثي للإطار العالمي، وبعدها تولّد نقط تقاطع الشبكة بأسماء X-01 وY-01 مع المسافات بين المحاور، وتصدّر النقط CSV و GSI للتوتال استيشن. من تبويب الأدوات ← حسابات مساحية.'),
     T('الميزانية الشبكية','Grid Levelling',['ميزانية شبكية','الميزانيه الشبكيه','شبكة مناسيب','شبكه مناسيب','ميزانية','grid levelling','grid levels','earthwork','حفر وردم'],function(){ window.__gridLevels(); },'ميزانية شبكية شبكة مناسيب حفر ردم كميات grid levelling earthwork volumes', 'في تبويب الأدوات ← حسابات مساحية، جنب «جدول الميزان» و«حاسبة المناسيب». تحدد المساحة وتقسيم الشبكة (٥ م أو ١٠ م أو أي تباعد)، تدخل منسوب الأرض الطبيعية والمنسوب التصميمي لكل نقطة، ويحسب لك عمق الحفر أو الردم في كل نقطة، ومتوسط كل خلية من الأربع نقاط، وحجم الحفر والردم لكل خلية والإجمالي للموقع، ويطلع شيت بالميزانية الشبكية وملف CSV، وتقدر تلون الخلايا على الرسمة: لون للحفر ولون للردم.'),
     T('حاسبة المناسيب','Levels',['LVL','LEVEL','مناسيب','المناسيب','ميزان','حاسبة المناسيب','حاسبه المناسيب','حاسبه مناسيب'],function(){ lvlRender(); },'حاسبة مناسيب ميزان level BS FS'),

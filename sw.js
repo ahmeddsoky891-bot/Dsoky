@@ -1,5 +1,5 @@
 /* DSOKY service worker — offline app shell */
-var CACHE = 'dsoky-v407w13';  /* v407·w13: bare «افتحها» stays on topic */
+var CACHE = 'dsoky-v407w15';  /* v407·w15: point import + fit to imported points */
 var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json'];
 
 self.addEventListener('install', function(e){
