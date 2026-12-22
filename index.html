@@ -2162,7 +2162,7 @@ function draw(){
             ctx.fillStyle=s.col||'#ffe066'; ctx.fillRect(p[0]-1,p[1]-1,2,2);
             continue;
           }
-          if(th>160) th=160;
+          if(th>56) th=56;   /* سقف لحجم رقم القايم: البُعد عن القايم يفضل محدود ومش يطلع برّه الشاشة */
         } else if(s.fixed){
           th=(s.fs||12);                   /* pinned on the sheet: same size and always visible at any zoom */
         } else {
@@ -2171,13 +2171,14 @@ function draw(){
           if(th>22) th=22;
         }
         var ox=14, oy=-16;
-        if(s.drn===1){ ox=th*0.95; oy=-th*1.15; }
+        if(s.drn===1){ var _o=numOff(th); ox=_o[0]; oy=_o[1]; }
         if(typeof s.nx==='number'){
           var nl=Math.hypot(s.nx,s.ny)||1;
           var nd=(typeof s.nd==='number')?s.nd:26;
           ox=s.nx/nl*nd; oy=-s.ny/nl*nd;
         }
-        var lw=String(s.t).length*th*0.62+6, lhh=th+4;
+        var _ltx=(s.t==null?'':String(s.t));
+        var lw=_ltx.length*th*0.62+6, lhh=th+4;
         var __ov=function(a,b,c,d){
           for(var li=0; li<labelPts.length; li++){
             var L=labelPts[li];
@@ -2203,13 +2204,15 @@ function draw(){
         if(s.drn===1){
           var _mc=s.col||'#ffe066';
           ctx.strokeStyle=_mc; ctx.lineWidth=Math.min(1.2,Math.max(0.4,th*0.08));
-          ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.lineTo(lx2,ly2); ctx.stroke();
-          ctx.beginPath(); ctx.arc(p[0],p[1],Math.max(0.8,Math.min(5,th*0.17)),0,6.2832); ctx.fillStyle=_mc; ctx.fill();
-        }
-        ctx.font='700 '+th+'px system-ui,sans-serif';
+          /* الخط يبدأ بعيد عن مركز القايم ويقف قبل الرقم: المركز يفضل فاضي وباين */
+          var _dx=lx2-p[0], _dy=ly2-p[1], _len=Math.hypot(_dx,_dy)||1;
+          var _g=Math.min(14,_len*0.3), _e=Math.max(_g,_len-th*0.7);
+          ctx.beginPath(); ctx.moveTo(p[0]+_dx/_len*_g, p[1]+_dy/_len*_g); ctx.lineTo(p[0]+_dx/_len*_e, p[1]+_dy/_len*_e); ctx.stroke();
+          }
+          ctx.font='700 '+th+'px system-ui,sans-serif';
         ctx.fillStyle=s.col||'#ffe066';
         ctx.textAlign='center'; ctx.textBaseline='middle';
-        ctx.fillText(s.t, lx2, ly2);
+        if(_ltx) ctx.fillText(_ltx, lx2, ly2);
         ctx.textAlign='start'; ctx.textBaseline='alphabetic';
         ctx.globalAlpha=1;
         continue;
@@ -2479,6 +2482,12 @@ function draw(){
     ctx.strokeStyle='#57aab4'; ctx.lineWidth=1.4;
     ctx.beginPath(); ctx.arc(q[0],q[1],5,0,6.2832); ctx.stroke();
     ctx.fillStyle='#eef3f7'; ctx.beginPath(); ctx.arc(q[0],q[1],1.6,0,6.2832); ctx.fill();
+    ctx.restore();
+  }
+  if(window.__tableSel){                       /* النقط المختارة للجدول: دايرة خضرا ورقمها */
+    ctx.save(); ctx.font='700 13px system-ui,sans-serif'; ctx.strokeStyle=ctx.fillStyle='#00e676'; ctx.lineWidth=2;
+    window.__tableSel.forEach(function(p){ const q=toScreen(p.e,p.nn);
+      ctx.beginPath(); ctx.arc(q[0],q[1],9,0,6.2832); ctx.stroke(); ctx.fillText(String(p.n), q[0]-18, q[1]-11); });
     ctx.restore();
   }
   if(window.__pickMark && (pickLive()||drawing.active)){
@@ -4276,7 +4285,7 @@ function exitTools(){
   draw();
 }
 var APP_VER=407;
-var APP_TAG='w2';   /* لافتة نسخة الويب بس — الرقم 407 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_TAG='w4';   /* لافتة نسخة الويب بس — الرقم 407 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent=appVerLabel()+' · '+_cr.textContent; }); }catch(e){}
@@ -5702,6 +5711,8 @@ function numDelReset(){
   drawing.numDel=false;
   try{ var b=document.getElementById('numDel'); if(b){ b.classList.remove('on'); b.textContent='حذف ترقيم'; } }catch(e){}
 }
+/* مكان الرقم بالنسبة لمركز القايم (بكسل). لو عايزه أبعد كبّر 1.8 و 2.1 */
+function numOff(th){ th=Math.min(56,Math.max(0,th||0)); var m=Math.min(34,th*4); return [Math.max(m,th*1.8), -Math.max(m*1.2,th*2.1)]; }
 function numDeleteAt(p){
   var nums=numCollect();
   if(!nums.length){ toast('مفيش أرقام على الرسمة'); return false; }
@@ -5716,6 +5727,7 @@ function numDeleteAt(p){
     var c=null;
     try{ c=toScreen(nums[i].x, nums[i].y); }catch(e2){ c=[nums[i].x, nums[i].y]; }
     var d=onDim ? Math.abs(sp[0]-c[0]) : Math.hypot(sp[0]-c[0], sp[1]-c[1]);
+    if(!onDim){ var _o=numOff(Math.min(56,(nums[i].s.h||2.5)*view.scale)); d=Math.min(d, Math.hypot(sp[0]-c[0]-_o[0], sp[1]-c[1]-_o[1])); }
     if(d<bd){ bd=d; best=nums[i]; }
   }
   if(!best) return false;
@@ -14048,15 +14060,33 @@ function askPoint(msg){ return ui(msg,[{t:'خلصت / Enter',v:null}],{setup:fun
 try{ window.__askPoint=askPoint; }catch(e){}
 /* اختيار نقطة بعلامة بتتحرك مع الصباع: العلامة فوق صباعك ٤٦ بكسل + العدسة المكبّرة،
    وشيل صباعك = تثبيت النقطة. (askPoint العادي مالوش علامة متحركة) */
-function askPointLive(msg){
+/* التقاط لمراكز القوايم المرقّمة الأول، وبعدها أقرب نقطة في الرسمة */
+function tableSnap(w){
+  try{
+    var best=null, bd=30/view.scale;
+    for(var i=0;i<shapes.length;i++){ var t=shapes[i]; if(!t||t.drn!==1||!t.p) continue; var c=t.np||t.p, d=Math.hypot(c[0]-w[0],c[1]-w[1]); if(d<bd){ bd=d; best=[c[0],c[1]]; } }
+    if(best) return best;
+    bd=24/view.scale;                        /* نقط التوتال وأطراف الخطوط ومراكز الدواير */
+    var see=function(x,y){ var d=Math.hypot(x-w[0],y-w[1]); if(d<bd){ bd=d; best=[x,y]; } };
+    for(var j=0;j<points.length;j++) see(points[j].x, points[j].y);
+    for(var z=0;z<shapes.length;z++){ var u=shapes[z]; if(u && u.c) see(u.c[0],u.c[1]); else if(u && u.kind==='point' && u.p) see(u.p[0],u.p[1]); }
+    if(best) return best;                    /* النقط والمراكز ليها الأولوية على أطراف الخطوط */
+    for(var k=0;k<shapes.length;k++){ var s=shapes[k]; if(!s) continue;
+      if(s.pts){ for(var m=0;m<s.pts.length;m++) see(s.pts[m][0], s.pts[m][1]); } else if(s.c) see(s.c[0], s.c[1]); }
+    if(best) return best;
+  }catch(e){}
+  return w;
+}
+function askPointLive(msg,btns){
   window.__tablePick=true;
   var fin=function(){ window.__tablePick=false; try{ window.__pickMark=null; draw(); }catch(e){} };
-  return ui(msg,[{t:'خلصت / Enter',v:null}],{setup:function(done){
+  return ui(msg,btns||[{t:'خلصت / Enter',v:null}],{setup:function(done){
     var down=0, multi=false;
     function put(e){
       try{
         var r=cv.getBoundingClientRect(), pc=pickClientXY(e);
         var w=toWorld(pc[0]-r.left, pc[1]-r.top);
+        if(window.__tableSel) w=tableSnap(w);
         window.__pickMark={x:w[0],y:w[1]};
         try{ if(coord) coord.value='X= '+w[0].toFixed(3)+'   Y= '+w[1].toFixed(3); }catch(q){}
         schedDraw();
@@ -15997,7 +16027,9 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     "القطاع العرضي":"فايدتها: ترسم قطاع عرضي في محطة معينة — بيوريك عرض الحفر والمناسيب على الجانبين. الخطوات: حدد المحطة والاتجاه، والبرنامج يرسم القطاع مع الأرقام.",
     "نقاط":"فايدتها: تفتح ملف نقط (CSV من التوتال) وتشوف النقط على الرسمة وتعدّلها وتصدّرها. الخطوات: من تاب «قياس» ← نقاط، اختار الملف، وحدد ترتيب الأعمدة (رقم، E، N، Z)، وبعدها النقط تترسم وتقدر تصدّرها CSV/GSI."
   };
+  var TOOLH_MORE={"المقاطع العرضية": "فايدتها: ترسم قطاعات عرضية على المحور.", "صورة على النقطة": "فايدتها: تربط صورة من الموقع بنقطة على الرسمة.", "صور الموقع": "فايدتها: تعرض صور الموقع المحفوظة.", "جدول": "فايدتها: تعمل جدول إحداثيات على الرسمة. الخطوات: من الشريط اللي تحت دوس «جدول»، وبعدها اختار النقط: من ملف التوتال، ولا يدوي (تدوس على كل نقطة وتدوس «اعمل الجدول»)، ولا من الترقيم.", "منظور": "فايدتها: تغيّر طريقة عرض الرسمة (المنظور).", "الحاسبات": "فايدتها: تفتح الحاسبات الهندسية.", "تصدير نقاط": "فايدتها: تصدّر النقط في ملف CSV.", "طباعة PDF": "فايدتها: تطلع الرسمة PDF للطباعة.", "صورة PNG": "فايدتها: تصدّر الرسمة صورة.", "ملف": "فايدتها: تفتح قايمة الملف.", "حفظ": "فايدتها: تحفظ شغلك.", "تحريك العرض": "فايدتها: تحرك الشاشة من غير ما تغيّر الرسمة.", "تراجع": "فايدتها: ترجع خطوة.", "إعادة": "فايدتها: تعيد الخطوة اللي تراجعت عنها.", "مخطط": "فايدتها: تفتح المخطط (Layout) لتجهيز اللوحة.", "إعدادات": "فايدتها: تفتح الإعدادات.", "المزيد": "فايدتها: تفتح باقي الأدوات.", "مسح الكل": "فايدتها: تمسح العناصر اللي انت رسمتها.", "التقاط": "فايدتها: تشغّل أو تقفل الالتقاط على النقط (Snap).", "الأوامر": "فايدتها: تعرض قايمة الأوامر.", "رجوع": "فايدتها: تخرج من صفحة أدوات الكاد.", "تعريف خاصية": "فايدتها: تعرّف خاصية (Attribute) للبلوك.", "تغيير خصائص": "فايدتها: تغيّر طبقة العنصر.", "تغيير": "فايدتها: تغيّر لون العنصر.", "مقابض": "فايدتها: تعدّل العنصر من مقابضه.", "محاور إحداثيات": "فايدتها: تضبط نظام محاور الإحداثيات (UCS).", "إحداثيات مسبقة": "فايدتها: تختار نظام محاور جاهز.", "نقطة النظر": "فايدتها: تختار اتجاه النظر للرسمة.", "عرض ديناميكي": "فايدتها: تغيّر زاوية العرض.", "صورة تحت الرسم": "فايدتها: تحط صورة تحت الرسمة عشان ترسم فوقها.", "قص الصورة": "فايدتها: تقص الجزء اللي مش محتاجه من الصورة.", "إدراج كائن": "فايدتها: تدرج صورة في الرسمة.", "لصق صورة أو مرجع": "فايدتها: تضيف صورة للرسمة.", "توحيد البولي لاين": "فايدتها: توصّل الخطوط المتصلة في بولي لاين واحد.", "تنضيف الشاشة": "فايدتها: تعيد رسم الشاشة.", "إعادة توليد الكل": "فايدتها: تعيد توليد الرسمة وتظبط العرض.", "سكربت": "فايدتها: تشغّل مجموعة أوامر ورا بعض.", "معايرة الشاشة": "فايدتها: تظبط معايرة الشاشة.", "مستكشف الرسمة": "فايدتها: تستعرض محتويات المشروع والرسمة.", "تحليل السطح": "فايدتها: تحلل السطح والمناسيب.", "Breaklines": "فايدتها: خطوط كسر بتجبر مثلثات السطح تمشي عليها.", "جدول كميات بالطبقات": "فايدتها: تطلع الكميات مقسمة حسب الطبقات.", "تقرير كميات كامل": "فايدتها: تقرير مجمّع بكميات الرسمة.", "الكسوات والأعمدة": "فايدتها: تحسب كميات كسوة الواجهة وأعمدتها.", "مكتبة العناصر": "فايدتها: عناصر جاهزة تحطها في الرسمة.", "مقارنة ملفين": "فايدتها: تقارن ملفين وتشوف الفرق.", "آلة حاسبة": "فايدتها: آلة حاسبة.", "محرر نصوص": "فايدتها: تكتب فيه ملاحظاتك ونصوصك.", "خط مميز": "فايدتها: خط (Feature Line) كل نقطة فيه ليها منسوب.", "التقاطعات": "فايدتها: تجهّز تقاطع طرق.", "شبكة مواسير": "فايدتها: ترسم شبكة مواسير.", "مقطع نموذجي": "فايدتها: تعرّف القطاع النموذجي (Assembly) للطريق.", "Corridor": "فايدتها: تعمل مجسم الطريق من المحور والبروفايل والقطاع النموذجي.", "منحنى المحور": "فايدتها: تعمل منحنى أفقي على المحور.", "خط بزاوية ومسافة": "فايدتها: ترسم خط بالاتجاه والمسافة (COGO).", "تسمية المحطات": "فايدتها: تكتب المحطات على المحور.", "تسمية الأضلاع": "فايدتها: تكتب أطوال الأضلاع واتجاهاتها.", "بحث في الرسمة": "فايدتها: تدوّر على نص جوه الرسمة.", "ربط قواعد البيانات": "فايدتها: مش متاحة في التطبيق حاليا.", "إظهار": "فايدتها: مش متاحة في التطبيق حاليا.", "دوران مجسم": "فايدتها: مش متاحة من قايمة الأدوات حاليا."};
   function toolHint(t){
+    if(!t.how && !TOOLH[t.ar] && !TOOLACAD[t.ar] && TOOLH_MORE[t.ar]) return esc2(TOOLH_MORE[t.ar]);
     if(typeof TOOLH!=='undefined' && TOOLH[t.ar]) return esc2(TOOLH[t.ar]);
     var n=TOOLACAD[t.ar]; if(!n) return '';
     var ac=acadByName(n); if(!ac) return '';
@@ -16051,6 +16083,95 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     return norm([t.ar,t.en,(t.al||[]).join(' '),t.kw||''].join(' '));
   }
   window.__locOf=function(n){ try{ return locOf(n); }catch(e){ return ''; } };
+  /* ===== شرح أي أداة أو أمر أوتوكاد بأي صيغة سؤال ===== */
+  function xN(x){ return String(x||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+      .replace(/(.)\1{2,}/g,'$1').replace(/[؟?!.,،«»():\/\-]+/g,' ').replace(/\s+/g,' ').trim()
+      .split(' ').map(function(w){ return w.length>3?w.replace(/^(وال|بال|ال)/,''):w; }).join(' '); }
+  var XASK=/^(اشرح|اشرحلي|اشرحها|فهمني|فهمنى|وضح|وضحلي|شرح|عرفني|قولي|قولى|explain)$/;
+  var XFILL={};
+  xN('ايه هو هي يعني بتعمل بيعمل تعمل يعمل فايده فايدتها وظيفه اداه امر زرار خاصيه في فى من على عن لي ليا بقي كده يا باشا هندسه لو سمحت ممكن عايز عاوز اعرف ازاي ازاى استخدم استخدمها اعمل اشتغل بيها بيه فين الاقي مكان ده دي بتاع بتاعت البرنامج التطبيق الاوتوكاد اوتوكاد autocad سيفل civil 3d what is how to use the tool command').split(' ').forEach(function(w){ XFILL[w]=1; });
+  window.__toolExplain=function(q){
+    var n=xN(q); if(!n || n.length>90) return null;
+    /* الأسماء الأجنبية لما تتكتب بالعربي */
+    [['كوريدور','corridor'],['اوفست','offset'],['تريم','trim'],['اكستند','extend'],['فيليه','fillet'],['ميرور','mirror'],['روتيت','rotate'],['سكيل','scale'],['هاتش','hatch'],['اسمبلي','assembly'],['بريك لاين','breaklines'],['سيرفس','surface analysis'],['كوجو','cogo']].forEach(function(p){ n=n.split(p[0]).join(p[1]); });
+    var words=n.split(' '), asked=words.some(function(w){ return XASK.test(w); });
+    var rest=words.filter(function(w){ return !XASK.test(w) && !XFILL[w]; }).join(' ');
+    if(!rest) return null;
+    var T=window.__DSOKY_TOOLS||[], best=null, len=0, acad=null, pad=' '+n+' ';
+    function see(name,exactOnly,hit){ var k=xN(name); if(!k) return;
+      var sc = (k===rest||k===n) ? 1000+k.length : ((!exactOnly && asked && k.length>=3 && pad.indexOf(' '+k+' ')>=0) ? k.length : 0);
+      if(sc>len){ len=sc; hit(); } }
+    T.forEach(function(t,i){ var h=function(){ best=i; acad=null; }; see(t.ar,false,h); see(t.en,false,h); (t.al||[]).forEach(function(a){ see(a,true,h); }); });
+    (typeof ACAD!=='undefined'?ACAD:[]).forEach(function(a){ if(!a) return; var h=function(){ acad=a; best=null; }; see(a[0],false,h); see(a[1],true,h); });
+    if(acad) return acadHtml(acad,null);
+    if(best===null) return null;
+    var t=T[best], loc=locOf(t.ar), hint=toolHint(t);
+    var how=t.how?esc2(t.how):'';
+    return '<div class="ar" style="font-size:13px;line-height:1.9"><b>'+esc2(t.ar)+'</b>'+(t.en?' ('+esc2(t.en)+')':'')+'<br>'
+      +(loc?'الموقع: <b>'+esc2(loc)+'</b><br>':'')+(hint?hint+'<br>':'')+how
+      +((!hint&&!how)?'لسه مفيش شرح مفصل للأداة دي جوه البرنامج.':'')+'</div>'
+      +(t.run?'<button class="primary" onclick="window.__runTool('+best+')">افتحها</button>':'');
+  };
+  /* ===== «عايز أعمل كذا» ← الأمر المناسب (أوتوكاد) ===== */
+  var XOP=[
+    [/(امسح|اشيل|احذف|شيل|اتخلص)\s+(من\s+)?(ال)?خط\s+(ال)?(زياده|زيادات)|(ال)?خط\s+(ال)?(زياده|زيادات)\s+(اتشيل|امسح|احذف)/,'Trim'],
+    [/(خط|الخط).*(زياده).*(اتخلص|اشيل|امسح)|(اتخلص|اشيل).*زياده/,'Trim'],
+    [/خطين جنب بعض|نفس المسافه/,'Offset'],
+    [/يتقلب|اقلب|قلب (ال)?شكل/,'Mirror'],
+    [/ازحزح|زحزح|مكانه غلط/,'Move'],
+    [/منه كذا واحد|اكرر|تكرار|انسخ/,'Copy'],
+    [/غلطت|ارجع (خطوه|في كلامي|ازاي)|تراجع|\bundo\b/,'Undo'],
+    [/(^| )(ال)?قوس( |$)|\barc\b/,'Arc'],
+    [/(اوصل|ادمج|وصل) (ال)?خطوط|خط واحد/,'Polyline Join'],
+    [/اقص|قص (ال)?خط|اشيل (ال)?(زياده|زيادات)|امسح (ال)?زياده|\btrim\b|تريم/,'Trim'],
+    [/قصير.*(اوصل|امد)|اوصله (لل|ل)|امد (ال)?خط|اطول (ال)?خط|\bextend\b|اكستند/,'Extend'],
+    [/(نسخه|خط) موازي|موازيه|اوفست|\boffset\b/,'Offset'],
+    [/(^| )(الف|ادور|تدوير|دوران) .*(رسمه|عنصر|خط|شكل|درجه)|\brotate\b|روتيت/,'Rotate'],
+    [/(انقل|احرك|تحريك) .*(رسمه|عنصر|خط|شكل|مكان)|\bmove\b/,'Move'],
+    [/معكوس|طبق الاصل|مرايه|\bmirror\b|ميرور/,'Mirror'],
+    [/(اكبر|اصغر|تكبير|تصغير) (ال)?(رسمه|عنصر|شكل)|\bscale\b|سكيل/,'Scale'],
+    [/(ركن|زاويه).*(مدور|مدوره|دوران)|فيليه|\bfillet\b/,'Fillet'],
+    [/شطف|اشطف|\bchamfer\b/,'Chamfer'],
+    [/(افك|فك|تفكيك) |\bexplode\b/,'Explode'],
+    [/(اجمع|تجميع).*بلوك|اعمل بلوك/,'Block'],
+    [/اظلل|تهشير|هاتش|\bhatch\b/,'Hatch'],
+    [/دايره|دائره|\bcircle\b/,'Circle'],
+    [/مستطيل|مربع|\brectang/,'Rectangle'],
+    [/(اكتب|احط) (كلام|كتابه|نص)/,'Text'],
+    [/(احط|اكتب|اعمل) (ال)?(مقاسات|ابعاد)/,'Dimension'],
+    [/بولي ?لاين.*اختصار|اختصار.*بولي ?لاين/,'Polyline']
+  ];
+  /* ===== مفاهيم Civil 3D ===== */
+  var XCIV=[
+    [/فرق.*سطح.*بروفايل|فرق.*بروفايل.*سطح/,'الفرق بين السطح والبروفايل','السطح مجسم لطبيعة الأرض كلها. البروفايل خط مناسيب على مسار واحد بس (المحور)، وبيتاخد من السطح.'],
+    [/super ?elevation|رفع جانبي/,'الرفع الجانبي (Superelevation)','ميل عرضي للطريق في المنحنيات عشان يقاوم القوة الطاردة. في Civil 3D: اختار المحور ← Superelevation ← Calculate/Edit Superelevation، وحدد السرعة التصميمية ومعايير التصميم.'],
+    [/القطاع الطولي|قطاع طولي/,'البروفايل (المقطع الطولي)','مناسيب الأرض والتصميم على طول المحور. في Civil 3D: Profile ← Create Surface Profile، وبعدها Profile View.'],
+    [/sample ?lines?|سامبل/,'Sample Lines','خطوط عمودية على المحور بتتحدد عندها القطاعات العرضية. في Civil 3D: Home ← Sample Lines، اختار المحور وحدد المسافة بين الخطوط.'],
+    [/(ابني|اعمل) (ال)?سطح/,'السطح (Surface)','في Civil 3D: Prospector ← Surfaces ← Create Surface (TIN)، وبعدها Definition ← Point Groups أو Point Files. وفي التطبيق: «السطح والمناسيب».'],
+    [/منحني (ال)?افقي|horizontal curve/,'المنحنى الأفقي','قوس بيوصل بين ضلعين في المحور. في Civil 3D: Alignment Creation Tools ← Tangent-Tangent with curves، أو ضيف Free Curve بين الضلعين واكتب نصف القطر.'],
+    [/قطاعات عرضيه|مقاطع عرضيه|cross ?section/,'القطاعات العرضية','بتوريك شكل الأرض والتصميم عمودي على المحور. في Civil 3D: اعمل Sample Lines على المحور، وبعدها Section Views ← Create Multiple Views.'],
+    [/بروفايل|المقطع الطولي|\bprofile\b/,'البروفايل (المقطع الطولي)','مناسيب الأرض والتصميم على طول المحور. في Civil 3D: Profile ← Create Surface Profile واختار المحور والسطح، وبعدها Profile View. خط التصميم من Profile Creation Tools.'],
+    [/alignment|اليمنت|محور (لل|ال)?طريق/,'المحور (Alignment)','خط المحور الأفقي للطريق وعليه المحطات. في Civil 3D: Home ← Alignment ← Alignment Creation Tools، أو Create Alignment from Objects من بولي لاين.'],
+    [/كنتور|contour/,'خطوط الكنتور','خطوط بتوصل النقط اللي ليها نفس المنسوب. في Civil 3D بتطلع من السطح: Surface Properties ← Surface Style ← Contours، وحدد الفترة.'],
+    [/سيرفس|اعمل (ال)?سطح|\bsurface\b/,'السطح (Surface)','مجسم طبيعة الأرض من النقط. في Civil 3D: Prospector ← Surfaces ← Create Surface (TIN)، وبعدها Definition ← Point Groups أو Point Files.'],
+    [/(استورد|استيراد|ادخل|انزل).*(نقط|نقاط).*(سيفل|civil)|(سيفل|civil).*(استورد|استيراد).*(نقط|نقاط)/,'استيراد النقط في Civil 3D','من Home ← Points ← Point Creation Tools ← Import Points، اختار الملف وصيغة الترتيب (مثلاً PENZD)، وممكن تضيفها لـ Point Group.'],
+    [/grading|جريدنج|تسويه/,'التسوية (Grading)','تشكيل منسوب الأرض حوالين منصة أو حوض بميول. في Civil 3D: Analyze/Home ← Grading ← Grading Creation Tools، ارسم Feature Line واختار معيار الميل.'],
+    [/(حفر|ردم)/,'الحفر والردم','الفرق بين سطح الأرض الطبيعية وسطح التصميم. في Civil 3D: Analyze ← Volumes Dashboard ← Create New Volume Surface، أو من القطاعات بـ Compute Materials. وفي التطبيق: أداة «كميات الحفر والردم».'],
+    [/assembly|اسمبلي|القطاع النموذجي/,'القطاع النموذجي (Assembly)','شكل قطاع الطريق (رصف، طبقات، أكتاف، ميول). في Civil 3D: Home ← Assembly ← Create Assembly، وضيف Subassemblies من Tool Palettes.'],
+    [/كوريدور|corridor/,'الكوريدور (Corridor)','مجسم الطريق من المحور + البروفايل + القطاع النموذجي، ومنه بتطلع الأسطح والكميات. في Civil 3D: Home ← Corridor، واختار التلاتة والسطح المستهدف.'],
+    [/شبكه (صرف|مواسير)|pipe network/,'شبكة المواسير','مواسير وغرف تفتيش بمناسيبها. في Civil 3D: Home ← Pipe Network ← Pipe Network Creation Tools، واختار Parts List والسطح.'],
+    [/feature ?line|فيتشر لاين/,'Feature Line','خط ثلاثي الأبعاد كل نقطة فيه ليها منسوب، بيتستخدم في التسوية وكخط كسر للسطح. في Civil 3D: Home ← Feature Line.'],
+    [/محطات.*ازاح|station.*offset/,'المحطة والإزاحة','المحطة هي المسافة على المحور من بدايته، والإزاحة هي البعد العمودي عنه يمين أو شمال.']
+  ];
+  window.__opExplain=function(q){
+    var n=String(q||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/(.)\1{2,}/g,'$1').replace(/[؟?!.,،]/g,' ');
+    if(n.length>90 || (n.match(/\d+/g)||[]).length>=3 || /ليسب|lisp/.test(n)) return null;
+    var i;
+    for(i=0;i<XCIV.length;i++) if(XCIV[i][0].test(n)) return '<div class="ar" style="font-size:13px;line-height:1.9"><b>'+XCIV[i][1]+'</b><br>'+XCIV[i][2]+'</div>';
+    for(i=0;i<XOP.length;i++) if(XOP[i][0].test(n)) return window.__toolExplain('اشرح '+XOP[i][1]);
+    return null;
+  };
+  window.__runTool=function(i){ try{ closePanel(); }catch(e){} try{ window.__DSOKY_TOOLS[i].run(); }catch(e){ try{ toast('افتحها من القايمة'); }catch(x){} } };
   function locTab(t){ return t==='المزيد' ? 'من «المزيد»' : ('تاب «'+t+'» تحت'); }
   var LOCALT={'حاسبة المناسيب':'Civil 3D ← Levels (أو تاب «قياس»)','السطح والمناسيب':'Civil 3D ← السطح والمناسيب (أو تاب «قياس»)','كميات الحفر والردم':'Civil 3D ← كميات الحفر والردم','محطات وإزاحات':'Civil 3D ← محطات وإزاحات (أو تاب «قياس»)','القطاع العرضي':'Civil 3D ← القطاع العرضي','المقطع الطولي':'Civil 3D ← المقطع الطولي','مقارنة التصميم بالموقع':'Civil 3D ← مقارنة التصميم بالموقع','الترقيم':'«المزيد» ← الترقيم'};
   function locOf(name){
@@ -16680,7 +16801,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
 
   var ODD=/الأهلي|الاهلي|الزمالك|ماتش|مباراه|مباراة|كوره|كورة|كرة القدم|الدوري|لاعب|مسلسل|فيلم|افلام|أغنية|اغنية|مطرب|ممثل|فنان|برجك|الطقس|الجو النهارده|انتخابات|رئيس الجمهورية|بورصة|أسهم|اسهم|عروسة|جواز|مهرجان/i;
   var ENGD=/اوتوكاد|autocad|سيفل|civil|مساح|مساحة|منسوب|توتال|ستيشن|حديد|خرسان|صب|شده|شدة|حفر|ردم|حصر|lisp|بلوك|طبقة|طبقات|لوحة|رسم|ميل|قياس|etabs|safe|sap|revit|bim|هندس|مشروع|مقاول|استشاري|كود|مستخلص/i;
-  var ENGOOD=/اوتوكاد|autocad|كاد|dwg|dxf|مساح|توتال|ستيشن|ليفل|ميزان|منسوب|مناسيب|كوت|حصر|كميات|حفر|ردم|خرسان|حديد|تسليح|شبك|محور|اكسات|قايم|قويم|ترقيم|واجه|كلادينج|زجاج|لاير|طبقة|بلوك|هاتش|فيليه|شطف|اوفست|تريم|اكستند|ميرور|روتيت|سكيل|ديمنشن|ابعاد|رسم|رسمة|طباعة|بلوت|مقياس|زوم|ملاءمة|نقطة|نقط|احداثي|احداثيات|قياس|مسافة|زاوية|ميل|سطح|كنتور|بروفايل|مقطع|ليسب|lisp|تطبيق|برنامج|برمجة|شاشة|زرار|اداة|ادوات|قائمة|اعدادات|مفتاح|ملف|ملفات|تصدير|استيراد|pdf|csv|excel|اكسل|هندس|مشروع|حاسبة|معادلة|قانون|طول|عرض|ارتفاع|مساحة|حجم|كيلو|متر|سنتيمتر|مليمتر|بوصة|قدم|فدان|هكتار|درجة|راديان|بوصلة|شمال|جنوب|شرق|غرب|كوردينات|نيفو|survey/i;
+  var ENGOOD=/اوتوكاد|autocad|كاد|dwg|dxf|مساح|توتال|ستيشن|ليفل|ميزان|منسوب|مناسيب|كوت|حصر|كميات|حفر|ردم|خرسان|حديد|تسليح|شبك|محور|اكسات|قايم|قويم|ترقيم|واجه|كلادينج|زجاج|لاير|طبقة|بلوك|هاتش|فيليه|شطف|اوفست|تريم|اكستند|ميرور|روتيت|سكيل|ديمنشن|ابعاد|رسم|رسمة|طباعة|بلوت|مقياس|زوم|ملاءمة|نقطة|نقط|احداثي|احداثيات|قياس|مسافة|زاوية|ميل|سطح|كنتور|بروفايل|مقطع|ليسب|lisp|تطبيق|برنامج|برمجة|شاشة|زرار|اداة|ادوات|قائمة|اعدادات|مفتاح|ملف|ملفات|تصدير|استيراد|pdf|csv|excel|اكسل|هندس|مشروع|حاسبة|معادلة|قانون|طول|عرض|ارتفاع|مساحة|حجم|كيلو|متر|سنتيمتر|مليمتر|بوصة|قدم|فدان|هكتار|درجة|راديان|بوصلة|شمال|جنوب|شرق|غرب|كوردينات|نيفو|محطه|محطة|محطات|ازاحه|إزاحة|ازاحات|survey|بايل|خازوق|خوازيق|جسه|جسة|تربة|تربه|بنتونايت|ترمي|شيت|اساسات|أساسات|تأسيس|هبوط|انتفاخ|عزل|محاره|محارة|دهان|شرخ|شقوق|بدروم|لايكا|ليكا|لايك|leica|توبكون|topcon|سوكيا|sokkia|تريمبل|trimble|نيكون|nikon|بوش|bosch|ستونكس|stonex|ts03|ts07|ts10|كابتيفيت|captivate|فليكسفيلد|flexfield|اوتوكاد|ريفيت|revit|سيفل|civil/i;
   function offDomainMsg(){
     return '<div class="ar" style="font-size:13px;line-height:1.9"><b>المساعد ده للهندسة والتطبيق بس</b><br>اسألني عن أوتوكاد، المساحة، المناسيب، الحصر والكميات، أو أي أداة جوه PEGCAD — وأنا أشرحها لك خطوة بخطوة.</div>';
   }
@@ -16772,7 +16893,28 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
 
   /* ===== ذاكرة المساعد: أجوبة صاحب التطبيق بيعلّمها بنفسه ===== */
   var LKEY='pegcad_learned';
+  function lModelPrep(x){
+    var s=String(x||'').toLowerCase();
+    /* Arabic-Indic ٠-٩ and Persian ۰-۹ digits -> ASCII, so ٠٣ and 03 are the same token */
+    s=s.replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660);})
+       .replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x06F0);});
+    /* model aliases: brand+digit or TS shorthand -> one canonical token.
+       TS07 shares the TS03/TS07 manual and software family, so 03/3/07/7 -> ts03 */
+    s=s.replace(/(لايكا|ليكا|لايك|leica)\s*0?3(?![0-9])/g,' ts03 ')
+       .replace(/(لايكا|ليكا|لايك|leica)\s*0?7(?![0-9])/g,' ts07 ')
+       .replace(/(لايكا|ليكا|لايك|leica)\s*10(?![0-9])/g,' ts10 ')
+       .replace(/\bts\s*-?\s*0?3\b/g,' ts03 ')
+       .replace(/\bts\s*-?\s*0?7\b/g,' ts07 ')
+       .replace(/\bts\s*-?\s*10\b/g,' ts10 ')
+    /* brand folding + two English phrasings that otherwise miss the Arabic labels */
+       .replace(/\bleica\b/g,'لايكا').replace(/\btopcon\b/g,'توبكون').replace(/\bsokkia\b/g,'سوكيا')
+       .replace(/\bbosch\b/g,'بوش').replace(/\btrimble\b/g,'تريمبل').replace(/\bnikon\b/g,'نيكون')
+       .replace(/\bstation\s+setup\b/g,'ضبط محطه').replace(/\bsetup\b/g,'ضبط').replace(/\bjob\b/g,'جوب');
+    return s;
+  }
+  function kbQModel(n){ var t=String(n||'').split(' '),i; for(i=0;i<t.length;i++){ if(typeof KB_MODELS!=='undefined' && KB_MODELS[t[i]]) return t[i]; } return null; }
   function lNrm(x){
+    x=lModelPrep(x);
     return String(x||'').toLowerCase()
       .replace(/[\u064B-\u0652\u0670\u0640]/g,'')
       .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
@@ -16788,9 +16930,12 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
   window.__learnedAll=function(){ return lLoad(); };
   window.__learnedFind=function(q){
     var n=lNrm(q); if(!n) return null;
+    var qM=kbQModel(n);                       /* موديل السؤال: الجواب المحفوظ ما يعديش لموديل تاني */
     var L=lLoad(), best=null, bs=0;
     for(var i=0;i<L.length;i++){
       var kn=lNrm(L[i].q||''); if(!kn) continue;
+      var eM=kbQModel(kn);
+      if(qM && eM && eM!==qM) continue;       /* محفوظ لموديل تاني — مش إجابة للسؤال ده */
       var sc=simScore(n,kn);
       if(sc>bs){ bs=sc; best=L[i]; }
     }
@@ -16940,6 +17085,25 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
   function kbScore(kn,n){ return simScore(n,kn); }
   var __kbIdx=null, __kbRef=null, __kbDF=null, __kbN=0, __kbExact=null;
   function kbToks(x){ return contentToks(x); }
+  var KB_T03=['FlexField','Ref.Line','Ref Line','SketchPad','MapView','EGL','Road 2D','Road 3D','Programs Menu','Hidden Pt','Shift=0','Setout'];
+  var KB_T10=['Captivate','Stake points','Fn Settings','PowerSearch','Cut Sheet','Toolbox','Mean page','Lock','Stake elevation'];
+  var KB_T07=['TS07','Meas H','AutoHeight'];
+  var KB_BRANDS={'لايكا':1,'ليكا':1,'لايك':1,'leica':1,'توبكون':1,'topcon':1,'سوكيا':1,'sokkia':1,'بوش':1,'bosch':1,'تريمبل':1,'trimble':1,'نيكون':1,'nikon':1,'ساوث':1,'south':1,'بنتاكس':1,'pentax':1,'ستونكس':1,'stonex':1};
+  var KB_MODELS={'ts03':1,'ts07':1,'ts10':1};
+  var KB_MNAME={ts03:'لايكا 03',ts07:'لايكا 07',ts10:'لايكا 10'};
+  function kbHas(e,m){ return m==='ts03'?e.m03:(m==='ts10'?e.m10:!!e.m07); }
+  function kbOtherTag(e,qM){ var ms=['ts03','ts07','ts10'],i; for(i=0;i<ms.length;i++){ if(ms[i]!==qM && kbHas(e,ms[i])) return ms[i]; } return null; }
+  function kbTagText(t){
+    var s=String(t||''),o={},i;
+    for(i=0;i<KB_T03.length;i++) if(s.indexOf(KB_T03[i])>=0) o.ts03=1;
+    for(i=0;i<KB_T10.length;i++) if(s.indexOf(KB_T10[i])>=0) o.ts10=1;
+    for(i=0;i<KB_T07.length;i++) if(s.indexOf(KB_T07[i])>=0) o.ts07=1;
+    /* FlexField مشترك بين 03 و07 (نفس العائلة) — الأدوات المشتركة بس، وبس لما النص يقولها فعلاً */
+    var SHARED0703=['FlexField','Ref.Line','Ref Line','SketchPad','Programs Menu','EGL','Road 2D','Road 3D'];
+    for(i=0;i<SHARED0703.length;i++) if(s.indexOf(SHARED0703[i])>=0){ o.ts03=1; o.ts07=1; }
+    if(o.ts07 && s.indexOf('TS07')>=0 && s.indexOf('TS03')<0 && s.indexOf('FlexField')<0) o.ts03=0;
+    return o;
+  }
   function kbBuildIdx(){
     var L=kbItems(), out=[], df={}; var ex={};
     for(var i=0;i<L.length;i++){
@@ -16951,7 +17115,15 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
         toks.push(tk);
         for(var t=0;t<tk.length;t++){ if(!seen[tk[t]]){ seen[tk[t]]=1; df[tk[t]]=(df[tk[t]]||0)+1; } }
       }
-      out.push({toks:toks, it:it});
+      var m03=false, m07=false, m10=false, ti, tj;
+      for(ti=0;ti<toks.length;ti++) for(tj=0;tj<toks[ti].length;tj++){
+        if(toks[ti][tj]==='ts03') m03=true;
+        if(toks[ti][tj]==='ts07') m07=true;
+        if(toks[ti][tj]==='ts10') m10=true;
+      }
+      var mm=kbTagText(vs.join(' ')), am=kbTagText(it.a||'');
+      out.push({toks:toks, it:it,
+        m03:!!(m03||mm.ts03||am.ts03), m07:!!(m07||mm.ts07||am.ts07), m10:!!(m10||mm.ts10||am.ts10)});
     }
     for(var z=0;z<L.length;z++){ var zz=L[z]||{}; var ks=[zz.q||''].concat((zz.alt&&zz.alt.length)?zz.alt:[]);
       for(var kk=0;kk<ks.length;kk++){ var kn=lNrm(ks[kk]); if(!kn) continue;
@@ -16980,38 +17152,101 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     var f1=2*covK*covQ/(covK+covQ);
     return Math.round(100*f1);
   }
+    var KB_CLARIFY_BRAND={q:'عايز تعمل إيه بالظبط؟',
+    a:'قوللي المطلوب: ضبط الجهاز، رصد، توقيع، مناسيب، ولا سؤال عن الإعدادات — وأنا أجاوب على طول.'};
+  function kbClarifyModel(m){
+    return {q:'عايز تعمل إيه على '+KB_MNAME[m]+'؟',
+      a:'اكتب الطلب: ضبط المحطة، رصد، توقيع، إعدادات، ولا حاجة تانية — وأنا أشرح خطوات '+KB_MNAME[m]+' بالظبط.'};
+  }
+  function kbClarifyMismatch(m,other){
+    return {q:'السؤال ده تابع لـ'+KB_MNAME[other],
+      a:'الخطوات اللي عندي للسؤال ده خاصة بـ'+KB_MNAME[other]+'، وانت بتسأل عن '+KB_MNAME[m]
+        +'. تحب أشرحها لـ'+KB_MNAME[other]+'، ولا تقولي إيه اللي بتعمله على '+KB_MNAME[m]+'؟'};
+  }
+  /* v408b helper: how many question words really matched in the winning phrasing */
+  function kbHitCount(qT, kT){
+    if(!qT.length || !kT || !kT.length) return 0;
+    var used={}, n=0, i, j;
+    for(i=0;i<kT.length;i++){
+      for(j=0;j<qT.length;j++){
+        if(used[j]) continue;
+        if(kT[i]===qT[j] || tokEq(kT[i],qT[j])){ used[j]=1; n++; break; }
+      }
+    }
+    return n;
+  }
+  function kbShareNote(it, e, qM){
+    try{
+      if(qM!=='ts07' || !e || !(e.m03 && e.m07)) return it;
+      var qq=String(it.q||'');
+      if(qq.indexOf('لايكا 03')<0 && qq.indexOf('TS03')<0) return it;
+      return {q:qq.replace('لايكا 03','لايكا 03/07').replace('TS03','TS03/TS07'),
+              a:'دي خطوات عائلة FlexField المشتركة بين 03 و07 (نفس دليل التشغيل).\n'+String(it.a||'')};
+    }catch(err){ return it; }
+  }
   window.__kbFind=function(q){
     var n=lNrm(q); if(!n) return null;
-    var qT=kbToks(n);
-    if(!qT.length) return null;
+    var qT=kbToks(n); if(!qT.length) return null;
+    /* ١) named model (ts03 / ts10) and brand-only detection */
+    var qm=[],i; for(i=0;i<qT.length;i++){ if(KB_MODELS[qT[i]] && qm.indexOf(qT[i])<0) qm.push(qT[i]); }
+    var qM=qm.length?qm[0]:null;
+    function allow(e){ return !qM || (!e.m03 && !e.m07 && !e.m10) || kbHas(e,qM); }
+    if(qM || qT.length){
+      var allBrandModel=true;
+      for(i=0;i<qT.length;i++){ if(!KB_BRANDS[qT[i]] && !KB_MODELS[qT[i]]){ allBrandModel=false; break; } }
+      if(allBrandModel) return {item: qM?kbClarifyModel(qM):KB_CLARIFY_BRAND, score:100, clarify:1};
+    }
     if(!__kbIdx || __kbRef!==window.__kb) kbBuildIdx();
-    /* ١) تطابق حرفي بعد التنظيم: الأدق والأولوية على أي تقدير */
-    if(__kbExact && __kbExact.hasOwnProperty(n)){ if(__kbExact[n]) return {item:__kbExact[n],score:100,exact:1}; return null; }
-    /* ٢) سؤال من كلمة واحدة: لازم كلمة واحدة بس تطابق بالظبط، وإلا نسأل توضيح بدل التخمين */
-    if(qT.length<=2){
-      var hit=null, cnt=0;
-      for(var i=0;i<__kbIdx.length;i++){
-        var e=__kbIdx[i];
-        for(var j=0;j<e.toks.length;j++){
-          if(e.toks[j].length===1 && e.toks[j][0]===qT[0]){ cnt++; hit=e.it; break; }
-        }
+    /* ٢) exact normalised match (respecting the model guard) */
+    if(__kbExact && __kbExact.hasOwnProperty(n)){
+      var exIt=__kbExact[n];
+      if(exIt){
+        var exE=null; for(i=0;i<__kbIdx.length;i++){ if(__kbIdx[i].it===exIt){ exE=__kbIdx[i]; break; } }
+        if(!exE || allow(exE)) return {item:exIt,score:100,exact:1};
+        var otherM=kbOtherTag(exE,qM);
+        if(otherM) return {item:kbClarifyMismatch(qM,otherM),score:100,clarify:1};
+        return null;
       }
+    }
+    /* ٣) one-word question: still needs a unique exact one-word label */
+    if(qT.length===1){
+      var hit=null,cnt=0;
+      for(i=0;i<__kbIdx.length;i++){ var e1=__kbIdx[i]; if(!allow(e1)) continue;
+        for(var j1=0;j1<e1.toks.length;j1++){ if(e1.toks[j1].length===1 && e1.toks[j1][0]===qT[0]){ cnt++; hit=e1.it; break; } } }
       return (cnt===1)?{item:hit,score:100,exact:1}:null;
     }
-    var best=null, bs=0, blen=1e9, bs2=0;
-    for(var i=0;i<__kbIdx.length;i++){
-      var e=__kbIdx[i], sc=0;
-      for(var j=0;j<e.toks.length;j++){
-        var s2=kbScorePair(qT, e.toks[j]);
-        if(s2>sc) sc=s2;
-      }
-      if(sc>bs || (sc===bs && e.toks[0].length<blen)){ if(best && best!==e.it) bs2=Math.max(bs2,bs); bs=sc; best=e.it; blen=e.toks[0].length; }
-      else if(sc>bs2 && e.it!==best) bs2=sc;
+    /* ٤) score every phrasing; keep the best allowed, the best for the named model, and the runner-up */
+    var best=null,bs=0,blen=1e9,bestKT=null,bs2=0,bs2m03=false,bs2m10=false;
+    var bestAny=null,bsAny=0,bestTag=null,bsTag=0;
+    for(i=0;i<__kbIdx.length;i++){
+      var e=__kbIdx[i], sc=0, kbest=null;
+      for(var j=0;j<e.toks.length;j++){ var s2=kbScorePair(qT,e.toks[j]); if(s2>sc){ sc=s2; kbest=e.toks[j]; } }
+      if(sc>bsAny){ bsAny=sc; bestAny=e; }
+      if(qM && kbHas(e,qM) && sc>bsTag){ bsTag=sc; bestTag=e; }
+      if(!allow(e)) continue;
+      if(sc>bs || (sc===bs && e.toks[0].length<blen)){
+        if(best && best!==e){ bs2=Math.max(bs2,bs); bs2m03=best.m03; bs2m10=best.m10; }
+        bs=sc; best=e; bestKT=kbest; blen=e.toks[0].length;
+      } else if(sc>bs2 && e!==best){ bs2=sc; bs2m03=e.m03; bs2m10=e.m10; }
     }
-    if(bs<70) return null;
-    /* ٣) تعادل قريب بين إجابتين مختلفتين: نسأل توضيح بدل إجابة غلط */
-    if(bs2>=bs-2 && bs<90) return null;
-    return {item:best,score:bs};
+    /* v408b: a two-word question must match BOTH words in the same phrasing */
+    if(qT.length===2 && (!bestKT || kbHitCount(qT,bestKT)<2)) return null;
+    /* ٥) the user named a model: prefer that model's answer when it is close */
+    if(qM && bestTag && bsTag>=70 && bsTag>=bs-8 && best!==bestTag) return {item:kbShareNote(bestTag.it,bestTag,qM),score:bsTag,modelPref:1};
+    if(bs<70){
+      /* ٦) the only good answer belongs to the other model -> say so instead of answering */
+      var otherAny=(qM && bestAny)?kbOtherTag(bestAny,qM):null;
+      if(qM && bestAny && bsAny>=70 && otherAny)
+        return {item:kbClarifyMismatch(qM,otherAny),score:100,clarify:1};
+      return null;
+    }
+    /* ٧) near-tie: keep asking, except when the tie is a generic answer behind the named model's own answer */
+    if(bs2>=bs-2 && bs<90){
+      var taggedBest = qM && best && kbHas(best,qM);
+      var otherRunner = qM && ((qM==='ts03')?bs2m10:bs2m03);
+      if(!(taggedBest && !otherRunner)) return null;
+    }
+    return {item:kbShareNote(best.it,best,qM),score:bs};
   };
 window.__EGY_SYN={عاوز:'عايز',عاوزه:'عايز',عاوزة:'عايز',رايد:'عايز',محتاج:'عايز',نفسي:'عايز',عايزين:'عايز',
  دلوك:'دلوقتي',دلوكيت:'دلوقتي',دلوقتى:'دلوقتي',وين:'فين',كيف:'ازاي',ليش:'ليه',علشان:'عشان',طيب:'طب',
@@ -17108,11 +17343,14 @@ try{ if(typeof module!=='undefined' && module.exports) module.exports={lNrm,cont
       o+='<span style="color:#9fc6ea;font-size:12px">«امسح المحفوظات» تمسحهم، و«صدّر المحفوظات» تاخدهم نص وتبعتهولي عشان يدخلوا جوه التطبيق لكل الناس.</span>';
       return o;
     }
+    var QW=/(ازاي|ايه|ليه|امتى|فين|كام|يعني|هل|ممكن|بتعمل|بتتظبط|بيتحفظ)/;
     var SAVE=/^(احفظ|احفظه|احفظها|احفظلي|حفظ|حفظه|حفظها|سجل|سجله|سجلها|خزن|خزنه|خزنها|تعلم|اتعلم|علمه|علمها)( |$)/.test(n)
           || /(^| )(احفظ|احفظه|احفظها|احفظلي)( |$)/.test(n);
+    /* سؤال فيه أداة استفهام مش أمر حفظ، حتى لو فيه كلمة «احفظ» (مثال: ازاي احفظ النقط في لايكا 10) */
+    if(QW.test(n) && !/(احفظ|حفظ) (ده|دا|دي|كده|السؤال|سؤال|الرد|الجواب)( |$)/.test(n)) SAVE=false;
     var REFW=/(ده|دا|دي|كده|عندك|جواب|اجابه|إجابة|رد|تعديل|سؤال|سوال|كمان)/;
     var FILEISH=/(ملف|رسمه|رسمة|مشروع|شغل|لوحه|لوحة)/;
-    if(SAVE && words.length<=10 && (REFW.test(n) || !FILEISH.test(n))){
+    if(SAVE && ((words.length<=4 && (REFW.test(n) || !FILEISH.test(n))) || (REFW.test(n) && words.length<=10))){
       var lq='', la='', SKIP=/^(احفظ|احفظه|احفظها|احفظلي|حفظ|تعلم|سجل|خزن)/;
       for(var i=LOG.length-1;i>=0;i--){ if(LOG[i].w==='a'){ la=plainHtml(LOG[i].h); break; } }
       for(var j=LOG.length-1;j>=0;j--){
@@ -17128,6 +17366,45 @@ try{ if(typeof module!=='undefined' && module.exports) module.exports={lNrm,cont
         +'<span style="color:#9fc6ea">أي حد يسأل سؤال زي ده هياخد نفس الجواب. المحفوظ عندك بقى '+cnt+' سؤال.</span><br>'
         +'<span style="color:#8fb2cf;font-size:12px">وعشان يدخل جوه التطبيق لكل الناس: اكتب «صدّر المحفوظات» وابعتلي النص.</span>';
     }
+    return null;
+  }
+
+  /* ===== الجدول والطباعة: PEGCAD ولا أوتوكاد؟ ===== */
+  function appTopicAnswer(t){
+    var q=String(t||'').trim(); if(!q) return null;
+    if(/ازاي|إزاي|كيف|اعمل|أعمل|اطبع|أطبع|طريقة|فين|اشرح|علمني/.test(q)===false) return null;
+    var APPCTX=/(بيجكاد|pegcad|التطبيق|البرنامج|جوه البرنامج|في البرنامج|زرار|التاب)/i;
+    var DESKCTX=/(اوتوكاد|أوتوكاد|autocad|سيفل|civil|الكمبيوتر|اللاب|desktop|لابتوب)/i;
+    var isTbl=/جدول/.test(q) && !/كميات|حصر/.test(q);
+    var isPrn=/اطبع|أطبع|طباعه|طباعة|بلوت|plot|print/i.test(q);
+    if(!isTbl && !isPrn) return null;
+    /* حراسة الموديل أهم من أي كارت — بنعديها بس لو السؤال صريح عن التطبيق نفسه */
+    if(kbQModel(lNrm(q)) && !APPCTX.test(q)) return null;
+    var app=null, desk=null;
+    try{ app = isTbl ? window.__toolExplain('اشرح جدول') : intentAnswer('ازاي اطبع الرسمة'); }catch(e){ app=null; }
+    try{ var k=window.__kbFind?window.__kbFind(q):null; if(k) desk=kbHtml(k.item); }catch(e){ desk=null; }
+    if(APPCTX.test(q) && !DESKCTX.test(q)) return app||desk||null;   /* التطبيق صريح */
+    if(DESKCTX.test(q) && !APPCTX.test(q)) return null;              /* أوتوكاد صريح: المعرفة تجاوب */
+    if(!app) return null;
+    if(!desk) return app;
+    /* مش واضح: جواب التطبيق الأول وبعده سطر أوتوكاد */
+    var dTxt=desk.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,240);
+    return app+'<div class="ar" style="font-size:12px;color:#9fc6ea;margin-top:6px">ولو تقصد الأوتوكاد: '+dTxt+'</div>';
+  }
+
+  /* ===== فهم قصد السؤال: فعل + حاجة، مهما كانت الصيغة ===== */
+  function intentAnswer(t){
+    var n=String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+      .replace(/(.)\1{2,}/g,'$1').replace(/[؟?!.,،]/g,' ').replace(/\s+/g,' ').trim();
+    if(!n || n.length>90 || (n.match(/\d+/g)||[]).length>=2 || /ليسب|lisp|اوتوكاد|سيفل|معادله|قانون/i.test(n)) return null;
+    function has(r){ return r.test(n); }
+    function box(h,b){ return '<div class="ar" style="font-size:13px;line-height:1.9"><b>'+h+'</b><br>'+b+'</div>'; }
+    var num=has(/ترقيم|ارقم|يرقم|نرقم|رقم القوا|نمر|ارقام|رقم/), del=has(/مسح|احذف|حذف|اشيل|شيل|الغي|الغاء/);
+    if(num && del) return box('مسح الترقيم','في أداة الترقيم: «حذف ترقيم» ودوس على الرقم اللي عايز تشيله، والباقي بيترقم من جديد. ولمسح الأرقام كلها «مسح الأرقام».');
+    if(num && has(/عمود|عمدان|اعمده|قايم|قوايم|قويم|عايز|عاوز|ازاي|فين|منين/) && !has(/جدول|احداثي|رقم (الخطوه|خطوه)/)) return box('ترقيم القوايم','«المزيد» ← «الترقيم»، وبعدين دوس على مركز كل قايم بالترتيب.');
+    if(has(/اطبع|طباعه|برنت|print|علي ورق|ع ورق|pdf/) && !has(/نص|كتابه/)) return box('الطباعة','دوس زرار الطابعة اللي فوق، اكتب اسم المشروع والمهندس، واختار الورق والمقياس.');
+    if(has(/مسافه|طول|البعد بين|اقيس|قياس|بينهم كام/) && has(/اقيس|قياس|اعرف|كام|بين|طول/) && !has(/زاويه|احداثي|مساحه|حديد/)) return box('قياس مسافة','من الشريط اللي تحت «قياس» ← «قياس مسافة»، ودوس على أول نقطة وبعدها التانية.');
+    if(/^(امسح|مسح|احذف|حذف|اشيل|شيل)( دا| ده| دي| ازاي)*$/.test(n)) return box('تقصد تمسح إيه؟','رقم من الترقيم، ولا خط أو عنصر من الرسمة، ولا الرسمة كلها؟');
     return null;
   }
 
@@ -17148,10 +17425,37 @@ try{ if(typeof module!=='undefined' && module.exports) module.exports={lNrm,cont
         if(lf){ window.__lastGuide=1; return lHtml(lf.item); }
       }catch(e){}
       try{
+        if(/^\s*(اشرحلي|اشرح لي|اشرح|فهمني)\s+(ال)?(برنامج|تطبيق)(\s+(كله|ده|دا))?\s*[؟?]?\s*$/.test(String(t))){ window.__lastGuide=1; return featsHtml(); }
+      }catch(e){ console.warn(e); }
+      /* الجدول/الطباعة: تطبيق ولا أوتوكاد — قبل المعرفة عشان سؤال التطبيق ما يتجاوبش بأوامر أوتوكاد */
+      try{ var at=appTopicAnswer(t); if(at){ window.__lastGuide=1; return at; } }catch(e){ console.warn(e); }
+      /* المعرفة المشتركة الأول: الإجابة المضبوطة أهم من كارت أداة عام */
+      try{
         var kf=window.__kbFind?window.__kbFind(t):null;
         if(kf){ window.__lastGuide=1; return kbHtml(kf.item); }
       }catch(e){}
       try{
+        var MODELISH=/(لايكا|ليكا|ليك|leica|توبكون|topcon|سوكيا|sokkia|تريمبل|trimble|نيكون|nikon|بوش|bosch|ستونكس|stonex|ts0?3|ts0?7|ts10|كابتيفيت|captivate|فليكسفيلد|flexfield)/;
+        var APPNAV=/(فين|مكان|زرار|زر|اداة|أداة|ادوات|أدوات|قائمه|قائمة|اعدادات|إعدادات|شاشه|شاشة|افتح|ازاي ابدأ|ابدا|تصدير|استيراد|طباعه|طباعة)/;
+        var APPQ=/(التطبيق|البرنامج|بيجكاد|pegcad|تاب|زرار|شاشه|شاشة|قايمه|قائمة|اداة|أداة)/;
+        /* سؤال موديل: الحراسة أهم من أي كارت — بنعديها بس لو السؤال صريح عن حاجة في التطبيق نفسه */
+        var APPFEAT=/(اطبع|أطبع|طباعه|طباعة|بلوت|plot|print|جدول|صدّر|تصدير|استيراد|احفظ|حفظ|قياس|ترقيم|اعدادات|إعدادات|الوان|ألوان|طبقات|ملف|نقط)/i;
+        if(MODELISH.test(String(t||'')) && !(APPQ.test(String(t||'')) && APPFEAT.test(String(t||'')))){
+          /* سؤال عن موديل معين ومعندناش إجابة له: نسأل، مش نجاوب على أداة تانية */
+          return '<span style="color:#9fc6ea">السؤال ده خاص بجهاز معين ومش لاقي عندي خطوات مضمونة له.</span><br>قوللي الموديل بالظبط (03 / 07 / 10) وإيه اللي بتعمله، وأنا أجاوب من خطوات نفس الموديل. متقلقش، مش هديك خطوات جهاز تاني.';
+        }
+      }catch(e){}
+      try{
+        var tx=(window.__opExplain&&window.__opExplain(t))||(window.__toolExplain?window.__toolExplain(t):null);
+        if(tx){ window.__lastGuide=1; return tx; }
+      }catch(e){ console.warn(e); }
+      try{
+        var ia=intentAnswer(t);
+        if(ia){ window.__lastGuide=1; return ia; }
+      }catch(e){}
+      try{
+        /* سؤال هندسي مالوش إجابة في المعرفة: نعتذر بدل ما نجاوب من قسم أو أداة تانية */
+        if(ENGOOD.test(String(t||'')) && !APPNAV.test(String(t||''))) return generalAnswer(t);
         var hc=helpFind(t);
         if(hc){ window.__lastGuide=1; return hc; }
       }catch(e){}
@@ -17262,7 +17566,7 @@ try{ if(typeof module!=='undefined' && module.exports) module.exports={lNrm,cont
     (function(){
       var tS=String(t||'');
       var lvq=/(معادل|ميزان|منسوب|ليفل|شعره|شعرة|bs|fs|level)/i.test(tS);
-      var solveQ=/(حل|احل|أحل|احسب|أحسب|اطلع|طلع|ناتج|الحل|حلها|حله)/.test(tS);
+      var solveQ=/(^|\s)(حل|احل|أحل|احسب|أحسب|احسبلي|اطلع|طلع|ناتج|الحل|حلها|حله|حللي)(?=\s|$|؟)/.test(tS) && (lvq || (tS.match(/[0-9]/g)||[]).length>=2 || !!window.__lastOcr);
       var hasOwnNums=(tS.match(/[0-9]/g)||[]).length>=2;
       if(lvq || solveQ){
         var lvT=tS+((!hasOwnNums && window.__lastOcr)?(' '+window.__lastOcr):'');
@@ -18198,21 +18502,22 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
     toast('الجدول اترسم على يمين الرسمة — '+rows.length+' نقطة');
   }
   function pickManual(){
-    var AP=window.__askPointLive||window.__askPoint||((typeof askPoint==='function')?askPoint:null);
+    var AP=window.__askPointLive;
     if(!AP){ toast('مش قادر أحدد نقط'); return; }
     var pts=[];
+    window.__tableSel=pts;
+    function end(make){ window.__tableSel=null; draw(); if(!make) return; if(!pts.length){ toast('مفيش نقط'); return; } build(pts); }
     function loop(){
-      AP('النقطة '+(pts.length+1)+' — حرّك صباعك وشيله عشان تثبّتها. «خلصت» لما تخلص').then(function(p){
-        if(!p){ done(); return; }
-        pts.push({n:pts.length+1, e:p[0], nn:p[1]});
-        loop();
-      }).catch(function(){ done(); });
+      AP('اخترت '+pts.length+' نقطة — دوس على النقطة اللي بعدها، ولما تخلص «اعمل الجدول»',
+         [{t:'✓ اعمل الجدول',v:null},{t:'↶ شيل آخر نقطة',v:'undo'}]).then(function(p){
+        if(!p){ end(true); return; }
+        if(p==='undo') pts.pop();
+        else if(pts.some(function(q){ return Math.hypot(q.e-p[0],q.nn-p[1])<8/view.scale; })) toast('النقطة دي مختارة قبل كده');
+        else pts.push({n:pts.length+1, e:p[0], nn:p[1]});
+        draw(); loop();
+      }).catch(function(){ end(false); });
     }
-    function done(){
-      if(!pts.length){ toast('مفيش نقط'); return; }
-      build(pts);
-    }
-    loop();
+    draw(); loop();
   }
   window.__dsokyTableAsk=function(){
     var h='<div class="card">'
