@@ -5093,7 +5093,7 @@ function exitTools(){
   draw();
 }
 var APP_VER=407;
-var APP_TAG='w15';   /* لافتة نسخة الويب بس — الرقم 407 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_TAG='w16';   /* لافتة نسخة الويب بس — الرقم 407 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent=appVerLabel()+' · '+_cr.textContent; }); }catch(e){}
@@ -11479,8 +11479,15 @@ function glBuild(){
 }
 function glCompute(){
   var G=glDims();
-  var nat=[], des=[], i;
-  for(i=0;i<G.nx*G.ny;i++){ nat[i]=glN(G.nat[i]); des[i]=glN(G.des[i]); if(nat[i]==null) nat[i]=0; if(des[i]==null) des[i]=0; }
+  var nat=[], des=[], i, missing=[];
+  for(i=0;i<G.nx*G.ny;i++){
+    nat[i]=glN(G.nat[i]); des[i]=glN(G.des[i]);
+    if(nat[i]==null || des[i]==null){
+      var a0=i%G.nx, b0=Math.floor(i/G.nx);
+      missing.push({ i:i, name:(a0+1)+'-'+(b0+1), nat:(nat[i]==null), des:(des[i]==null) });
+    }
+  }
+  if(missing.length) return { G:G, nat:nat, des:des, d:[], cut:0, fill:0, cells:[], area:G.sp*G.sp, missing:missing, incomplete:1 };
   var d=[], cut=0, fill=0, cells=[];
   for(i=0;i<nat.length;i++) d[i]=nat[i]-des[i];      /* موجب = حفر، سالب = رد�� */
   var area=G.sp*G.sp;
@@ -11492,15 +11499,33 @@ function glCompute(){
     cut+=cv; fill+=fv;
     cells.push({a:a,b:b,cv:cv,fv:fv});
   }
-  return {G:G,nat:nat,des:des,d:d,cut:cut,fill:fill,cells:cells,area:area};
+  return {G:G,nat:nat,des:des,d:d,cut:cut,fill:fill,cells:cells,area:area,missing:[],
+          coverW:(G.nx-1)*G.sp, coverH:(G.ny-1)*G.sp, wantW:glN(G.w)||0, wantH:glN(G.h)||0};
 }
 function glCalc(){
   var R=glCompute(), G=R.G, i;
+  if(R.incomplete){
+    var miss=R.missing.map(function(m){ return m.name+(m.nat&&m.des?' (طبيعي وتصميمي)':(m.nat?' (طبيعي)':' (تصميمي)')); });
+    var shown=miss.slice(0,12).join('، ')+(miss.length>12?(' وكمان '+(miss.length-12)+' نقطة'):'');
+    var hh='<div class="card"><div class="ar" style="font-size:13px;color:#ffb4a2;line-height:1.9">'
+      +'<b>فيه مناسيب ناقصة — مفيش حساب لحد ما تكملها</b><br>'
+      +'النقط الناقصة: '+esc(shown)+'<br>'
+      +'<span class="small" style="color:#9fc6ea">اكتب المنسوب لكل نقطة. الصفر المكتوب بإيدك بيتحسب صفر فعلي، لكن الخانة الفاضية مش صفر — لازم تتكتب.</span></div>'
+      +'<div style="display:flex;gap:6px;margin-top:10px"><button id="glBack3" style="flex:1">ارجع اكتب المناسيب</button></div></div>';
+    var box=document.getElementById('glOut'); if(box) box.innerHTML=hh;
+    var b3=document.getElementById('glBack3'); if(b3) b3.addEventListener('click',glBuild);
+    try{ toast('ناقص '+R.missing.length+' نقطة — مفيش حساب'); }catch(e){}
+    return;
+  }
   var out='<div class="card"><div class="ar" style="font-size:13px;color:#e8f1fa;line-height:2">'
    +'<b>إجمالي الحفر: '+glFmt(R.cut,2)+' م³</b><br>'
    +'<b>إجمالي الردم: '+glFmt(R.fill,2)+' م³</b><br>'
    +'الصافي (حفر − ردم): '+glFmt(R.cut-R.fill,2)+' م³'
-   +'<div class="small" style="color:#9fc6ea;margin-top:4px">'+G.nx+' × '+G.ny+' نقطة · مساحة الخلية '+glFmt(R.area,2)+' م² · طريقة المتوسط الرباعي</div></div>';
+   +'<div class="small" style="color:#9fc6ea;margin-top:4px">'+G.nx+' × '+G.ny+' نقطة · مساحة الخلية '+glFmt(R.area,2)+' م² · طريقة المتوسط الرباعي</div>'
+   +'<div class="small" style="color:'+((R.wantW>R.coverW+1e-6||R.wantH>R.coverH+1e-6)?'#ffb4a2':'#9fd6a0')+';margin-top:4px">'
+   +'المساحة المغطاة بالحساب: '+glFmt(R.coverW,2)+' × '+glFmt(R.coverH,2)+' م'
+   +((R.wantW>R.coverW+1e-6||R.wantH>R.coverH+1e-6)?(' — أقل من المساحة المطلوبة ('+glFmt(R.wantW,2)+' × '+glFmt(R.wantH,2)+' م)، الشرائح اللي بره الشبكة مش محسوبة. زوّد عدد المحاور أو قلّل التباعد.'):'')
+   +'</div></div>';
   out+='<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:11px">'
    +'<tr style="color:#8fa6bb"><td>النقطة</td><td>طبيعي</td><td>تصميمي</td><td>حفر</td><td>ردم</td></tr>';
   for(i=0;i<R.nat.length;i++){
@@ -11697,14 +11722,17 @@ function gpOut(){
 }
 function gpApply(){
   var G=window.__gp;
-  var F=gpFrameFrom(G.p1,G.p2);
-  if(!F) F=gpFrameFromAngle(G.base);
+  var F=gpFrameFrom(G.p1,G.p2), path='two';
+  if(!F){ F=gpFrameFromAngle(G.base); path='angle'; }
   if(!F){ toast('دخل نقطتين مختلفتين أو زاوية ومحور الأول'); return; }
-  G.T=F; G.ang=F.ang; G.sc=F.s; G.ready=1;
+  G.T=F; G.ang=F.ang; G.sc=F.s; G.ready=1; G.path=path;
   if(G.mode==='rotate'){
     try{ snap(); }catch(e){}
     var ca=Math.cos(F.ang), sa=Math.sin(F.ang), s=F.s;
-    var A={x:G.p1.x,y:G.p1.y,E:G.p1.E,N:G.p1.N};
+    /* المرساة هي نفس النقطة اللي اتحسب منها الإطار */
+    var A = (path==='angle')
+      ? {x:G.base.x, y:G.base.y, E:(G.base.E||0), N:(G.base.N||0)}
+      : {x:G.p1.x,   y:G.p1.y,   E:G.p1.E,          N:G.p1.N};
     function mv(p){
       var ux=(p[0]-A.x)*s, uy=(p[1]-A.y)*s;
       return [A.E + (ca*ux - sa*uy), A.N + (sa*ux + ca*uy)];
@@ -11810,15 +11838,16 @@ function gpGen(){
   });
   try{ draw(); }catch(e){}
   rows='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px">'
-   +'<tr style="color:#8fa6bb"><td>#</td><td>النقطة</td><td>E</td><td>N</td><td>Z</td></tr>';
+   +'<tr style="color:#8fa6bb"><td>#</td><td>النقطة</td><td>E</td><td>N</td></tr>';
   for(var k=0;k<pts.length;k++){
     rows+='<tr><td style="border-top:1px solid #1d2b38;color:#8fa6bb">'+pts[k].no+'</td>'
       +'<td style="border-top:1px solid #1d2b38">'+esc(pts[k].name)+'</td>'
       +'<td style="border-top:1px solid #1d2b38">'+gpF(pts[k].E,4)+'</td>'
-      +'<td style="border-top:1px solid #1d2b38">'+gpF(pts[k].N,4)+'</td>'
-      +'<td style="border-top:1px solid #1d2b38">'+gpF(pts[k].z,3)+'</td></tr>';
+      +'<td style="border-top:1px solid #1d2b38">'+gpF(pts[k].N,4)+'</td></tr>';
   }
   rows+='</table></div>'
+   +'<div class="small ar" style="color:#ffb4a2;margin-top:6px">التصدير مسقط (E و N) بس — من غير منسوب Z، لأن الأداة مفيهاش إدخال مناسيب. لو محتاج Z اكتبه من التوتال نفسه.</div>'
+   +(window.__gp.path==='angle'?'<div class="small ar" style="color:#ffd166;margin-top:4px">أنت شغال بزاوية ومحور — راجع نقطة تحقق قبل التوقيع في الموقع.</div>':'')
    +'<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">'
    +'<button class="primary" id="gpCsv" style="flex:1 1 45%">CSV</button>'
    +'<button id="gpGsi" style="flex:1 1 45%">GSI</button>'
@@ -11831,13 +11860,17 @@ function gpGen(){
 }
 function gpCsvText(){
   var pts=window.__gp.grid.pts||[];
-  var rows=['no,name,e,n,z'];
-  for(var i=0;i<pts.length;i++) rows.push(pts[i].no+','+pts[i].name+','+pts[i].E.toFixed(4)+','+pts[i].N.toFixed(4)+','+pts[i].z.toFixed(3));
+  var rows=['no,name,e,n'];
+  for(var i=0;i<pts.length;i++) rows.push(pts[i].no+','+pts[i].name+','+pts[i].E.toFixed(4)+','+pts[i].N.toFixed(4));
   return rows.join('\n');
 }
 function gpGsiText(){
+  /* مسقط بس: E وN من غير منسوب — مفيش Z مزيف */
   var pts=window.__gp.grid.pts||[];
-  return pointsGSI(pts.map(function(p){ return {x:p.E,y:p.N,z:p.z}; }));
+  function w(v){ var n=Math.round(Math.abs(v)*10000); var d=('000000000000000'+n).slice(-15); return (v<0?'-':'+')+d; }
+  return pts.map(function(p,i){
+    return '*110001+'+('000000000000000'+String(i+1)).slice(-15)+' 81..10'+w(p.E||0)+' 82..10'+w(p.N||0);
+  }).join('\n');
 }
 function gpCsv(){
   try{ download('global-points.csv', gpCsvText(), 'text/csv;charset=utf-8'); toast('CSV جاهز'); }catch(e){ toast('مش قادر أصدّر'); }
