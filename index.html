@@ -5050,7 +5050,7 @@ function exitTools(){
   draw();
 }
 var APP_VER=407;
-var APP_TAG='w12';   /* لافتة نسخة الويب بس — الرقم 407 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_TAG='w13';   /* لافتة نسخة الويب بس — الرقم 407 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent=appVerLabel()+' · '+_cr.textContent; }); }catch(e){}
@@ -20217,7 +20217,8 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
   }
   function topicFromTool(i){
     var t=tools()[i]; if(!t) return null;
-    return { kind:'tool', id:slug(t.en||t.ar), name:t.ar+(t.en?' ('+t.en+')':''), url:toolUrl(slug(t.en||t.ar)), i:i };
+    var nm=(t.ar && t.en && String(t.ar).trim()!==String(t.en).trim()) ? (t.ar+' ('+t.en+')') : String(t.ar||t.en);
+    return { kind:'tool', id:slug(t.en||t.ar), name:nm, url:toolUrl(slug(t.en||t.ar)), i:i };
   }
   /* wrap the tool explainer so every tool answer records the topic */
   if(window.__toolExplain){
@@ -20266,9 +20267,18 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
     return best;
   }
   var LINKW=/رابط|لينك|لينك|link|url|افتحه|افتحها|افتحهالي|افتحهالى|افتحهلي|افتحلي|هات|open|send|ابعته|ابعتها|بتاعها|بتاعه|بتاعتها|بتاعته/;
+  var BARE=/^(افتحها|افتحه|افتحهالى|افتحهالي|افتحهلي|افتحلي|افتح|الرابط|اللينك|لينك|رابط|open|open\s*it|send\s*me\s*the\s*link|هات|هاتها|هاتيه|هاته|ابعتها|ابعته|بتاعها|بتاعه|بتاعته|بتاعتها)$/;
+  function bareAsk(q){
+    var s=String(q||'').trim().replace(/[؟?!.،,]/g,'').replace(/\s+/g,' ');
+    if(BARE.test(s)) return true;
+    var t=s.replace(/^(هات|ابعتلي|ابعتلى|ابعت|send me|give me)\s+/,'');
+    t=t.replace(/(الرابط|اللينك|لينك|رابط|link|url)/g,'').replace(/(بتاعها|بتاعه|بتاعته|بتاعتها|من\s+فضلك)/g,'').replace(/\s+/g,' ').trim();
+    return t.length<2;
+  }
   function isFollowUp(q){
     var s=String(q||'').trim();
     if(!s || s.length>70) return false;
+    if(bareAsk(s)) return true;
     if(!LINKW.test(s.toLowerCase())) return false;
     /* لو بيسمّي أداة بنفسه مش محتاج الموضوع السابق */
     return true;
@@ -20287,7 +20297,7 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
   window.__dsFollowUp=function(q){
     try{
       if(!isFollowUp(q)) return null;
-      var named=toolFromText(q);
+      var named=bareAsk(q)?null:toolFromText(q);
       var tp=null;
       if(named!=null) tp=topicFromTool(named);
       if(!tp){
