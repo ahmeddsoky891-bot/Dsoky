@@ -1863,7 +1863,7 @@ function makeDxfParser(text){
       if (code === 10) { curBlock.base[0] = parseFloat(val) || 0; continue; }
       if (code === 20) { curBlock.base[1] = parseFloat(val) || 0; continue; }
     }
-    if (cur) { if (!cur.d[code]) cur.d[code] = []; cur.d[code].push(val); }
+    if (cur) { if (!cur.d[code]) cur.d[code] = []; cur.d[code].push(val); if (cur.type === 'HATCH') { (cur.raw || (cur.raw = [])).push(code, val); } }
     }
     return __sp > __tn && i >= lines.length - 1;
   }
@@ -2009,6 +2009,18 @@ function* buildShapesGen(parsed) {
         }
         emit({kind:'poly',pts,closed:false,layer});
       }
+    } else if (e.type === 'HATCH') {
+      try {
+        const hi = __hatchInfo(e.raw || []);
+        const lim = Math.min(hi.paths.length, 80);
+        for (let q = 0; q < lim; q++) {
+          const hp = hi.paths[q];
+          if (hp.length < 3) continue;
+          emit({kind:'poly', pts:hp, closed:true, layer, fill:true,
+                pat: hi.solid ? null : {a: hi.ang, s: hi.sp, k: hi.kind}});
+        }
+        if (!lim) skipped['HATCH']=(skipped['HATCH']||0)+1;
+      } catch (err) { skipped['HATCH']=(skipped['HATCH']||0)+1; }
     } else if (e.type === 'HATCH_SKIP') {
       const xs=d[10]||[], ys=d[20]||[], pts=[];
       const n=Math.min(xs.length,ys.length, 400);
@@ -2053,6 +2065,144 @@ function* buildShapesGen(parsed) {
   }
   return { shapes, skipped, fills, inserts };
 }
+
+/* HATCH: بنقرا الحدود بالترتيب (كود/قيمة) ونطلع شكل مقفول + معلومات التهشير */
+function __hatchInfo(raw){
+  const n=raw.length, out={paths:[],solid:false,name:'',ang:Math.PI/4,sp:3.175,kind:'line'};
+  const f=k=>parseFloat(raw[k+1]);
+  let i=0, solidFlag=0, ang52=null, scl=null;
+  for(i=0;i<n;i+=2){
+    const c=raw[i];
+    if(c===2 && !out.name) out.name=String(raw[i+1]||'').trim();
+    else if(c===70) solidFlag=parseInt(raw[i+1],10)||0;
+    else if(c===52 && ang52===null) ang52=f(i);
+    else if(c===41 && scl===null) scl=f(i);
+    else if(c===91) break;
+  }
+  if(ang52===null||scl===null){
+    for(let k=0;k<n;k+=2){
+      if(raw[k]===52 && ang52===null) ang52=f(k);
+      else if(raw[k]===41 && scl===null) scl=f(k);
+    }
+  }
+  out.solid=((solidFlag&1)===1);
+  /* pattern definition lines: 53 angle, 45/46 offset => spacing + angle */
+  let la=null, ldx=null, ldy=null, angs=[];
+  for(let k=0;k<n;k+=2){
+    const c=raw[k];
+    if(c===53){ const v=f(k); if(isFinite(v)){ angs.push(v); if(la===null) la=v; } }
+    else if(c===45 && ldx===null) ldx=f(k);
+    else if(c===46 && ldy===null) ldy=f(k);
+  }
+  let sp=null;
+  if(ldx!==null && ldy!==null){ const m=Math.hypot(ldx,ldy); if(isFinite(m)&&m>1e-6) sp=m; }
+  const sc=(isFinite(scl)&&scl!==0)?Math.abs(scl):1;
+  if(sp!==null) sp=sp*sc; else sp=3.175*sc;
+  const base=(isFinite(ang52)?ang52:45);
+  out.ang=((base+(la!==null?la:0))*Math.PI)/180;
+  out.sp=Math.max(0.05,sp);
+  const distinct={}; for(const a of angs) distinct[Math.round(a*10)]=1;
+  const nm=(out.name||'').toUpperCase();
+  if(Object.keys(distinct).length>1 || /ANSI3[237]|NET|GRID|CROSS|BRICK|EARTH|TRIANG/.test(nm)) out.kind='cross';
+  else if(/DOT/.test(nm)) out.kind='dot';
+  if(!(i<n)) return out;
+  /* boundary paths */
+  let pc=parseInt(raw[i+1],10)||0; i+=2;
+  let guard=0;
+  for(let q=0;q<pc && i<n && guard<4000;q++){
+    guard++;
+    while(i<n && raw[i]!==92) i+=2;
+    if(i>=n) break;
+    const flags=parseInt(raw[i+1],10)||0; i+=2;
+    const pts=[];
+    if(flags&2){
+      let cnt=0;
+      while(i<n && raw[i]!==93) i+=2;
+      if(i<n){ cnt=parseInt(raw[i+1],10)||0; i+=2; }
+      for(let v=0;v<cnt && i<n;v++){
+        if(raw[i]!==10) break;
+        const x=f(i); i+=2;
+        if(i>=n || raw[i]!==20) break;
+        const y=f(i); i+=2;
+        if(i<n && raw[i]===42) i+=2;
+        if(isFinite(x)&&isFinite(y)) pts.push([x,y]);
+      }
+    } else {
+      let cnt=0;
+      while(i<n && raw[i]!==93) i+=2;
+      if(i<n){ cnt=parseInt(raw[i+1],10)||0; i+=2; }
+      for(let v=0;v<cnt && i<n;v++){
+        if(raw[i]!==72) break;
+        const et=parseInt(raw[i+1],10)||0; i+=2;
+        const stop=c=>c===72||c===92||c===75||c===76||c===93;
+        if(et===1){
+          let x0=NaN,y0=NaN,x1=NaN,y1=NaN;
+          while(i<n && !stop(raw[i])){
+            const c=raw[i];
+            if(c===10)x0=f(i); else if(c===20)y0=f(i); else if(c===11)x1=f(i); else if(c===21)y1=f(i);
+            i+=2;
+          }
+          if(!pts.length && isFinite(x0)&&isFinite(y0)) pts.push([x0,y0]);
+          if(isFinite(x1)&&isFinite(y1)) pts.push([x1,y1]);
+        } else if(et===2){
+          let cx=NaN,cy=NaN,r=NaN,a1=0,a2=0;
+          while(i<n && !stop(raw[i])){
+            const c=raw[i];
+            if(c===10)cx=f(i); else if(c===20)cy=f(i); else if(c===40)r=f(i);
+            else if(c===50)a1=f(i); else if(c===51)a2=f(i);
+            i+=2;
+          }
+          if(isFinite(cx)&&isFinite(cy)&&isFinite(r)&&r>0){
+            const A1=a1*Math.PI/180; let dA=(a2-a1)*Math.PI/180;
+            while(dA<=0) dA+=Math.PI*2;
+            const st=Math.max(4,Math.min(48,Math.ceil(dA/(Math.PI/16))));
+            for(let k=0;k<=st;k++){ const t=A1+dA*k/st; pts.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]); }
+          }
+        } else if(et===3){
+          let cx=NaN,cy=NaN,mx=NaN,my=NaN,ra=1,a1=0,a2=0;
+          while(i<n && !stop(raw[i])){
+            const c=raw[i];
+            if(c===10)cx=f(i); else if(c===20)cy=f(i); else if(c===11)mx=f(i); else if(c===21)my=f(i);
+            else if(c===40)ra=f(i)||1; else if(c===50)a1=f(i); else if(c===51)a2=f(i);
+            i+=2;
+          }
+          if(isFinite(cx)&&isFinite(mx)&&isFinite(my)){
+            const rr=Math.hypot(mx,my), ag=Math.atan2(my,mx);
+            const A1=a1*Math.PI/180; let dA=(a2-a1)*Math.PI/180;
+            while(dA<=0) dA+=Math.PI*2;
+            const st=Math.max(4,Math.min(48,Math.ceil(dA/(Math.PI/16))));
+            for(let k=0;k<=st;k++){
+              const t=A1+dA*k/st, ex=rr*Math.cos(t), ey=rr*ra*Math.sin(t);
+              pts.push([cx+ex*Math.cos(ag)-ey*Math.sin(ag), cy+ex*Math.sin(ag)+ey*Math.cos(ag)]);
+            }
+          }
+        } else if(et===4){
+          let nc=0;
+          while(i<n){
+            const c=raw[i];
+            if(c===94){ i+=2; }
+            else if(c===95){ const kn=parseInt(raw[i+1],10)||0; i+=2+kn*2; }
+            else if(c===96){ nc=parseInt(raw[i+1],10)||0; i+=2; }
+            else if(c===97){ const fn=parseInt(raw[i+1],10)||0; i+=2+fn*4; }
+            else break;
+          }
+          let got=0;
+          while(got<nc && i<n){
+            if(raw[i]!==10) break;
+            const x=f(i); i+=2;
+            if(i>=n || raw[i]!==20) break;
+            const y=f(i); i+=2;
+            if(isFinite(x)&&isFinite(y)) pts.push([x,y]);
+            got++;
+          }
+        } else break;
+      }
+    }
+    if(pts.length>2) out.paths.push(pts);
+  }
+  return out;
+}
+
 /* نفس الدالة القديمة بالظبط (متزامنة) — بتستخدم في أي مكان تاني */
 function buildShapes(parsed){
   var g=buildShapesGen(parsed), r;
@@ -2483,6 +2633,32 @@ function hideLoupe(){ loupeEl.style.display='none'; }
 
 let buckets=null;
 const __NOFILL=[];
+function __fillPat(s,col){
+  const sp=Math.max(2.4,Math.min(30,(s.pat.s||3)*view.scale));
+  if(sp<3.6){ ctx.globalAlpha=0.30; ctx.fillStyle=col; ctx.fill(); ctx.globalAlpha=1; return; }
+  const b=s.b||[0,0,0,0];
+  const p0=toScreen(b[0],b[1]), p1=toScreen(b[2],b[3]);
+  const x0=Math.min(p0[0],p1[0])-2, y0=Math.min(p0[1],p1[1])-2;
+  const x1=Math.max(p0[0],p1[0])+2, y1=Math.max(p0[1],p1[1])+2;
+  const cx=(x0+x1)/2, cy=(y0+y1)/2;
+  const R=Math.hypot(x1-x0,y1-y0)/2+3;
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle=col; ctx.lineWidth=1; ctx.globalAlpha=0.8;
+  const angs=[s.pat.a||0];
+  if(s.pat.k==='cross') angs.push((s.pat.a||0)+Math.PI/2);
+  for(let ai=0;ai<angs.length;ai++){
+    const a=angs[ai], ca=Math.cos(a), sa=Math.sin(a), nx=-sa, ny=ca;
+    const n=Math.min(1500, Math.ceil(R/sp)+1);
+    ctx.beginPath();
+    for(let k=-n;k<=n;k++){
+      const off=k*sp, px=cx+nx*off, py=cy+ny*off;
+      ctx.moveTo(px-ca*R, py-sa*R); ctx.lineTo(px+ca*R, py+sa*R);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 let labelShapes=null, labelShapesN=-1;
 function buildLabelShapes(){
   const a=[];
@@ -2685,6 +2861,7 @@ function draw(){
     ctx.globalAlpha=0.38; ctx.fillStyle=col; ctx.beginPath();
     for(const s of (arr.fl||__NOFILL)){
       if(!s.fill || s.kind!=='poly') continue;
+      if(s.pat) continue;
       if(window.__fastDraw) continue;
       if(hidden && !visible(s.layer)) continue;
       if(cull(s.b)) continue;
@@ -2694,6 +2871,18 @@ function draw(){
     }
     if(anyFill) ctx.fill();
     ctx.globalAlpha=1;
+    if(!window.__fastDraw && arr.fl){
+      for(const s of arr.fl){
+        if(!s.pat || !s.fill) continue;
+        if(hidden && !visible(s.layer)) continue;
+        if(cull(s.b)) continue;
+        ctx.beginPath();
+        const q0=toScreen(s.pts[0][0],s.pts[0][1]); ctx.moveTo(q0[0],q0[1]);
+        for(let k=1;k<s.pts.length;k++){ const qp=toScreen(s.pts[k][0],s.pts[k][1]); ctx.lineTo(qp[0],qp[1]); }
+        ctx.closePath();
+        __fillPat(s, col);
+      }
+    }
     if(arr.sl && !window.__fastDraw){
       let any2=false; ctx.fillStyle=col; ctx.beginPath();
       for(const s of arr.sl){
@@ -4760,7 +4949,7 @@ function zoomAt(mx,my,f){
   let ns=view.scale*f;
   if(!isFinite(ns)||ns<=0) return;
   const base=(view.fitScale&&view.fitScale>0)?view.fitScale:view.scale;
-  const lo=base*0.02, hi=base*6000;
+  const lo=base*0.02, hi=base*20000;
   if(ns<lo) ns=lo;
   if(ns>hi) ns=hi;
   if(Math.abs(ns-view.scale)/view.scale < 1e-6) return;
@@ -5168,7 +5357,7 @@ function exitTools(){
   draw();
 }
 var APP_VER=407;
-var APP_TAG='w20';   /* لافتة نسخة الويب بس — الرقم 407 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_TAG='w21';   /* لافتة نسخة الويب بس — الرقم 407 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
