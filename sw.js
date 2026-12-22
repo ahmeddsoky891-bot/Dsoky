@@ -1,5 +1,5 @@
 /* DSOKY service worker — offline app shell */
-var CACHE = 'dsoky-v407w4';  /* v407·w4: bumped so installed users refetch kb.json (cache-first for non-documents) */
+var CACHE = 'dsoky-v407w5';  /* v407·w5: table + numbering centre fixes; bumped so installed users refetch kb.json (cache-first for non-documents) */
 var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json', './kb.json'];
 
 self.addEventListener('install', function(e){

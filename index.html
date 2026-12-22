@@ -65,7 +65,7 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
   #pickkind{width:100%;display:flex;gap:6px;justify-content:center;margin-bottom:2px}
   #pickkind button{flex:0 1 auto;max-width:none;background:#1b2733;color:#b9c6d2;border:1px solid #2a3644;border-radius:16px;padding:6px 14px;font-size:12.5px;font-weight:600}
   #pickkind button.on{background:#1f7a8c;color:#fff;border-color:#57aab4}
-#pickbar button{flex:1;max-width:180px;background:#1f7a3f;color:#eafff0;border:0;border-radius:10px;padding:9px 10px;font-size:13px;font-weight:600}
+#pickbar button{flex:1 1 auto;max-width:180px;background:#1f7a3f;color:#eafff0;border:0;border-radius:10px;padding:9px 6px;font-size:12.5px;font-weight:600;white-space:nowrap}
 #pickbar #pickCancel{background:#3a4552;color:#dfe7ef}
 #offbar{position:fixed;left:8px;right:8px;bottom:120px;display:none;gap:8px;padding:7px 10px;z-index:91;
   justify-content:center;align-items:center;background:rgba(12,22,34,.94);border:1px solid #2a3949;border-radius:12px;
@@ -811,7 +811,9 @@ body.bbhide #quickbar{display:none}
   <button id="btnCopy">نسخ</button>
 </div>
 <div id="pickbar">
-  <button id="pickOk">✔ حفظ النقطة</button>
+  <button id="pickOk">✔ تأكيد النقطة</button>
+  <button id="pickTableUndo" style="display:none">↶ شيل آخر نقطة</button>
+  <button id="pickTableMake" style="display:none">✓ اعمل الجدول</button>
   <button id="pickCancel">✕ إلغاء</button>
 </div>
 <div id="offbar">
@@ -2203,6 +2205,12 @@ function draw(){
         ctx.globalAlpha=_numAl;
         if(s.drn===1){
           var _mc=s.col||'#ffe066';
+          /* نقطة المركز نفسها: علامة صغيرة على المكان بالظبط عشان الرقم يبقى مربوط بالمركز */
+          var _cr=Math.max(3.4,Math.min(6.5,th*0.5));
+          ctx.strokeStyle=_mc; ctx.lineWidth=Math.max(0.8,Math.min(1.5,th*0.12));
+          ctx.beginPath(); ctx.moveTo(p[0]-_cr,p[1]); ctx.lineTo(p[0]+_cr,p[1]);
+          ctx.moveTo(p[0],p[1]-_cr); ctx.lineTo(p[0],p[1]+_cr); ctx.stroke();
+          ctx.beginPath(); ctx.arc(p[0],p[1],1.5,0,6.2832); ctx.fillStyle=_mc; ctx.fill();
           ctx.strokeStyle=_mc; ctx.lineWidth=Math.min(1.2,Math.max(0.4,th*0.08));
           /* الخط يبدأ بعيد عن مركز القايم ويقف قبل الرقم: المركز يفضل فاضي وباين */
           var _dx=lx2-p[0], _dy=ly2-p[1], _len=Math.hypot(_dx,_dy)||1;
@@ -2427,13 +2435,13 @@ function draw(){
     if(kk===1){
       ctx.beginPath(); ctx.moveTo(q[0],q[1]-9); ctx.lineTo(q[0]+9,q[1]+6); ctx.lineTo(q[0]-9,q[1]+6);
       ctx.closePath(); ctx.stroke();
-    } else if(kk===2){
+    } else if(kk===2||kk===4){
       ctx.beginPath(); ctx.arc(q[0],q[1],8,0,Math.PI*2); ctx.stroke();
     } else {
       ctx.strokeRect(q[0]-8,q[1]-8,16,16);
     }
     ctx.fillStyle='#ff9f1a'; ctx.font='bold 11px system-ui,sans-serif'; ctx.textAlign='right';
-    ctx.fillText(kk===1?'منتصف':(kk===2?'مركز':'نقطة'), q[0]-12, q[1]-12);
+    if(kk!==4) ctx.fillText(kk===1?'منتصف':(kk===2?'مركز':'نقطة'), q[0]-12, q[1]-12);   /* المركز ليه علامته الخضرا */
     ctx.restore();
   }
   if(propMark){
@@ -2493,7 +2501,7 @@ function draw(){
   if(window.__pickMark && (pickLive()||drawing.active)){
     const pm=window.__pickMark;
     const q=toScreen(pm.x,pm.y);
-    const big=!!window.__tablePick;            /* اختيار نقط الجدول: علامة أكبر وأوضح */
+    const big=!!pm.centre || !!window.__tablePick;   /* علامة المركز / اختيار نقط الجدول: أكبر وأوضح */
     const arm=big?11:6, ring=big?9:0;
     ctx.save();
     ctx.lineCap='round';
@@ -2512,6 +2520,13 @@ function draw(){
     ctx.stroke();
     ctx.fillStyle='rgba(0,230,118,0.95)';
     ctx.beginPath(); ctx.arc(q[0],q[1],1.8,0,Math.PI*2); ctx.fill();
+    if(pm.centre){
+      ctx.fillStyle='#00e676'; ctx.font='700 11px system-ui,sans-serif';
+      ctx.textAlign='center';
+      var lx=Math.max(26, Math.min((cv.clientWidth||360)-26, q[0]));   /* الكلمة تفضل باينة على طرف الشاشة */
+      ctx.fillText('مركز', lx, Math.max(14, q[1]-17));
+      ctx.textAlign='start';
+    }
     ctx.restore();
   }
 }
@@ -3348,7 +3363,15 @@ function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) retu
     }catch(e){}
     b.style.zIndex='90';
   }
-  b.style.display = v?'flex':'none'; }
+  b.style.display = v?'flex':'none';
+  try{
+    var te=document.getElementById('toast');
+    if(te){
+      if(v){ var br=b.getBoundingClientRect(); if(br.height>0) te.style.bottom=Math.round(window.innerHeight-br.top+10)+'px'; }
+      else te.style.bottom='';
+    }
+  }catch(e){}
+}
 function clearPick(){ pick=null; snapHit=null; window.__pickMark=null; showPickBar(false); }
 /* لو أداة «إحداثي نقطة» شغالة وفتحنا أداة تانية، نقفلها عشان «حفظ النقطة» يشتغل صح */
 function endIdModeIfOn(){
@@ -3366,6 +3389,7 @@ function pickClientXY(e){
   var rect=cv.getBoundingClientRect();
   var y=e.clientY-oy;
   if(y < rect.top+18) y=e.clientY;      /* قريب من أعلى الشاشة: مانطلعش بره */
+  try{ window.__pickOffApplied=e.clientY-y; }catch(q){}   /* بكام بكسل العلامة اترفعت فوق الصباع */
   return [e.clientX, y];
 }
 
@@ -3377,7 +3401,7 @@ cv.addEventListener('pointermove',e=>{
     const _pc=pickClientXY(e);
     const p0=toWorld(_pc[0]-rr.left, _pc[1]-rr.top);
     if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>6) window.__pickDragged=1;
-    if(window.__pickDragged){ pick=[p0[0],p0[1]]; snapHit=null; window.__pickMark=null; }
+    if(window.__pickDragged && !window.__tablePick){ pick=[p0[0],p0[1]]; snapHit=null; window.__pickMark=null; }
     else { pick=applySnap(p0[0],p0[1]); }
     if(!pick) pick=[p0[0],p0[1]];
     coord.value='X= '+pick[0].toFixed(3)+'   Y= '+pick[1].toFixed(3);
@@ -3412,13 +3436,16 @@ cv.addEventListener('pointerup',e=>{
   const r=cv.getBoundingClientRect();
   const _pcu=pickClientXY(e);
   const p0=toWorld(_pcu[0]-r.left,_pcu[1]-r.top);
-  const p = window.__pickDragged ? [p0[0],p0[1]] : applySnap(p0[0],p0[1]);
+  const p = (window.__pickDragged && !window.__tablePick) ? [p0[0],p0[1]] : applySnap(p0[0],p0[1]);
   window.__rawPick=[p0[0],p0[1]];
-  if((pickLive()||drawing.active) && !window.__idMode){ try{ window.__pickMark={x:p[0],y:p[1]}; }catch(e){} }
+  if((pickLive()||drawing.active) && !window.__idMode){ try{
+    var _pmk=window.__pickMark;
+    window.__pickMark={x:p[0],y:p[1],centre:!!(_pmk&&_pmk.centre),label:(_pmk?_pmk.label:undefined)};
+  }catch(e){} }
   window.__pickDragged=0;
   pick=[p[0],p[1]];
   try{ if((pickLive()||drawing.active) && navigator.vibrate) navigator.vibrate(8); }catch(e){}
-  showPickBar(needsPoint() || !!window.__idMode);
+  showPickBar(needsPoint() || !!window.__idMode || !!window.__tablePick);
   coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
   if(!needsPoint() && propArm){
     propArm=false; propMark=[p[0],p[1]];
@@ -3951,6 +3978,7 @@ cv.addEventListener('touchend',e=>{
 });
 
 document.getElementById('pickOk').addEventListener('click',()=>{
+  if(window.__tablePick && window.__tableAdd){ window.__tableAdd(pick); return; }
   if(!pick) return;
   if(window.__idMode){
     /* نقطة التعريف: الحفظ بيضيف النقطة لقائمة النقاط المرقّمة */
@@ -3973,11 +4001,18 @@ document.getElementById('pickOk').addEventListener('click',()=>{
   draw();
 });
 document.getElementById('pickCancel').addEventListener('click',()=>{
+  if(window.__tablePick && window.__tableCancel){ window.__tableCancel(); return; }
   clearPick();
   var np=document.getElementById('numpanel');
   if(np && np.classList.contains('open')){ numCancelAll(); return; }
   draw();
 });
+/* زراير الجدول: بتظهر بس وانت بتختار نقط الجدول */
+(function(){
+  var mk=document.getElementById('pickTableMake'), un=document.getElementById('pickTableUndo');
+  if(mk) mk.addEventListener('click',function(){ if(window.__tableMake) window.__tableMake(); });
+  if(un) un.addEventListener('click',function(){ if(window.__tableUndo) window.__tableUndo(); });
+})();
 
 window.__pickKind='centre';   /* centre-only: the face modes are off */
 (function(){
@@ -4285,7 +4320,7 @@ function exitTools(){
   draw();
 }
 var APP_VER=407;
-var APP_TAG='w4';   /* لافتة نسخة الويب بس — الرقم 407 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_TAG='w5';   /* لافتة نسخة الويب بس — الرقم 407 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent=appVerLabel()+' · '+_cr.textContent; }); }catch(e){}
@@ -5269,7 +5304,7 @@ function loadDrawn(){
 function mutateShapes(fn){
   shapes=shapes.slice();
   fn();
-  buckets=null; snapIdx=null;
+  buckets=null; snapIdx=null; centreIdx=null;
 }
 /* ================= DSOKY-46 : extra CAD commands ================= */
 function gNorm(a){ while(a<0)a+=2*Math.PI; while(a>=2*Math.PI)a-=2*Math.PI; return a; }
@@ -8575,7 +8610,7 @@ function notesTxt(list){
 }
 
 /* ================= DSOKY-37 : snap / properties / find / redo ================= */
-var snapOn=true, snapIdx=null, snapHit=null, propMark=null, propArm=false;
+var snapOn=true, snapIdx=null, snapHit=null, propMark=null, propArm=false, centreIdx=null;
 var labelH=0.5;
 var redoStack=[];
 
@@ -8644,6 +8679,70 @@ function nearestSnap(wx,wy,tol,onlyTk){
     }
   }
   return best<0 ? null : [g.xs[best], g.ys[best], (g.tk?g.tk[best]:0)];
+}
+
+/* ---- مركز الشكل المقفول: القايم/الدايرة ----
+   ده اللي بيتوقف عليه رقم القايم وخانة الجدول، فلازم يكون المركز الهندسي بالظبط
+   مش أول ركن أو طرف خط يلاقيه تحت الصباع. */
+function polyCentroid(pts){
+  var a=0, cx=0, cy=0, n=pts.length;
+  for(var i=0;i<n;i++){
+    var q1=pts[i], q2=pts[(i+1)%n];
+    var f=q1[0]*q2[1]-q2[0]*q1[1];
+    a+=f; cx+=(q1[0]+q2[0])*f; cy+=(q1[1]+q2[1])*f;
+  }
+  if(!isFinite(a) || Math.abs(a)<1e-12) return null;
+  a*=0.5;
+  var cc=[cx/(6*a), cy/(6*a)];
+  return (isFinite(cc[0])&&isFinite(cc[1])) ? cc : null;
+}
+function shapeCentre(s){
+  if(!s) return null;
+  if((s.kind==='circle'||s.kind==='arc'||s.kind==='donut') && s.c && isFinite(s.c[0]) && isFinite(s.c[1])){
+    var rr=Math.abs(s.r||0);
+    return {c:[s.c[0],s.c[1]], d:2*rr, b:[s.c[0]-rr, s.c[1]-rr, s.c[0]+rr, s.c[1]+rr]};
+  }
+  if(s.kind==='poly' && s.closed && s.pts && s.pts.length>=3){
+    var c=polyCentroid(s.pts); if(!c) return null;
+    var minx=1e18,miny=1e18,maxx=-1e18,maxy=-1e18;
+    for(var i=0;i<s.pts.length;i++){
+      var q=s.pts[i];
+      if(q[0]<minx)minx=q[0]; if(q[0]>maxx)maxx=q[0];
+      if(q[1]<miny)miny=q[1]; if(q[1]>maxy)maxy=q[1];
+    }
+    return {c:c, d:Math.hypot(maxx-minx,maxy-miny), b:[minx,miny,maxx,maxy]};
+  }
+  return null;
+}
+function buildCentreIdx(){
+  var arr=[];
+  for(var i=0;i<shapes.length;i++){
+    var o=shapeCentre(shapes[i]);
+    if(o && isFinite(o.c[0]) && isFinite(o.c[1])) arr.push(o);
+  }
+  centreIdx={n:shapes.length, arr:arr};
+}
+/* أقرب مركز شكل صغير (قايم/دايرة) لمكان الصباع. الأشكال الكبيرة (حوافط/بلاطات) مش قوايم. */
+function centreSnap(wx,wy,tolPx){
+  try{
+    if(!centreIdx || centreIdx.n!==shapes.length) buildCentreIdx();
+    var arr=centreIdx.arr;
+    if(!arr.length) return null;
+    var sc=view.scale||1, bd0=(tolPx||40)/sc, pad=10/sc, maxD=170/sc;
+    var best=null, bd=bd0, inBest=null, inD=1e18;
+    for(var i=0;i<arr.length;i++){
+      var o=arr[i];
+      if(o.d && o.d>maxD) continue;
+      var b=o.b;
+      if(b && wx>=b[0]-pad && wx<=b[2]+pad && wy>=b[1]-pad && wy<=b[3]+pad){
+        if(o.d<inD){ inD=o.d; inBest=o.c; }        /* أصغر شكل تحت صباعك: القايم مش اللي حواليه */
+        continue;
+      }
+      var d=Math.hypot(o.c[0]-wx, o.c[1]-wy);
+      if(d<bd){ bd=d; best=o.c; }
+    }
+    return inBest || best;
+  }catch(e){ return null; }
 }
 
 /* ---- nearest point on a line (for جنب يمين / جنب شمال) ---- */
@@ -8718,6 +8817,9 @@ function pickSnapCentre(x,y){
   var wide=false;
   try{ wide=!!(drawing && (drawing.tool==='num'||drawing.tool==='numonly')) || !!window.__flowActive; }catch(e){}
   if(wide){
+    var fy=y-(window.__pickOffApplied||0)/(view.scale||1);   /* مكان الصباع نفسه */
+    var cc=centreSnap(x,fy, 40);                /* مركز القايم الهندسي الأول */
+    if(cc) return [cc[0],cc[1],4];
     var a=nearestSnap(x,y, 120/view.scale, 3);
     return a || nearestSnap(x,y, 34/view.scale, null);
   }
@@ -8742,6 +8844,18 @@ function applySnap(x,y){
     }
   }
   window.__lastPickRaw=[x,y];
+  if(window.__tablePick){                       /* اختيار نقط الجدول: سناب على مركز القايم */
+    var fw=[x, y-(window.__pickOffApplied||0)/(view.scale||1)];   /* مكان الصباع نفسه */
+    var tw=null;
+    try{ tw=window.__tableSnap?window.__tableSnap(fw):null; }catch(e){ tw=null; }
+    if(tw && Math.hypot(tw[0]-fw[0],tw[1]-fw[1])<1e-9) tw=null;   /* مفيش سناب: نرجّع العلامة فوق الصباع */
+    if(!tw) tw=centreSnap(fw[0],fw[1],40);
+    var _snapped=!!tw;
+    if(!tw) tw=[x,y];
+    window.__pickMark={x:tw[0],y:tw[1],label:(_snapped?'مركز':'نقطة'),centre:_snapped};
+    try{ showPickBar(true); }catch(e){}
+    return [tw[0],tw[1]];
+  }
   if(!snapOn || !needsPoint()){ window.__pickMark=null; return [x,y]; }
   var want=window.__pickKind||'centre';
   var s=null;
@@ -8757,12 +8871,13 @@ function applySnap(x,y){
     snapHit=s;
     var k=(s[2]||0);
     var lab;
-    if(k===3) lab='مركز';
+    if(k===4) lab='مركز';                         /* مركز هندسي مقفول: قايم أو دايرة */
+    else if(k===3) lab='مركز';
     else if(want==='centre') lab='نقطة';          /* no centre dot here: say so, do not pretend */
     else if(k===2) lab='مركز دايرة';
     else if(k===1) lab='منتصف';
     else lab=(want==='right'?'جنب يمين':(want==='left'?'جنب شمال':'نقطة'));
-    window.__pickMark={x:s[0],y:s[1],label:lab};
+    window.__pickMark={x:s[0],y:s[1],label:lab,centre:(k===2||k===4)};
     if(want!=='centre'){
       window.__faceBase=[s[0],s[1]];
       window.__faceBaseKind=want;
@@ -14063,6 +14178,8 @@ try{ window.__askPoint=askPoint; }catch(e){}
 /* التقاط لمراكز القوايم المرقّمة الأول، وبعدها أقرب نقطة في الرسمة */
 function tableSnap(w){
   try{
+    var cc=centreSnap(w[0],w[1], 40);        /* مركز القايم الأول: الجدول ياخد المركز بالظبط */
+    if(cc) return [cc[0],cc[1]];
     var best=null, bd=30/view.scale;
     for(var i=0;i<shapes.length;i++){ var t=shapes[i]; if(!t||t.drn!==1||!t.p) continue; var c=t.np||t.p, d=Math.hypot(c[0]-w[0],c[1]-w[1]); if(d<bd){ bd=d; best=[c[0],c[1]]; } }
     if(best) return best;
@@ -14077,6 +14194,7 @@ function tableSnap(w){
   }catch(e){}
   return w;
 }
+try{ window.__tableSnap=tableSnap; }catch(e){}
 function askPointLive(msg,btns){
   window.__tablePick=true;
   var fin=function(){ window.__tablePick=false; try{ window.__pickMark=null; draw(); }catch(e){} };
@@ -18501,23 +18619,52 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
     }catch(e){ try{ fit(); }catch(e2){ try{ draw(); }catch(e3){} } }
     toast('الجدول اترسم على يمين الرسمة — '+rows.length+' نقطة');
   }
+  /* شكل شريط التأكيد وقت الجدول: زراير الجدول بتظهر، و«إلغاء» بتتقصر */
+  function tableBar(on){
+    try{
+      var cx=document.getElementById('pickCancel');
+      var mk=document.getElementById('pickTableMake'), un=document.getElementById('pickTableUndo');
+      if(mk) mk.style.display=on?'':'none';
+      if(un) un.style.display=on?'':'none';
+      if(cx) cx.textContent=on?'✕':'✕ إلغاء';
+    }catch(e){}
+  }
   function pickManual(){
-    var AP=window.__askPointLive;
-    if(!AP){ toast('مش قادر أحدد نقط'); return; }
     var pts=[];
     window.__tableSel=pts;
-    function end(make){ window.__tableSel=null; draw(); if(!make) return; if(!pts.length){ toast('مفيش نقط'); return; } build(pts); }
-    function loop(){
-      AP('اخترت '+pts.length+' نقطة — دوس على النقطة اللي بعدها، ولما تخلص «اعمل الجدول»',
-         [{t:'✓ اعمل الجدول',v:null},{t:'↶ شيل آخر نقطة',v:'undo'}]).then(function(p){
-        if(!p){ end(true); return; }
-        if(p==='undo') pts.pop();
-        else if(pts.some(function(q){ return Math.hypot(q.e-p[0],q.nn-p[1])<8/view.scale; })) toast('النقطة دي مختارة قبل كده');
-        else pts.push({n:pts.length+1, e:p[0], nn:p[1]});
-        draw(); loop();
-      }).catch(function(){ end(false); });
+    window.__tablePick=true;
+    try{ buildCentreIdx(); }catch(e){}
+    function end(make){
+      window.__tablePick=false;
+      window.__tableSel=null;
+      window.__pickMark=null;
+      window.__tableAdd=null; window.__tableUndo=null; window.__tableMake=null; window.__tableCancel=null;
+      try{ tableBar(false); showPickBar(false); }catch(e){}
+      draw();
+      if(!make) return;
+      if(!pts.length){ toast('مفيش نقط'); return; }
+      build(pts);
     }
-    draw(); loop();
+    /* ✔ تأكيد النقطة: النقطة اللي العلامة واقفة عليها بالظبط (مركز القايم بعد السناب) */
+    window.__tableAdd=function(p){
+      if(!p || !isFinite(p[0]) || !isFinite(p[1])) return;
+      if(pts.some(function(q){ return Math.hypot(q.e-p[0],q.nn-p[1])<8/view.scale; })){ toast('النقطة دي مختارة قبل كده'); return; }
+      pts.push({n:pts.length+1, e:p[0], nn:p[1]});
+      window.__pickMark=null;
+      toast('اتأكدت نقطة '+pts.length+' — '+(pts.length===1?'دوس على اللي بعدها':'كمّل أو «اعمل الجدول»'));
+      draw();
+    };
+    window.__tableUndo=function(){
+      if(!pts.length){ toast('مفيش نقط'); return; }
+      pts.pop(); pts.forEach(function(q,i){ q.n=i+1; });
+      toast('اتشالت آخر نقطة — باقي '+pts.length);
+      draw();
+    };
+    window.__tableMake=function(){ end(true); };
+    window.__tableCancel=function(){ end(false); };
+    try{ tableBar(true); showPickBar(true); }catch(e){}
+    draw();
+    toast('دوس على مركز القايم — العلامة بتتثبت على المركز — وبعدها «✔ تأكيد النقطة»');
   }
   window.__dsokyTableAsk=function(){
     var h='<div class="card">'
