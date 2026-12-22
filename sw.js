@@ -1,5 +1,5 @@
 /* DSOKY service worker — offline app shell */
-var CACHE = 'dsoky-v407w7';  /* v407·w7: knowledge base inside index.html, pick marker rules, table free point */
+var CACHE = 'dsoky-v407w11';  /* v407·w11: the assistant knows Global Point */
 var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json'];
 
 self.addEventListener('install', function(e){
