@@ -3083,6 +3083,7 @@ function draw(){
   if(window.__pickMark && (pickLive()||drawing.active)){
     const pm=window.__pickMark;
     const q=toScreen(pm.x,pm.y);
+    if(window.__inPickFlow && window.__inPickFlow()) q[1]-=46;   /* العلامة فوق الصباع: إزاحة بصرية بس */
     const big=!!pm.centre || !!window.__tablePick;   /* علامة المركز / اختيار نقط الجدول: أكبر وأوضح */
     const arm=big?11:6, ring=big?9:0;
     ctx.save();
@@ -4926,7 +4927,7 @@ function exitTools(){
   draw();
 }
 var APP_VER=407;
-var APP_TAG='w6';   /* لافتة نسخة الويب بس — الرقم 407 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_TAG='w7';   /* لافتة نسخة الويب بس — الرقم 407 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.textContent=appVerLabel()+' · '+_cr.textContent; }); }catch(e){}
@@ -9460,7 +9461,12 @@ function pickSnapCentre(x,y){
   if(wide){
     var fy=y-(window.__pickOffApplied||0)/(view.scale||1);   /* مكان الصباع نفسه */
     var cc=centreSnap(x,fy, 40);                /* مركز القايم الهندسي الأول */
-    if(cc) return [cc[0],cc[1],4];
+    if(cc){
+      var _dpx=Math.hypot(cc[0]-x,cc[1]-fy)*(view.scale||1);
+      if(!window.__pickDragged && _dpx<=40) return [cc[0],cc[1],4];   /* قريب من المركز: يسنب */
+      cc=null;                                  /* بعيد أو بيسحب: النقطة تفضل مكان صباعه */
+    }
+    if(!cc) return [x,fy,0];
     var a=nearestSnap(x,y, 120/view.scale, 3);
     return a || nearestSnap(x,y, 34/view.scale, null);
   }
@@ -9489,13 +9495,16 @@ function applySnap(x,y){
     var fw=[x, y-(window.__pickOffApplied||0)/(view.scale||1)];   /* مكان الصباع نفسه */
     var tw=null;
     try{ tw=window.__tableSnap?window.__tableSnap(fw):null; }catch(e){ tw=null; }
-    if(tw && Math.hypot(tw[0]-fw[0],tw[1]-fw[1])<1e-9) tw=null;   /* مفيش سناب: نرجّع العلامة فوق الصباع */
+    if(tw && Math.hypot(tw[0]-fw[0],tw[1]-fw[1])<1e-9) tw=null;
+    if(tw && window.__pickDragged) tw=null;                        /* بيسحب: مفيش لزق في المركز */
+    if(tw && Math.hypot(tw[0]-fw[0],tw[1]-fw[1])*(view.scale||1)>40) tw=null;
     if(!tw) tw=centreSnap(fw[0],fw[1],40);
+    if(tw && (window.__pickDragged || Math.hypot(tw[0]-fw[0],tw[1]-fw[1])*(view.scale||1)>40)) tw=null;
     var _snapped=!!tw;
-    if(!tw) tw=[x,y];
-    window.__pickMark={x:tw[0],y:tw[1],label:(_snapped?'مركز':'نقطة'),centre:_snapped};
+    var _pt=tw?[tw[0],tw[1]]:[fw[0],fw[1]];                        /* الحر: مكان الصباع بالظبط */
+    window.__pickMark={x:_pt[0],y:_pt[1],label:(_snapped?'مركز':'نقطة'),centre:_snapped,dyPx:46};
     try{ showPickBar(true); }catch(e){}
-    return [tw[0],tw[1]];
+    return _pt;
   }
   if(!snapOn || !needsPoint()){ window.__pickMark=null; return [x,y]; }
   var want=window.__pickKind||'centre';
