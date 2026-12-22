@@ -1,5 +1,5 @@
 /* DSOKY service worker — offline app shell */
-var CACHE = 'dsoky-v407w15';  /* v407·w15: point import + fit to imported points */
+var CACHE = 'dsoky-v407w16';  /* v407·w16: grid levels must be complete + covered-area check; grid-point anchor fix */
 var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json'];
 
 self.addEventListener('install', function(e){
