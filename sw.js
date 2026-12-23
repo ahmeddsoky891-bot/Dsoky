@@ -1,5 +1,5 @@
 /* DSOKY service worker — offline app shell */
-var CACHE = 'dsoky-v418w36';  /* v418·w36: satellite pinch stays smooth (cached drawing raster, cached tiles scaled during the gesture), measure point saved the moment the press completes with no confirmation at all, saved-points list in «إحداثي نقطة» */
+var CACHE = 'dsoky-v419w37';  /* v419·w37: شرايط أسماء الرسومات المفتوحة فوق الرسمة اتشالت (والنافذة الصغيرة بتاعة الرسمة التانية كمان) — التبديل بين الرسومات المفتوحة بقى جوه «رسوماتي» · v418: satellite pinch smooth, measure point saved on hold with no confirmation, saved-points list */
 var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json'];
 
 self.addEventListener('install', function(e){

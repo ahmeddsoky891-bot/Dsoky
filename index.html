@@ -5806,8 +5806,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=418;
-var APP_TAG='w36';   /* لافتة نسخة الويب بس — الرقم 418 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=419;
+var APP_TAG='w37';   /* لافتة نسخة الويب بس — الرقم 419 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -10596,7 +10596,21 @@ function __thumbFromText(txt,w,h){
 function libPanel(){
   dbAll('drawings').then(function(list){
     list.sort(function(a,b){return b.ts-a.ts;});
-    var h='<div class="card"><div class="small ar">الرسومات المحفوظة ('+list.length+' من 5)</div>';
+    var openH='';
+    try{
+      if(typeof DOCS!=='undefined' && DOCS && DOCS.length){
+        openH+='<div class="card"><div class="small ar">المفتوح دلوقتي ('+DOCS.length+')</div>';
+        for(var oi=0;oi<DOCS.length;oi++){
+          var od=DOCS[oi], oact=(od.name===currentName);
+          openH+='<div class="drawCard" style="align-items:center">'
+            +'<div class="dinfo" style="flex:1"><div class="dname">'+esc(od.name)+'</div>'
+            +'<div class="dmeta">'+(oact?'مفتوحة دلوقتي':'مفتوحة · مش ظاهرة')+'</div>'
+            +'<div class="row">'+(oact?'<button disabled style="opacity:.45">الحالية</button>':'<button data-act="docSwitch" data-val="'+esc(od.name)+'">بدّل عليها</button>')+'</div></div></div>';
+        }
+        openH+='</div>';
+      }
+    }catch(e){}
+    var h=openH+'<div class="card"><div class="small ar">الرسومات المحفوظة ('+list.length+' من 5)</div>';
     if(!list.length) h+='<div class="small ar">مفيش رسومات محفوظة. اضغط «اختار ملف رسمة» من فوق.</div>';
     list.forEach(function(d){
       var id='dr_'+String(d.name).replace(/[^A-Za-z0-9_]/g,'_')+'_'+d.ts;
@@ -11896,6 +11910,7 @@ document.getElementById('panelBody').addEventListener('click',function(e){
   if(act==='findGo') return doFind();
   if(act==='findItem') return gotoHit(Number(val));
   if(act==='openDraw') return openDrawing(val);
+  if(act==='docSwitch'){ try{ closePanel(); }catch(e){} return docOpen(val); }
   if(act==='delDraw'){ return dbDel('drawings',val).then(function(){ toast('اتحذفت'); libPanel(); }); }
   if(act==='notePhoto'){ document.getElementById('filePhoto').click(); return; }
   if(act==='noteGps'){
@@ -17873,7 +17888,10 @@ function docBar(){
     el.style.cssText='position:fixed;left:8px;right:8px;z-index:70;display:none;gap:6px;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;padding:2px 0';
     document.body.appendChild(el);
   }
-  if(DOCS.length<2){ el.style.display='none'; try{ pipDraw(); }catch(e){} return; }
+  /* w37: مفيش شرايط أسماء فوق الرسمة. التبديل بين الرسومات المفتوحة بقى جوه «رسوماتي» */
+  el.style.display='none'; el.innerHTML='';
+  try{ pipDraw(); }catch(e){}
+  return;
   var top=8;
   try{ var bar=document.getElementById('bar'); if(bar){ var r=bar.getBoundingClientRect(); if(r&&r.height) top=Math.round(r.bottom+6); } }catch(e){}
   try{ var se=document.getElementById('sampleExit'); if(se && getComputedStyle(se).display!=='none'){ var r2=se.getBoundingClientRect(); if(r2&&r2.height) top=Math.max(top,Math.round(r2.bottom+6)); } }catch(e){}
@@ -17905,8 +17923,10 @@ function pipInit(){
   });
 }
 function pipDraw(){
+  /* w37: نافذة الرسمة التانية الصغيرة اتشالت من على الرسمة كمان */
+  var el=document.getElementById('pip'); if(el) el.style.display='none';
+  return;
   pipInit();
-  var el=document.getElementById('pip'); if(!el) return;
   var other=pipOther();
   if(!other || DOCS.length<2 || pipHidden){ el.style.display='none'; return; }
   var c=document.getElementById('pipCv'); if(!c) return;
