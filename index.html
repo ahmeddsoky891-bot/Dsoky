@@ -5661,8 +5661,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=410;
-var APP_TAG='w28';   /* لافتة نسخة الويب بس — الرقم 409 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=411;
+var APP_TAG='w29';   /* لافتة نسخة الويب بس — الرقم 411 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -22472,7 +22472,11 @@ html.bw #cr a{color:#1b64a8!important}
     if(!ref||!ref.parentNode) return;
     var b=document.createElement('button');
     b.id='btnSat'; b.title='القمر الصناعي';
-    b.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2"/><path d="M12 3.4c3.2 3.4 3.2 13.8 0 17.2"/><path d="M12 3.4c-3.2 3.4-3.2 13.8 0 17.2"/></svg><span>قمر</span>';
+    /* الاسم تحت الأيقونة زي باقي الشريط: نفس المقاس الصغير، سطرين، وبوكس 40 بكسل
+       عشان ما يقصّش ولا يزحم اللي جنبه على شاشة 412 */
+    b.style.cssText='display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:1px 2px;min-width:46px;width:46px;height:40px;line-height:1;background:transparent;border:0;flex:0 0 auto';
+    b.innerHTML='<svg viewBox="0 0 24 24" style="width:18px;height:18px"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2"/><path d="M12 3.4c3.2 3.4 3.2 13.8 0 17.2"/><path d="M12 3.4c-3.2 3.4-3.2 13.8 0 17.2"/></svg>'
+      +'<span style="display:block!important;font-size:8.2px;line-height:1.06;color:#b6c8d3;white-space:normal;width:44px;text-align:center;overflow-wrap:break-word">القمر الصناعي</span>';
     b.addEventListener('click',open);
     ref.parentNode.insertBefore(b,ref.nextSibling);
   }

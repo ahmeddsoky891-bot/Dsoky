@@ -1,5 +1,5 @@
 /* DSOKY service worker — offline app shell */
-var CACHE = 'dsoky-v410w28';  /* v410·w28: satellite mode stays responsive (cached drawing layer), no auto overlay on entry, panel no longer hidden under the satellite, pick has no marker over the point */
+var CACHE = 'dsoky-v411w29';  /* v411·w29: satellite mode stays responsive (cached drawing layer), no auto overlay on entry, panel no longer hidden under the satellite, pick has no marker over the point */
 var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json'];
 
 self.addEventListener('install', function(e){
