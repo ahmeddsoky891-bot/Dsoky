@@ -1,5 +1,5 @@
 /* DSOKY service worker — offline app shell */
-var CACHE = 'dsoky-v419w37';  /* v419·w37: شرايط أسماء الرسومات المفتوحة فوق الرسمة اتشالت (والنافذة الصغيرة بتاعة الرسمة التانية كمان) — التبديل بين الرسومات المفتوحة بقى جوه «رسوماتي» · v418: satellite pinch smooth, measure point saved on hold with no confirmation, saved-points list */
+var CACHE = 'dsoky-v422w40';  /* v422·w40: شريط الطول والزاوية (× ✓ ↺) اتشال من الصفحة خلاص · v421: القياس دوسة/دوسة/سحب المقبض · v420: الضغطة مابتتلغيش بالحركة · v419: شرايط الرسومات اتشالت */
 var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json'];
 
 self.addEventListener('install', function(e){
