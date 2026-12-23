@@ -1,5 +1,5 @@
 /* DSOKY service worker — offline app shell */
-var CACHE = 'dsoky-v407w21';  /* v407·w21: hatch + deeper zoom */
+var CACHE = 'dsoky-v408w26';  /* v408·w26: real AutoCAD tables + selection tap */
 var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json'];
 
 self.addEventListener('install', function(e){
