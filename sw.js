@@ -1,5 +1,5 @@
 /* DSOKY service worker — offline app shell */
-var CACHE = 'dsoky-v411w29';  /* v411·w29: satellite mode stays responsive (cached drawing layer), no auto overlay on entry, panel no longer hidden under the satellite, pick has no marker over the point */
+var CACHE = 'dsoky-v412w30';  /* v412·w30: crosshair pick with no marker on the point, measure hint bar removed, satellite opens DWG/DXF as well as images, pinch zoom and two-finger pan on the aerial with the drawing locked to the ground */
 var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json'];
 
 self.addEventListener('install', function(e){
