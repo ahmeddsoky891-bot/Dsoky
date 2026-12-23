@@ -1276,6 +1276,7 @@ body.selOn #quickbar{opacity:0;pointer-events:none}
       <option value="1">م</option>
     </select>
     <button data-m="clear">مسح</button>
+    <button data-m="clearall" style="white-space:nowrap;font-size:11.5px">مسح الكل</button>
     <button data-m="undo">تراجع</button>
     <button data-m="copy">نسخ</button>
     <button data-m="done">تم</button>
@@ -3373,12 +3374,14 @@ function draw(){
 
   if(measureDone.length){
     ctx.save();
-    measureDone.forEach(function(ch){
+    measureDone.forEach(function(ch,ci){
       if(!ch || ch.length<2 || ch.hidden) return;
       ctx.beginPath();
       ch.forEach(function(p,i){ const q=toScreen(p[0],p[1]); if(i) ctx.lineTo(q[0],q[1]); else ctx.moveTo(q[0],q[1]); });
       if(ch.length>=3){ ctx.closePath(); ctx.fillStyle='rgba(255,209,102,0.08)'; ctx.fill(); }
-      ctx.strokeStyle='rgba(255,209,102,0.9)'; ctx.lineWidth=1.6; ctx.stroke();
+      var _sel=(ci===window.__measSel);
+      ctx.strokeStyle=_sel?'#7ee0a2':'rgba(255,209,102,0.9)'; ctx.lineWidth=_sel?3:1.6; ctx.stroke();
+      if(_sel){ ctx.save(); ctx.strokeStyle='rgba(126,224,162,0.22)'; ctx.lineWidth=9; ctx.stroke(); ctx.restore(); }
       var _cur=(measurePts.length>=2 && ch.length>=2 && ch[0]===measurePts[0]);   /* المقاس اللي بيتظبط دلوقتي ليه مقابض */
       if(!_cur) ch.forEach(function(p){ const q=toScreen(p[0],p[1]); ctx.fillStyle='#ffd166'; ctx.beginPath(); ctx.arc(q[0],q[1],3.2,0,Math.PI*2); ctx.fill(); });
       /* the length of every edge, written on the sheet so the recorded measurement stays readable */
@@ -3390,8 +3393,8 @@ function draw(){
         const len=Math.hypot(ch[i][0]-ch[i-1][0], ch[i][1]-ch[i-1][1]);
         const txt=fmt3(len)+' '+unitLabel();
         const w=ctx.measureText(txt).width;
-        ctx.fillStyle='rgba(16,20,24,0.8)'; ctx.fillRect(mx-w/2-3, my-8, w+6, 15);
-        ctx.fillStyle='#ffe6a6'; ctx.fillText(txt, mx, my);
+        ctx.fillStyle=_sel?'rgba(18,51,31,0.95)':'rgba(16,20,24,0.8)'; ctx.fillRect(mx-w/2-3, my-8, w+6, 15);
+        ctx.fillStyle=_sel?'#c9ffd9':'#ffe6a6'; ctx.fillText(txt, mx, my);
       }
     });
     ctx.restore();
@@ -4702,6 +4705,14 @@ cv.addEventListener('pointerup',e=>{
     propArm=false; propMark=[p[0],p[1]];
     propPanel(hitShape(p[0],p[1], 14/view.scale));
   }
+  /* w41: دوسة على مقاس وهو مش في أداة = تحديده (ويفتح لوحة المقاسات عشان «مسح») */
+  try{
+    if(!measuring && !(window.drawing&&drawing.active) && !window.__selMode && !window.__eraseMode && !window.__idMode && !window.__tablePick && !(window.__dsElemTool&&window.__dsElemTool()) && !moved){
+      var _hi=measHitTest(e.clientX,e.clientY);
+      if(_hi>=0){ window.__measSel=_hi; try{ document.getElementById('meas').classList.add('open'); }catch(q){} try{ updateMeasure(); }catch(q){} }
+      else if(window.__measSel>=0){ window.__measSel=-1; try{ updateMeasure(); }catch(q){} }
+    }
+  }catch(q){}
   draw();
   if(needsPoint()) return;
   return;
@@ -5622,6 +5633,7 @@ function closeActiveTool(){
 }
 /* قفل الأداة يقفل كل حاجة معاها */
 function resetAllTools(){
+  try{ __measSelClear(); }catch(e){}
   try{ measuring=false; }catch(e){}
   try{ collecting=false; collected=[]; }catch(e){}
   try{ measurePts=[]; }catch(e){}
@@ -5829,6 +5841,7 @@ document.getElementById('btnHome').addEventListener('click',()=>{
   askCloseBoard();
 });
 function exitTools(){
+  try{ __measSelClear(); }catch(e){}
   /* لو فيه مقاس لسه مخلصش، نسجّله قبل ما نقفل عشان ما يختفيش من الرسمة */
   try{ var _mt=document.getElementById('measTip'); if(_mt) _mt.style.display='none'; }catch(e){}   /* w39: المقاس بيتسجل لحظة النقطة التانية — مفيش تكرار هنا */
   /* «تم»: بيقفل أداة القياس بس — المقاسات المسجلة (الخط ورقمه) بتفضل مرسومة على الرسمة
@@ -5847,8 +5860,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=422;
-var APP_TAG='w40';   /* لافتة نسخة الويب بس — الرقم 422 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=423;
+var APP_TAG='w41';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -5955,6 +5968,7 @@ window.dsokyUpdateState=function(state,msg){
   window.__measCommit=function(p){
     try{
       if(!measuring) return false;
+      window.__measSel=-1;
       /* w39: مقاس = نقطتين. أي دوسة بعد مقاس خلص بتبدأ مقاس جديد من الأول */
       if(measurePts.length>=2){ measurePts=[]; }
       window.__measChain=false;
@@ -8218,6 +8232,7 @@ function bootRestore(){
 
 var PSTACK=[];
 function openPanel(title,html){
+  try{ __measSelClear(); }catch(e){}   /* w41: بره تاب أوتوكاد مفيش علامة تحديد */
   /* لو شاشة القمر الصناعي مفتوحة، تتقفل الأول — هي z-index أعلى من اللوحة،
      وكانت بتغطي قايمة الرسومات فمش بيعرف يختار ملف. */
   try{ if(window.satClose) window.satClose(); }catch(e){}
@@ -10758,6 +10773,33 @@ function chainStats(pts){
   }
   return o;
 }
+window.__measSel=-1;                 /* w41: المقاس المحدد (رقمه في measureDone) */
+function __measSelClear(){
+  try{ if(window.__measSel!==-1){ window.__measSel=-1; try{ draw(); }catch(e){} } }catch(e){}
+  try{ var p=document.getElementById('meas'); if(p && !measuring) p.classList.remove('open'); }catch(e){}
+}
+function measHitTest(cx,cy){
+  try{
+    if(!measureDone || !measureDone.length) return -1;
+    var r=cv.getBoundingClientRect(), px=cx-r.left, py=cy-r.top;
+    var best=-1, bestD=18;
+    for(var i=0;i<measureDone.length;i++){
+      var ch=measureDone[i]; if(!ch||ch.length<2) continue;
+      for(var j=1;j<ch.length;j++){
+        var a=toScreen(ch[j-1][0],ch[j-1][1]), b=toScreen(ch[j][0],ch[j][1]);
+        var vx=b[0]-a[0], vy=b[1]-a[1], L2=vx*vx+vy*vy;
+        var t=L2>0?((px-a[0])*vx+(py-a[1])*vy)/L2:0; if(t<0)t=0; if(t>1)t=1;
+        var qx=a[0]+t*vx, qy=a[1]+t*vy;
+        var d=Math.hypot(px-qx,py-qy);
+        if(d<bestD){ bestD=d; best=i; }
+      }
+      /* الرقم نفسه: منتصف الضلع الأخير */
+      var a2=toScreen(ch[ch.length-2][0],ch[ch.length-2][1]), b2=toScreen(ch[ch.length-1][0],ch[ch.length-1][1]);
+      if(Math.hypot(px-(a2[0]+b2[0])/2, py-(a2[1]+b2[1])/2)<30){ if(best<0) best=i; }
+    }
+    return best;
+  }catch(e){ return -1; }
+}
 function measureStats(){ return chainStats(measurePts); }
 /* ===== w39: مقابض القياس — النقطتين بيتسحبوا بالصباع ===== */
 window.__measDrag=null;
@@ -12125,7 +12167,25 @@ document.getElementById('unitSel').addEventListener('change',function(e){
 document.querySelector('#meas .row').addEventListener('click',function(e){
   var b=e.target.closest('[data-m]'); if(!b) return;
   var m=b.getAttribute('data-m');
-  if(m==='clear'){ measurePts=[]; measureDone=[]; try{ window.__measLast=null; window.__measChain=false; }catch(e){} updateMeasure(); draw(); }
+  if(m==='clear'){
+    /* w41: «مسح» بيمسح المقاس المتحدد بس */
+    if(window.__measSel>=0 && measureDone[window.__measSel]){
+      measureDone.splice(window.__measSel,1);
+      window.__measSel=-1;
+      try{ window.__measLast=measureDone.length?measureDone[measureDone.length-1].slice():null; }catch(e){}
+      measurePts=[];
+      try{ toast('المقاس اتمسح'); }catch(e){}
+    } else if(measurePts.length){ measurePts=[]; }
+    else { try{ toast('دوس على المقاس اللي عايز تمسحه الأول'); }catch(e){} }
+    try{ updateMeasure(); }catch(e){}
+    draw();
+  }
+  else if(m==='clearall'){
+    measurePts=[]; measureDone=[]; window.__measSel=-1;
+    try{ window.__measLast=null; window.__measChain=false; }catch(e){}
+    try{ toast('كل المقاسات اتمسحت'); }catch(e){}
+    updateMeasure(); draw();
+  }
   else if(m==='undo'){
     if(measurePts.length){ measurePts.pop(); toast('اتشال آخر نقطة'); }
     else if(measureDone.length){ measureDone.pop(); toast('اتشال آخر مقاس'); }
@@ -15574,6 +15634,7 @@ window.__dwgConv=function(ab){
     try{ t.run(); }catch(e){ toast('مقدرتش أفتح الأداة'); }
   }
   window.__dsokyCat=function(name,el){
+    try{ __measSelClear(); }catch(e){}
     try{ window.__eraseMode=false; }catch(e){}
     var wasOn=false;
     try{ wasOn=!!(el&&el.classList&&el.classList.contains('on')); }catch(e){}
