@@ -2632,8 +2632,9 @@ function loupeDot(){
   const k=loupeEl.width/LOUPE_CSS, c=loupeEl.width/2;
   const L=11*k, G=Math.max(1,1.15*k);
   lctx.save();
-  /* علامة + رفيعة بيضا بس — من غير هالة ولا إطار */
-  lctx.strokeStyle='rgba(255,255,255,.92)'; lctx.lineWidth=G; lctx.lineCap='butt';
+  /* علامة + رفيعة بس — بتخضر لما السناب يلزق في نقطة، وجوه العدسة مش على الهدف */
+  let __hit=false; try{ __hit=!!snapHit; }catch(e){}
+  lctx.strokeStyle=__hit?'rgba(0,230,118,.95)':'rgba(255,255,255,.92)'; lctx.lineWidth=G; lctx.lineCap='butt';
   lctx.beginPath();
   lctx.moveTo(c-L,c); lctx.lineTo(c+L,c);
   lctx.moveTo(c,c-L); lctx.lineTo(c,c+L);
@@ -2734,11 +2735,15 @@ function showLoupe(clientX,clientY,wx,wy){
     try{ lctx.drawImage(cv, sx-half, sy-half, half*2, half*2, 0,0, loupeEl.width, loupeEl.height); }catch(e){}
     loupeDot();
   }
-  /* العدسة فوق الصباع عشان الصباع ما يغطيهاش، وبتبقى جوه الشاشة على طول */
+  /* العدسة فوق النقطة بمسافة ٢٦ بكسل عشان ما تغطيش النقطة اللي بيتحددها.
+     لو مفيش مكان فوق، تنزل تحت النقطة. وجوه الشاشة على طول. */
   let left=Math.round(clientX-LOUPE_CSS/2);
   left=Math.max(8,Math.min((window.innerWidth||360)-LOUPE_CSS-8,left));
-  let top=Math.round(clientY-LOUPE_CSS-28);
   const topMin=Math.round(r.top)+6;
+  const botMax=(window.innerHeight||800)-LOUPE_CSS-8;
+  let top=Math.round(clientY-LOUPE_CSS-26);
+  if(top<topMin) top=Math.round(clientY+26);          /* مفيش مكان فوق: تحت النقطة */
+  if(top>botMax) top=Math.max(topMin,botMax);
   if(top<topMin) top=topMin;
   loupeEl.style.left=left+'px'; loupeEl.style.top=top+'px';
   loupeEl.style.display='block';
@@ -3536,34 +3541,17 @@ function draw(){
   if(window.__pickMark && (pickLive()||drawing.active)){
     const pm=window.__pickMark;
     const q=toScreen(pm.x,pm.y);
-    /* العلامة على النقطة نفسها — مفيش إزاحة بصرية */
-    const big=!!pm.centre || !!window.__tablePick;   /* علامة المركز / اختيار نقط الجدول: أكبر وأوضح */
-    const arm=big?11:6, ring=big?9:0;
-    ctx.save();
-    ctx.lineCap='round';
-    if(big){
-      ctx.strokeStyle='rgba(0,0,0,0.55)'; ctx.lineWidth=3.6;
-      ctx.beginPath();
-      ctx.moveTo(q[0]-arm,q[1]); ctx.lineTo(q[0]+arm,q[1]);
-      ctx.moveTo(q[0],q[1]-arm); ctx.lineTo(q[0],q[1]+arm);
-      ctx.stroke();
-    }
-    ctx.strokeStyle='rgba(255,255,255,0.88)'; ctx.lineWidth=1.2;
-    ctx.beginPath();
-    ctx.moveTo(q[0]-arm,q[1]); ctx.lineTo(q[0]+arm,q[1]);
-    ctx.moveTo(q[0],q[1]-arm); ctx.lineTo(q[0],q[1]+arm);
-    if(ring){ ctx.moveTo(q[0]+ring,q[1]); ctx.arc(q[0],q[1],ring,0,Math.PI*2); }
-    ctx.stroke();
-    ctx.fillStyle='rgba(0,230,118,0.95)';
-    ctx.beginPath(); ctx.arc(q[0],q[1],1.8,0,Math.PI*2); ctx.fill();
+    /* مفيش أي علامة على النقطة نفسها: لا نقطة بيضا ولا + ولا دايرة.
+       اللي بيفضل بس كلمة «مركز» فوق النقطة بـ٢٢ بكسل عشان تعرف إن السناب لزق. */
     if(pm.centre){
+      ctx.save();
       ctx.fillStyle='#00e676'; ctx.font='700 11px system-ui,sans-serif';
       ctx.textAlign='center';
-      var lx=Math.max(26, Math.min((cv.clientWidth||360)-26, q[0]));   /* الكلمة تفضل باينة على طرف الشاشة */
-      ctx.fillText('مركز', lx, Math.max(14, q[1]-17));
+      const lx=Math.max(26, Math.min((cv.clientWidth||360)-26, q[0]));
+      ctx.fillText('مركز', lx, Math.max(14, q[1]-22));
       ctx.textAlign='start';
+      ctx.restore();
     }
-    ctx.restore();
   }
 }
 
@@ -5673,8 +5661,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=409;
-var APP_TAG='w27';   /* لافتة نسخة الويب بس — الرقم 409 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=410;
+var APP_TAG='w28';   /* لافتة نسخة الويب بس — الرقم 409 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -8036,6 +8024,9 @@ function bootRestore(){
 
 var PSTACK=[];
 function openPanel(title,html){
+  /* لو شاشة القمر الصناعي مفتوحة، تتقفل الأول — هي z-index أعلى من اللوحة،
+     وكانت بتغطي قايمة الرسومات فمش بيعرف يختار ملف. */
+  try{ if(window.satClose) window.satClose(); }catch(e){}
   var pnl=document.getElementById('panel');
   /* لو فيه لوحة مفتوحة، احفظها عشان زر ✕ يرجع لها */
   if(pnl.classList.contains('open')){
@@ -21703,9 +21694,9 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
       if(pinch || !pickLive()) return hide();
       var r=cv.getBoundingClientRect(), t=pickClientXY(e), w=toWorld(t[0]-r.left,t[1]-r.top);
       var p=applySnap(w[0],w[1])||w, q=toScreen(p[0],p[1]);
-      ar.style.transform='translate('+(r.left+q[0])+'px,'+(r.top+q[1])+'px)';
-      ar.firstChild.setAttribute('fill', snapHit?'#00e676':'#fff');
-      ar.style.display='block';
+      /* السهم الأبيض اللي كان بيترسم على النقطة اتشال: كان بيغطي اللي هو بيحدده.
+         العدسة بس هي اللي بتفضل، ومرفوعة فوق النقطة مش فوقها. */
+      ar.style.display='none';
       if(loupeOn) showLoupe(r.left+q[0], r.top+q[1]);
     }catch(x){ hide(); }
   }
@@ -21807,7 +21798,7 @@ html.bw #cr a{color:#1b64a8!important}
   }
 
   var S={on:false,lat:30.0,lon:31.0,z:17,crs:'22992',cal:null,tiles:new Map(),err:0,ok:0,
-         drag:null,meas:[],calib:[],mode:'',status:'',bounds:null};
+         drag:null,meas:[],calib:[],mode:'',status:'',bounds:null,show:false};
   window.__sat=S;
 
   function cv(){ return document.getElementById('satCv'); }
@@ -21850,8 +21841,8 @@ html.bw #cr a{color:#1b64a8!important}
     document.body.appendChild(d);
     document.getElementById('satClose').addEventListener('click',function(){ close(); });
     document.getElementById('satFit').addEventListener('click',function(){ fitToDrawing(); });
-    document.getElementById('satZin').addEventListener('click',function(){ S.z=Math.min(21,S.z+1); draw(); });
-    document.getElementById('satZout').addEventListener('click',function(){ S.z=Math.max(3,S.z-1); draw(); });
+    document.getElementById('satZin').addEventListener('click',function(){ S.z=Math.min(21,S.z+1); schedule(); });
+    document.getElementById('satZout').addEventListener('click',function(){ S.z=Math.max(3,S.z-1); schedule(); });
     document.getElementById('satCrs').addEventListener('click',function(){ cycleCrs(); });
     document.getElementById('satCal').addEventListener('click',function(){ startCal(); });
     document.getElementById('satMeas').addEventListener('click',function(){ toggleMeas(); });
@@ -21887,7 +21878,7 @@ html.bw #cr a{color:#1b64a8!important}
       +'<button id="satRetry" type="button" style="padding:7px 12px;border:0;border-radius:8px;background:#2f6fd0;color:#fff;font:700 12.5px system-ui">جرّب تاني</button>';
     m.style.display='block';
     var b=document.getElementById('satRetry');
-    if(b) b.addEventListener('click',function(){ m.__net=0; m.style.display='none'; S.err=0; S.ok=0; S.tiles.clear(); draw(); });
+    if(b) b.addEventListener('click',function(){ m.__net=0; m.style.display='none'; S.err=0; S.ok=0; S.tiles.clear(); schedule(); });
   }
   function msg(t,ms){
     var m=document.getElementById('satMsg'); if(!m) return;
@@ -21898,18 +21889,25 @@ html.bw #cr a{color:#1b64a8!important}
   }
 
   /* ---------- حدود الرسمة ---------- */
+  var __bc={n:-1,b:null};
   function bounds(){
     var sh=(window.__getShapes?window.__getShapes():[]); if(!sh.length) return null;
-    var x0=1e18,y0=1e18,x1=-1e18,y1=-1e18,n=Math.min(sh.length,80000);
+    if(__bc.n===sh.length && __bc.b) return __bc.b;
+    var x0=1e18,y0=1e18,x1=-1e18,y1=-1e18,n=sh.length;
     for(var i=0;i<n;i++){
-      var s=sh[i], b=s&&s.b;
+      var s=sh[i]; if(!s) continue;
+      var b=s.b;
       if(b){ if(b[0]<x0)x0=b[0]; if(b[1]<y0)y0=b[1]; if(b[2]>x1)x1=b[2]; if(b[3]>y1)y1=b[3]; continue; }
-      if(s&&s.pts){ for(var k=0;k<s.pts.length;k++){ var p=s.pts[k];
+      if(s.pts){ for(var k=0;k<s.pts.length;k++){ var p=s.pts[k];
         if(p[0]<x0)x0=p[0]; if(p[0]>x1)x1=p[0]; if(p[1]<y0)y0=p[1]; if(p[1]>y1)y1=p[1]; } }
-      else if(s&&s.c){ if(s.c[0]<x0)x0=s.c[0]; if(s.c[0]>x1)x1=s.c[0]; if(s.c[1]<y0)y0=s.c[1]; if(s.c[1]>y1)y1=s.c[1]; }
+      else if(s.c){ var rr=Math.abs(s.r||0);
+        if(s.c[0]-rr<x0)x0=s.c[0]-rr; if(s.c[0]+rr>x1)x1=s.c[0]+rr;
+        if(s.c[1]-rr<y0)y0=s.c[1]-rr; if(s.c[1]+rr>y1)y1=s.c[1]+rr; }
+      else if(s.p){ if(s.p[0]<x0)x0=s.p[0]; if(s.p[0]>x1)x1=s.p[0]; if(s.p[1]<y0)y0=s.p[1]; if(s.p[1]>y1)y1=s.p[1]; }
     }
-    if(!isFinite(x0)||!isFinite(x1)) return null;
-    return [x0,y0,x1,y1];
+    if(!isFinite(x0)||!isFinite(x1)||x1<x0) return null;
+    __bc.n=sh.length; __bc.b=[x0,y0,x1,y1];
+    return __bc.b;
   }
 
   /* ---------- التحويل: رسمة -> شاشة ---------- */
@@ -21957,7 +21955,7 @@ html.bw #cr a{color:#1b64a8!important}
         var at=document.getElementById('satAttr'); if(at) at.style.display='none';
         var nt=document.getElementById('satNet'); if(nt) nt.style.display='none';
         msg('الصورة اتحطت على حدود الرسمة — ظبطها بالأسهم لو محتاجة',6000);
-        draw();
+        schedule();
       };
       im.onerror=function(){ msg('مش عارف أقرا الصورة دي — جرّب صورة JPG أو PNG',5000); };
       im.src=rd.result;
@@ -21989,27 +21987,27 @@ html.bw #cr a{color:#1b64a8!important}
         }
       }
     }catch(e){}
-    if(!quiet) draw();
+    if(!quiet) schedule();
   }
   function imgShift(fx,fy){
     if(!S.img) return;
     var dLat=(S.img.n-S.img.s)*fy, dLon=(S.img.e-S.img.w)*fx;
     S.img.n+=dLat; S.img.s+=dLat; S.img.w+=dLon; S.img.e+=dLon;
-    draw();
+    schedule();
   }
   function imgScale(k){
     if(!S.img) return;
     var cLat=(S.img.n+S.img.s)/2, cLon=(S.img.e+S.img.w)/2;
     var hh=(S.img.n-S.img.s)/2*k, hw=(S.img.e-S.img.w)/2*k;
     S.img.n=cLat+hh; S.img.s=cLat-hh; S.img.e=cLon+hw; S.img.w=cLon-hw;
-    draw();
+    schedule();
   }
   function imgClear(){
     S.img=null;
     var bar=document.getElementById('satImgBar'); if(bar) bar.style.display='none';
     var at=document.getElementById('satAttr'); if(at) at.style.display='';
     var nt=document.getElementById('satNet'); if(nt) nt.style.display='';
-    draw();
+    schedule();
   }
 
   /* ---------- البلاطات ---------- */
@@ -22022,15 +22020,160 @@ html.bw #cr a{color:#1b64a8!important}
     var im=new Image();
     im.crossOrigin='anonymous';
     im.__ok=false;
-    im.onload=function(){ im.__ok=true; S.ok++; if(S.on) draw(); };
-    im.onerror=function(){ im.__ok=false; im.__bad=true; S.err++; if(S.on) draw(); };
+    im.onload=function(){ im.__ok=true; S.ok++; if(S.on) schedule(); };
+    im.onerror=function(){ im.__ok=false; im.__bad=true; S.err++; if(S.on) schedule(); };
     im.src=tileUrl(z,x,y);
     S.tiles.set(k,im);
     if(S.tiles.size>240){ var it=S.tiles.keys(); for(var i=0;i<40;i++){ var kk=it.next().value; if(kk) S.tiles.delete(kk); } }
     return im;
   }
 
-  function draw(){
+  /* ---------- طبقة الرسمة ----------
+     المشكلة القديمة: كل بلاطة صورة جوية توصل، وكل حركة صباع، كانت بتعيد رسم
+     الرسمة كلها (لوب على 105 ألف عنصر + stroke). ده كان بيقفل الـ main thread
+     ثواني، فالصفحة تتجمّد ومحدش يقدر يزوّم ولا يحرّك.
+     الحل: هندسة الرسمة بتتحول مرة واحدة لـ Path2D بإحداثيات العالم، مقسّمة
+     شبكة 16×16، والرسم بعد كده بيرسم الخلايا الظاهرة بس (من غير أي لوب على
+     العناصر)، والبناء نفسه بيتم على دفعات على مدار كذا فريم. */
+  var G={cells:null,ptc:null,big:null,b:null,N:16,cw:1,ch:1,n:0,done:0,building:false,key:'',sh:null};
+  var __raf=0;
+
+  function shapesNow(){ try{ return (window.__getShapes?window.__getShapes():[])||[]; }catch(e){ return []; } }
+  function schedule(){ if(__raf) return; __raf=requestAnimationFrame(function(){ __raf=0; paint(); }); }
+  function geoB(s){
+    if(!s) return null;
+    if(s.b) return s.b;
+    if(s.pts&&s.pts.length){ var x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
+      for(var i=0;i<s.pts.length;i++){ var p=s.pts[i];
+        if(p[0]<x0)x0=p[0]; if(p[0]>x1)x1=p[0]; if(p[1]<y0)y0=p[1]; if(p[1]>y1)y1=p[1]; }
+      return [x0,y0,x1,y1]; }
+    if(s.c){ var r=Math.abs(s.r||0); return [s.c[0]-r,s.c[1]-r,s.c[0]+r,s.c[1]+r]; }
+    if(s.p) return [s.p[0],s.p[1],s.p[0],s.p[1]];
+    return null;
+  }
+  function gridKey(){
+    var b=S.bounds||bounds();
+    var n=0; try{ n=shapesNow().length; }catch(e){}
+    return (b?b[0]+','+b[1]+','+b[2]+','+b[3]:'-')+'|'+n;
+  }
+  function cellOf(x,y){
+    var b=G.b, N=G.N, i=Math.floor((x-b[0])/G.cw), j=Math.floor((y-b[1])/G.ch);
+    if(!(i>=0)) i=0; if(i>N-1) i=N-1; if(!(j>=0)) j=0; if(j>N-1) j=N-1;
+    return j*N+i;
+  }
+  function startGrid(){
+    var b=S.bounds||bounds();
+    var sh=shapesNow();
+    if(!b||!sh.length){ G.cells=null; G.building=false; G.key=''; return; }
+    G.b=b; G.N=16;
+    G.cw=Math.max(1e-9,(b[2]-b[0])/G.N); G.ch=Math.max(1e-9,(b[3]-b[1])/G.N);
+    G.cells=new Array(G.N*G.N); G.ptc=new Array(G.N*G.N);
+    try{ G.big=new Path2D(); }catch(e){ G.big=null; }
+    G.sh=sh; G.n=sh.length; G.done=0; G.building=true; G.key=gridKey();
+    stepGrid();
+  }
+  /* بناء الشبكة على دفعات: كل فريم بياخد ~12 ملّي ثانية ويسيب الباقي للفريم اللي بعده */
+  function stepGrid(){
+    if(!G.building) return;
+    var sh=G.sh, t0=performance.now(), i=G.done;
+    for(; i<G.n; i++){
+      if((i&255)===0 && (performance.now()-t0)>12) break;
+      var s=sh[i]; if(!s) continue;
+      var k=s.kind;
+      if(k==='point'){
+        if(!s.p) continue;
+        var ci=cellOf(s.p[0],s.p[1]);
+        var arr=G.ptc[ci]||(G.ptc[ci]=[]); arr.push(s.p[0],s.p[1]);
+        continue;
+      }
+      var gb=geoB(s); if(!gb) continue;
+      var tgt;
+      if((gb[2]-gb[0])>G.cw*1.5 || (gb[3]-gb[1])>G.ch*1.5){ tgt=G.big; }
+      else { var cc=cellOf((gb[0]+gb[2])/2,(gb[1]+gb[3])/2); tgt=G.cells[cc]||(G.cells[cc]=new Path2D()); }
+      if(!tgt) continue;
+      if(k==='line'||k==='poly'||k==='xline'){
+        var p=s.pts; if(!p||p.length<2) continue;
+        tgt.moveTo(p[0][0],p[0][1]);
+        for(var q=1;q<p.length;q++) tgt.lineTo(p[q][0],p[q][1]);
+        if(s.closed) tgt.closePath();
+      } else if(k==='circle'||k==='arc'||k==='donut'){
+        if(!s.c) continue;
+        var r=Math.abs(s.r||0); if(!(r>0)) continue;
+        tgt.moveTo(s.c[0]+r,s.c[1]); tgt.arc(s.c[0],s.c[1],r,0,Math.PI*2);
+      }
+    }
+    G.done=i;
+    if(i>=G.n){ G.building=false; LAY.key=''; }
+    schedule();
+    if(G.building) requestAnimationFrame(stepGrid);
+  }
+  function invA(A,X,Y){
+    var det=A.ux*A.vy-A.vx*A.uy; if(!(Math.abs(det)>1e-12)) return null;
+    var x=X-A.ox, y=Y-A.oy;
+    return [ A.E0+(x*A.vy-y*A.vx)/det, A.N0+(y*A.ux-x*A.uy)/det ];
+  }
+
+  /* ---------- طبقة الرسمة المرسومة مرة واحدة ----------
+     لو رسمنا الـ Path2D على الشاشة كل فريم، الرسمة الكبيرة (105 ألف عنصر) بتاخد
+     ثانية+ كل فريم. فبنرسمها في كنفس مخفي مرة واحدة لكل عرض، وبعد كده الفريم
+     كله بيبقى drawImage واحد. وانت بتحرّك، بنزحزح الصورة القديمة من غير إعادة
+     رسم، وأول ما تسيب، بتترسم مرة واحدة بالعرض الجديد. */
+  var LAY={cv:null,ctx:null,key:'',queue:null,qi:0,busy:false,A:null,lz:0,llat:0,llon:0,vi:null};
+  function layCtx(w,h,dpr){
+    if(!LAY.cv){ try{ LAY.cv=document.createElement('canvas'); }catch(e){ LAY.cv=null; } }
+    if(!LAY.cv) return null;
+    var W=Math.round(w*dpr), H=Math.round(h*dpr);
+    if(LAY.cv.width!==W||LAY.cv.height!==H){ LAY.cv.width=W; LAY.cv.height=H; LAY.ctx=null; }
+    if(!LAY.ctx) LAY.ctx=LAY.cv.getContext('2d');
+    return LAY.ctx;
+  }
+  function layKey(){
+    var c=cv();
+    return [S.z, S.lat.toFixed(6), S.lon.toFixed(6), S.crs, S.cal?'1':'0', S.show?'1':'0',
+            c?c.clientWidth:0, c?c.clientHeight:0].join('|');
+  }
+  function layStart(A){
+    var c=cv(); if(!c) return;
+    var w=c.clientWidth||1, h=c.clientHeight||1, dpr=Math.min(2,window.devicePixelRatio||1);
+    var g=layCtx(w,h,dpr); if(!g) return;
+    g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,LAY.cv.width,LAY.cv.height);
+    LAY.A=A; LAY.lz=S.z; LAY.llat=S.lat; LAY.llon=S.lon; LAY.key=layKey();
+    LAY.queue=[]; LAY.qi=0; LAY.vi=null;
+    var c1=invA(A,0,0), c2=invA(A,w,0), c3=invA(A,0,h), c4=invA(A,w,h);
+    if(c1&&c2&&c3&&c4){
+      var ex0=Math.min(c1[0],c2[0],c3[0],c4[0]), ex1=Math.max(c1[0],c2[0],c3[0],c4[0]);
+      var ny0=Math.min(c1[1],c2[1],c3[1],c4[1]), ny1=Math.max(c1[1],c2[1],c3[1],c4[1]);
+      var i0=Math.floor((ex0-G.b[0])/G.cw), i1=Math.floor((ex1-G.b[0])/G.cw);
+      var j0=Math.floor((ny0-G.b[1])/G.ch), j1=Math.floor((ny1-G.b[1])/G.ch);
+      if(i0<0) i0=0; if(j0<0) j0=0;
+      if(i1>G.N-1) i1=G.N-1; if(j1>G.N-1) j1=G.N-1;
+      if(i1>=i0 && j1>=j0){
+        for(var jj=j0;jj<=j1;jj++) for(var ii=i0;ii<=i1;ii++) LAY.queue.push(jj*G.N+ii);
+        LAY.vi=[i0,i1,j0,j1];
+      }
+    }
+    LAY.queue.push(-1);                       /* -1 = العناصر الكبيرة اللي بتاخد الشاشة كلها */
+    LAY.busy=true;
+    layStep();
+  }
+  function layStep(){
+    if(!LAY.busy) return;
+    var A=LAY.A; if(!A||!LAY.ctx){ LAY.busy=false; return; }
+    var dpr=Math.min(2,window.devicePixelRatio||1), g=LAY.ctx, t0=performance.now();
+    var sc=Math.hypot(A.ux,A.uy)||1;
+    g.setTransform(dpr*A.ux, dpr*A.uy, dpr*A.vx, dpr*A.vy,
+      dpr*(A.ox-A.E0*A.ux-A.N0*A.vx), dpr*(A.oy-A.E0*A.uy-A.N0*A.vy));
+    g.lineWidth=1.6/sc; g.lineJoin='round'; g.lineCap='round'; g.strokeStyle='#ff3b6b';
+    while(LAY.qi<LAY.queue.length && (performance.now()-t0)<12){
+      var ci=LAY.queue[LAY.qi++];
+      if(ci<0){ if(G.big) g.stroke(G.big); }
+      else { var pp=G.cells[ci]; if(pp) g.stroke(pp); }
+    }
+    if(LAY.qi<LAY.queue.length){ schedule(); requestAnimationFrame(layStep); }
+    else { LAY.busy=false; schedule(); }
+  }
+
+  function paint(){
     var c=cv(); if(!c) return;
     var w=c.clientWidth||1, h=c.clientHeight||1;
     var dpr=Math.min(2,window.devicePixelRatio||1);
@@ -22040,22 +22183,20 @@ html.bw #cr a{color:#1b64a8!important}
     g.clearRect(0,0,w,h);
     g.fillStyle='#0e1319'; g.fillRect(0,0,w,h);
 
-    /* الصور الجوية */
+    /* 1) الصور الجوية (أو صورة المستخدم) */
     var cen=mWorld(S.lat,S.lon,S.z);
     var z=S.z, T=256;
     var x0=Math.floor((cen[0]-w/2)/T), x1=Math.floor((cen[0]+w/2)/T);
     var y0=Math.floor((cen[1]-h/2)/T), y1=Math.floor((cen[1]+h/2)/T);
-    var n=Math.pow(2,z), shown=0, bad=0, asked=0;
-    /* صورة المستخدم: بتتحط مكان البلاطات بالظبط */
-    var __imgDrawn=false;
+    var n=Math.pow(2,z), shown=0, bad=0, asked=0, imgDrawn=false;
     if(S.img && S.img.ok){
       var iq=ll2px(S.img.n,S.img.w,w,h), iq2=ll2px(S.img.s,S.img.e,w,h);
       var ix=Math.min(iq[0],iq2[0]), iy=Math.min(iq[1],iq2[1]);
       var iw=Math.abs(iq2[0]-iq[0]), ih=Math.abs(iq2[1]-iq[1]);
-      if(iw>1 && ih>1){ try{ g.drawImage(S.img.el, ix,iy,iw,ih); __imgDrawn=true; }catch(e){} }
-      if(__imgDrawn) msg('');
+      if(iw>1 && ih>1){ try{ g.drawImage(S.img.el, ix,iy,iw,ih); imgDrawn=true; }catch(e){} }
+      if(imgDrawn) msg('');
     }
-    for(var tx=x0;tx<=x1 && !__imgDrawn;tx++){
+    for(var tx=x0;tx<=x1 && !imgDrawn;tx++){
       for(var ty=y0;ty<=y1;ty++){
         if(ty<0||ty>=n) continue;
         var wx=((tx%n)+n)%n;
@@ -22066,66 +22207,50 @@ html.bw #cr a{color:#1b64a8!important}
         else if(im.__bad) bad++;
       }
     }
-    if(asked && !shown){
-      if(bad>=asked) netFail();
-      else msg('بتحمّل الصور الجوية…',0);
-    } else if(shown){ msg(''); }
+    if(asked && !shown && !imgDrawn){
+      if(bad>=asked) netFail(); else msg('بتحمّل الصور الجوية…',0);
+    } else if(shown || imgDrawn){ msg(''); }
 
-    /* الرسمة */
+    /* 2) الرسمة: صورة جاهزة (طبقة) — الفريم كله drawImage واحد */
     var A=affine(w,h);
-    if(A){
-      var sh=(window.__getShapes?window.__getShapes():[]);
-      g.save();
-      g.lineWidth=1.6; g.lineJoin='round';
-      g.strokeStyle='#ff3b6b'; g.shadowColor='#000'; g.shadowBlur=2;
-      g.beginPath();
-      /* ميزانية رسم: الرسمة الكبيرة بتترسم على دفعات، واللي بره الشاشة مايتحسبش */
-      var BUDGET=26000, drew=0, inBatch=0;
-      var vb=[-40,-40,w+40,h+40];
-      var n2=sh.length;
-      for(var i=0;i<n2 && drew<BUDGET;i++){
-        var s=sh[i]; if(!s) continue;
-        var k=s.kind;
-        if(s.b){ var b1=s.b;
-          /* الحدود بالعالم مش بالبكسل: بنحوّلها للشاشة الأول (التحويل خطي فالأركان كفاية) */
-          var sx1=A.X(b1[0],b1[1]), sy1=A.Y(b1[0],b1[1]), sx2=A.X(b1[2],b1[3]), sy2=A.Y(b1[2],b1[3]);
-          var mnx=sx1<sx2?sx1:sx2, mxx=sx1<sx2?sx2:sx1, mny=sy1<sy2?sy1:sy2, mxy=sy1<sy2?sy2:sy1;
-          if(mxx<vb[0]||mnx>vb[2]||mxy<vb[1]||mny>vb[3]) continue; }
-        if(k==='line'||k==='poly'||k==='xline'){
-          var p=s.pts; if(!p||!p.length) continue;
-          var x0=A.X(p[0][0],p[0][1]), y0=A.Y(p[0][0],p[0][1]);
-          if(!isFinite(x0)||!isFinite(y0)) continue;      /* نقطة بايظة بتلغي المسار كله */
-          g.moveTo(x0,y0);
-          for(var q=1;q<p.length;q++){
-            var qx=A.X(p[q][0],p[q][1]), qy=A.Y(p[q][0],p[q][1]);
-            if(!isFinite(qx)||!isFinite(qy)) continue;
-            g.lineTo(qx,qy);
+    if(A && S.show){
+      var kk=gridKey();
+      if(kk!==G.key){ G.building=false; startGrid(); }
+      if(!G.building && G.cells){
+        var lk=layKey();
+        if(lk!==LAY.key){
+          /* وانت بتحرّك بنفس التكبير: نزحزح الطبقة القديمة بدل ما نعيد رسمها */
+          var reuse=(LAY.ctx && LAY.lz===S.z && S.drag && LAY.key);
+          if(!reuse) layStart(A);
+        }
+        if(LAY.ctx){
+          var dx=0, dy=0;
+          if(LAY.lz===S.z){
+            var c0=mWorld(LAY.llat,LAY.llon,S.z), c1=mWorld(S.lat,S.lon,S.z);
+            dx=c0[0]-c1[0]; dy=c0[1]-c1[1];
           }
-          if(s.closed) g.closePath();
-          drew++;
-          if((++inBatch%4000)===0){ g.stroke(); g.beginPath(); }
-        } else if(k==='circle'||k==='arc'||k==='donut'){
-          if(!s.c) continue;
-          var cx=A.X(s.c[0],s.c[1]), cy=A.Y(s.c[0],s.c[1]);
-          if(!isFinite(cx)||!isFinite(cy)) continue;
-          var rr=Math.abs((s.r||0)*Math.hypot(A.ux,A.uy));
-          if(rr<0.4) continue;
-          g.moveTo(cx+rr,cy); g.arc(cx,cy,rr,0,Math.PI*2);
-          drew++;
-          if((++inBatch%4000)===0){ g.stroke(); g.beginPath(); }
-        } else if(k==='point'){
-          if(!s.p) continue;
-          var px=A.X(s.p[0],s.p[1]), py=A.Y(s.p[0],s.p[1]);
-          if(!isFinite(px)||!isFinite(py)) continue;
-          if(px<vb[0]||px>vb[2]||py<vb[1]||py>vb[3]) continue;
-          g.moveTo(px+2.6,py); g.arc(px,py,2.6,0,Math.PI*2);
-          drew++;
+          g.save(); g.setTransform(dpr,0,0,dpr,0,0);
+          try{ g.drawImage(LAY.cv, dx, dy, w, h); }catch(e){}
+          g.restore();
+        }
+        /* النقط: دوائر ثابتة الحجم على الشاشة */
+        var vv=LAY.vi;
+        if(vv){
+          g.save(); g.fillStyle='#ff3b6b';
+          for(var jp=vv[2];jp<=vv[3];jp++){
+            for(var ip=vv[0];ip<=vv[1];ip++){
+              var pa=G.ptc[jp*G.N+ip]; if(!pa) continue;
+              for(var q3=0;q3<pa.length;q3+=2){
+                var px3=A.X(pa[q3],pa[q3+1]), py3=A.Y(pa[q3],pa[q3+1]);
+                if(px3<-6||px3>w+6||py3<-6||py3>h+6) continue;
+                g.beginPath(); g.arc(px3,py3,2.6,0,Math.PI*2); g.fill();
+              }
+            }
+          }
+          g.restore();
         }
       }
-      g.stroke();
-      /* الرسمة كلها لو صغيرة على الشاشة: علامة عند مركزها */
-      g.restore();
-    } else {
+    } else if(!A){
       msg('مفيش رسمة مفتوحة — افتح ملف الأول.',0);
     }
 
@@ -22176,7 +22301,7 @@ html.bw #cr a{color:#1b64a8!important}
     var cen=mWorld(S.drag.lat,S.drag.lon,S.z);
     var ll=mInv(cen[0]-dx,cen[1]-dy,S.z);
     S.lat=Math.max(-85,Math.min(85,ll[0])); S.lon=ll[1];
-    draw();
+    schedule();
   }
   function up(e){
     var d=S.drag; S.drag=null;
@@ -22205,7 +22330,7 @@ html.bw #cr a{color:#1b64a8!important}
         S.calPending.px=px; S.calPending.py=py;
         S.calib.push({px:px,py:py});
         msg('دلوقتي دوس على نفس النقطة في الصورة الجوية',6000);
-        draw(); return;
+        schedule(); return;
       }
       var pend=S.calPending; S.calPending=null;
       S.calib[S.calib.length-1].px=pend.px; S.calib[S.calib.length-1].py=pend.py;
@@ -22213,12 +22338,12 @@ html.bw #cr a{color:#1b64a8!important}
       S.calib[S.calib.length-1].E=pend.E; S.calib[S.calib.length-1].N=pend.N;
       if(S.calib.length>=2){ applyCal(); }
       else msg('نقطة واحدة اتاخدت — خد النقطة التانية عشان المعايرة تشتغل',5000);
-      draw(); return;
+      schedule(); return;
     }
     if(S.mode==='meas'){
       S.meas.push({px:px,py:py,lat:lat,lon:lon});
       if(S.meas.length>2) S.meas=[S.meas[1],S.meas[2]];
-      draw(); return;
+      schedule(); return;
     }
   }
 
@@ -22259,7 +22384,7 @@ html.bw #cr a{color:#1b64a8!important}
     document.getElementById('satMeas').style.background='#18202a';
     msg(S.mode==='cal'?'معايرة: دوس على نقطة معروفة في الرسمة، وبعدها نفس النقطة على الصورة الجوية. اعمل كده لنقطتين.':null,0);
     if(!S.mode) msg('');
-    draw();
+    schedule();
   }
   function toggleMeas(){
     S.mode=(S.mode==='meas')?'':'meas'; S.meas=[]; S.calib=[]; S.calPending=null;
@@ -22267,12 +22392,12 @@ html.bw #cr a{color:#1b64a8!important}
     document.getElementById('satCal').style.background='#18202a';
     msg(S.mode==='meas'?'قياس على الصورة: دوس نقطتين، المسافة بالمتر الحقيقي على الأرض.':null,0);
     if(!S.mode) msg('');
-    draw();
+    schedule();
   }
 
-  function fitToDrawing(){
+  function fitToDrawing(mark){
     S.bounds=bounds();
-    if(!S.bounds){ msg('مفيش رسمة مفتوحة — افتح ملف الأول.',4000); draw(); return; }
+    if(!S.bounds){ msg('مفيش رسمة مفتوحة — افتح ملف الأول.',4000); schedule(); return; }
     var b=S.bounds;
     var c=d2ll((b[0]+b[2])/2,(b[1]+b[3])/2);
     S.lat=c[0]; S.lon=c[1];
@@ -22283,7 +22408,8 @@ html.bw #cr a{color:#1b64a8!important}
     var px=Math.max(1,Math.hypot(p1[0]-p2[0],p1[1]-p2[1])*2);   /* قطر الرسمة بالبكسل عند z18 */
     var z=Math.round(18-Math.log(px/(w*0.55))/Math.LN2);
     S.z=Math.max(3,Math.min(20,z));
-    draw();
+    if(mark!==false) S.show=true;    /* هو اللي طلب الرسم على الصورة */
+    schedule();
   }
 
   function open(){
@@ -22291,12 +22417,13 @@ html.bw #cr a{color:#1b64a8!important}
     var d=document.getElementById('satOv');
     d.style.display='flex';
     S.on=true;
+    S.show=false;                    /* مفيش رسم على الصورة إلا لما هو يطلب */
     S.bounds=bounds();
     if(navigator.onLine===false){
       msg('مفيش إنترنت دلوقتي — الصور الجوية مش هتظهر. وصّل النت وافتح الشاشة تاني، والرسمة هتظهر في مكانها على الصورة.',0);
     } else if(!S.bounds){ msg('مفيش رسمة مفتوحة — افتح ملف الأول.',0); }
-    var c=cv();
-    setTimeout(function(){ draw(); fitToDrawing(); },30);
+    __bc.n=-1;
+    setTimeout(function(){ fitToDrawing(false); },30);
   }
   function close(){
     var d=document.getElementById('satOv');
@@ -22307,7 +22434,7 @@ html.bw #cr a{color:#1b64a8!important}
     var m=document.getElementById('satMsg');
     if(m){ m.__net=0; m.style.display='none'; }
     S.err=0; S.tiles.clear();
-    if(S.on) draw();
+    if(S.on) schedule();
   });
   window.satProbe=function(){
     try{
@@ -22326,6 +22453,16 @@ html.bw #cr a{color:#1b64a8!important}
     }catch(e){ return {error:String(e)}; }
   };
   window.satOpen=open; window.satClose=close;
+  /* أي دوسة على «أضف رسمة» أو اختيار ملف تقفل شاشة القمر الأول */
+  document.addEventListener('click',function(ev){
+    try{
+      var t=ev.target;
+      if(!t||!t.closest) return;
+      if(t.closest('label[for="fileDxf"],#fileDxf,[data-act="fileDxf"],#startPick,[data-act="open"]')){
+        if(S.on) close();
+      }
+    }catch(e){}
+  },true);
   window.satFitToDrawing=fitToDrawing;
 
   /* زر «القمر» في الشريط العلوي */
