@@ -3662,12 +3662,12 @@ let dragging=false,lastX=0,lastY=0,moved=false,downX=0,downY=0;
 /* ===== القياس: النقطة ما تتاخدش غير بضغطة طويلة =====
    الضغط الطويل = الصباع يستنى حوالي ٤٢٠ مللي وما يتحركش أكتر من ٩ بكسل.
    كده الزووم والتحريك ما بياخدوش نقط لوحدهم. */
-var MEAS_HOLD_MS=420, MEAS_SLOP=9;
+var MEAS_HOLD_MS=380, MEAS_SLOP=28;   /* الصباع بيرعش: ٢٨ بكسل مسموح */
 window.__measHoldReady=false;
 var __holdT=null, __holdX=0, __holdY=0;
 function __measHoldCancel(){
   if(__holdT){ try{ clearTimeout(__holdT); }catch(e){} __holdT=null; }
-  if(window.__measHoldReady){ window.__measHoldReady=false; try{ draw(); }catch(e){} }
+  if(window.__measHoldReady && !window.__measHoldSaved){ window.__measHoldReady=false; try{ draw(); }catch(e){} }
 }
 function __measHoldStart(e){
   __measHoldCancel();
@@ -3677,6 +3677,13 @@ function __measHoldStart(e){
     __holdT=null;
     window.__measHoldReady=true;
     try{ if(navigator.vibrate) navigator.vibrate(12); }catch(q){}
+    /* النقطة بتتسجل في اللحظة اللي الضغطة تكتمل — وانت لسه ماسك — فمهما حصل بعد كده مش بتضيع */
+    try{
+      var _p=pick;
+      if(_p && measuring && window.__measCommit && !window.__measHoldSaved){
+        if(window.__measCommit([_p[0],_p[1]])) window.__measHoldSaved=true;
+      }
+    }catch(q){}
     try{ draw(); }catch(q){}
   }, MEAS_HOLD_MS);
 }
@@ -4532,6 +4539,8 @@ window.__dsElemTool=function(){
 };
 function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) return;
   if(window.__dsElemTool()) v=false;   /* أدوات اختيار العنصر بتشتغل بدوسة واحدة */
+  /* في «قياس مسافة» مفيش أي تأكيد: الضغطة الطويلة بتحفظ النقطة على طول — مفيش شريط تأكيد */
+  try{ if(typeof measuring!=='undefined' && measuring && !window.__tablePick) v=false; }catch(e){}
 
   if(v){
     /* sit above whichever bottom panel is showing, so it is never hidden behind the measure panel */
@@ -4653,6 +4662,7 @@ cv.addEventListener('pointerup',e=>{
   pick=[p[0],p[1]];
   /* القياس: مجرد ما الصباع يتشال النقطة تتسجل — من غير «تأكيد النقطة» */
   if(measuring && !window.__tablePick && !window.__idMode && !(window.__dsElemTool && window.__dsElemTool())){
+    if(window.__measHoldSaved){ window.__measHoldSaved=false; window.__pickMark=null; try{ draw(); }catch(e){} return; }
     /* ضغطة قصيرة أو تحريك: مفيش نقطة ومفيش علامة */
     if(!__holdOK){ pick=null; snapHit=null; window.__pickMark=null; try{ draw(); }catch(e){} return; }
     try{ showPickBar(false); }catch(e){}
@@ -5796,8 +5806,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=417;
-var APP_TAG='w35';   /* لافتة نسخة الويب بس — الرقم 417 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=418;
+var APP_TAG='w36';   /* لافتة نسخة الويب بس — الرقم 418 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -21938,7 +21948,7 @@ html.bw #cr a{color:#1b64a8!important}
   }
 
   var S={on:false,lat:30.0,lon:31.0,z:17,zf:17,crs:'22992',cal:null,tiles:new Map(),err:0,ok:0,
-         drag:null,pinch:null,meas:[],calib:[],mode:'',status:'',bounds:null,show:false};
+         drag:null,pinch:null,move:false,moveT:null,meas:[],calib:[],mode:'',status:'',bounds:null,show:false};
   window.__sat=S;
 
   function cv(){ return document.getElementById('satCv'); }
@@ -22235,6 +22245,20 @@ html.bw #cr a{color:#1b64a8!important}
   function tileUrl(z,x,y){
     return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x;
   }
+  /* بلاطة بديلة من مستوى تاني متخزّن: بتتكبّر/بتتصغّر مكان الفاضية.
+     كده الإيماءة ما بتستناش النت — الخريطة تفضل متحركة ولو باهتة شوية. */
+  function drawCachedScaled(g,z,wx,ty,sx,sy,T){
+    for(var dz=1; dz<=5; dz++){
+      var pz=z-dz; if(pz<3) break;
+      var f=Math.pow(2,dz), px=Math.floor(wx/f), py=Math.floor(ty/f);
+      var im=S.tiles.get(pz+'/'+px+'/'+py);
+      if(im && im.__ok){
+        var size=T*f, offX=(wx-px*f)*T, offY=(ty-py*f)*T;
+        try{ g.drawImage(im, sx-offX, sy-offY, size, size); return true; }catch(e){ return false; }
+      }
+    }
+    return false;
+  }
   function getTile(z,x,y){
     var k=z+'/'+x+'/'+y, t=S.tiles.get(k);
     if(t) return t;
@@ -22261,6 +22285,9 @@ html.bw #cr a{color:#1b64a8!important}
 
   function shapesNow(){ try{ return (window.__getShapes?window.__getShapes():[])||[]; }catch(e){ return []; } }
   function schedule(){ if(__raf) return; __raf=requestAnimationFrame(function(){ __raf=0; paint(); }); }
+  /* إيماءة شغالة (سحب أو زووم): الرسمة بتتزحزح/بتتكبّر كصورة جاهزة، ومفيش إعادة رسم
+     للعناصر غير لما الصباع يهدى — ده اللي كان بيخلي القمر الصناعي يهنج */
+  function touchMove(){ S.move=true; try{ clearTimeout(S.moveT); }catch(e){} S.moveT=setTimeout(function(){ S.move=false; schedule(); },160); }
   function geoB(s){
     if(!s) return null;
     if(s.b) return s.b;
@@ -22432,6 +22459,7 @@ html.bw #cr a{color:#1b64a8!important}
         var sx=tx*T-cen[0]+w/2, sy=ty*T-cen[1]+h/2;
         if(im.__ok){ try{ g.drawImage(im,sx,sy,T,T); shown++; }catch(e){} }
         else if(im.__bad) bad++;
+        else if(S.move){ if(drawCachedScaled(g,z,wx,ty,sx,sy,T)) shown++; }   /* وانت بتزوّم: بلاطة متخزّنة مكبّرة */
       }
     }
     if(LOADST.file){
@@ -22450,24 +22478,26 @@ html.bw #cr a{color:#1b64a8!important}
         var lk=layKey();
         if(lk!==LAY.key){
           /* وانت بتحرّك بنفس التكبير: نزحزح الطبقة القديمة بدل ما نعيد رسمها */
-          var reuse=(LAY.ctx && LAY.lz===S.z && S.drag && LAY.key);
-          if(!reuse) layStart(A);
+          var reuse=(LAY.ctx && LAY.lz===S.z && (S.move || S.drag) && LAY.key);
+          if(!reuse && !(S.move && LAY.ctx)) layStart(A);   /* وانت بتحرك: مفيش إعادة رسم خالص */
         }
         if(LAY.ctx){
-          var dx=0, dy=0;
-          if(LAY.lz===S.z){
-            var c0=mWorld(LAY.llat,LAY.llon,S.z), c1=mWorld(S.lat,S.lon,S.z);
+          /* الطبقة متخزّنة عند تكبير LAY.lz. لو التكبير الحالي مختلف (بين مستويين، أو
+             عدّى مستوى وانت بتزوّم) بنكبّرها بنسبة K حوالين مركز الشاشة بدل ما نعيد رسمها. */
+          var dx=0, dy=0, K=__k;
+          if(LAY.lz!=null && isFinite(LAY.lz)){
+            var c0=mWorld(LAY.llat,LAY.llon,LAY.lz), c1=mWorld(S.lat,S.lon,LAY.lz);
             dx=c0[0]-c1[0]; dy=c0[1]-c1[1];
+            K=__k*Math.pow(2,S.z-LAY.lz);
           }
           g.save();
-          /* نفس تكبير الصورة (k): الرسمة لازم تتكبّر مع الصورة بالظبط، مش لوحدها */
-          g.setTransform(dpr*__k,0,0,dpr*__k, dpr*(w/2)*(1-__k), dpr*(h/2)*(1-__k));
+          g.setTransform(dpr*K,0,0,dpr*K, dpr*(w/2)*(1-K), dpr*(h/2)*(1-K));
           try{ g.drawImage(LAY.cv, dx, dy, w, h); }catch(e){}
           g.restore();
         }
-        /* النقط: دوائر ثابتة الحجم على الشاشة */
+        /* النقط: دوائر ثابتة الحجم على الشاشة — بتترسم لما الصباع يهدى بس */
         var vv=LAY.vi;
-        if(vv){
+        if(vv && !S.move){
           g.save(); g.fillStyle='#ff3b6b';
           for(var jp=vv[2];jp<=vv[3];jp++){
             for(var ip=vv[0];ip<=vv[1];ip++){
@@ -22550,6 +22580,7 @@ html.bw #cr a{color:#1b64a8!important}
   }
   function down(e){
     PT[e.pointerId]=rel(e);
+    touchMove();
     if(ptCount()>=2){
       var pr=ptPair();
       S.drag=null;
@@ -22567,6 +22598,7 @@ html.bw #cr a{color:#1b64a8!important}
   function move(e){
     if(PT[e.pointerId]) PT[e.pointerId]=rel(e);
     if(S.pinch){
+      touchMove();
       var pr2=ptPair(); if(!pr2) return;
       var d=Math.hypot(pr2[0][0]-pr2[1][0],pr2[0][1]-pr2[1][1]);
       var mid=[(pr2[0][0]+pr2[1][0])/2,(pr2[0][1]+pr2[1][1])/2];
@@ -22578,6 +22610,7 @@ html.bw #cr a{color:#1b64a8!important}
       return;
     }
     if(!S.drag || e.isPrimary===false) return;
+    touchMove();
     var p=rel(e);
     var dx=p[0]-S.drag.x, dy=p[1]-S.drag.y;
     if(Math.abs(dx)+Math.abs(dy)>3) S.drag.moved=1;

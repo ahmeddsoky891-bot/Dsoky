@@ -1,5 +1,5 @@
 /* DSOKY service worker — offline app shell */
-var CACHE = 'dsoky-v417w35';  /* v417·w35: «إحداثي نقطة» has a saved-points list that jumps to a saved point, satellite loading state and no black cover, measure long-press pick */
+var CACHE = 'dsoky-v418w36';  /* v418·w36: satellite pinch stays smooth (cached drawing raster, cached tiles scaled during the gesture), measure point saved the moment the press completes with no confirmation at all, saved-points list in «إحداثي نقطة» */
 var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json'];
 
 self.addEventListener('install', function(e){
