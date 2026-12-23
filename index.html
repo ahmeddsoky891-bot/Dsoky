@@ -665,6 +665,7 @@ body.mbarOn #quickbar{opacity:0;pointer-events:none}
 #mbar .mbtns{display:flex;gap:8px;margin-top:8px}
 #mbar .mbtns button{flex:1 1 auto;border:0;border-radius:10px;padding:10px 0;font-size:15px;font-weight:700;color:#eafff0}
 /* ===== شريط التحديد ===== */
+#selbar .srow #sbX{background:#3a4552;border:0;color:#dfe7ef;border-radius:8px;padding:3px 10px;font-size:14px;line-height:1.2;margin-inline-start:6px}
 #selbar{position:fixed;left:8px;right:8px;bottom:calc(var(--bbh) + var(--ro) + 10px);z-index:26;display:none;
   background:rgba(16,22,29,.97);border:1px solid #2b3a49;border-radius:14px;padding:8px 10px;direction:rtl;
   box-shadow:0 8px 26px rgba(0,0,0,.55)}
@@ -933,7 +934,7 @@ body.selOn #quickbar{opacity:0;pointer-events:none}
   <button id="btnCopy">نسخ</button>
 </div>
 <div id="selbar">
-  <div class="srow"><span>التحديد</span><b id="selCount">0 عنصر</b><span style="flex:1"></span><span style="color:#8fa3b5">اضغط عنصر، أو اسحب مستطيل</span></div>
+  <div class="srow"><span>التحديد</span><b id="selCount">0 عنصر</b><span style="flex:1"></span><span style="color:#8fa3b5">اضغط عنصر، أو اسحب مستطيل</span><button id="sbX" title="إغلاق التحديد" aria-label="إغلاق التحديد">✕</button></div>
   <div class="sbtns">
     <button id="sbLine">خط على المحدد</button>
     <button id="sbDel">امسح المحدد</button>
@@ -941,8 +942,6 @@ body.selOn #quickbar{opacity:0;pointer-events:none}
   </div>
 </div>
 <div id="mbar">
-  <div class="mrow"><span class="ml">النقطة ١</span><span>X <b id="mb1x">—</b></span><span>Y <b id="mb1y">—</b></span></div>
-  <div class="mrow"><span class="ml">النقطة ٢</span><span>X <b id="mb2x">—</b></span><span>Y <b id="mb2y">—</b></span></div>
   <div class="mrow mres"><span>الطول <b id="mbLen">—</b></span><span class="mang">الزاوية <b id="mbAng">—</b></span></div>
   <div class="mbtns">
     <button id="mbUndo" title="ارجع آخر نقطة">↶</button>
@@ -1964,7 +1963,7 @@ function aciHex(i){
   return hslHex((h*15)%360, p[1], p[0]);
 }
 
-function* buildShapesGen(parsed) {
+function* buildShapesGen(parsed, freeTop) {
   let __cnt = 0;
   const shapes = [], skipped = {}, fills = [], inserts = [], tables = [];
   let CUR_INS = null;
@@ -2008,7 +2007,13 @@ function* buildShapesGen(parsed) {
   const stack = [[parsed.entities, [1,0,0,1,0,0], null, 0]];
   while (stack.length) {
     const fr = stack.pop(); M = fr[1]; inherit = fr[2]; depth = fr[3]; CUR_INS = (fr[4] === undefined) ? null : fr[4];
-    for (const e of fr[0]) {
+    /* freeTop: بنفكّ عناصر الرسمة الأصلية واحدة واحدة بعد ما تتحوّل، عشان الذاكرة
+       ما تفضلش شايلة النسختين (المقروءة + الأشكال) في نفس الوقت على ملف ٨ ميجا */
+    const __arr = fr[0], __freeTop = !!freeTop && fr[3] === 0;
+    for (let __ei = 0; __ei < __arr.length; __ei++) {
+    const e = __arr[__ei];
+    if (!e) continue;
+    if (__freeTop) __arr[__ei] = null;
     if ((++__cnt & 2047) === 0) yield __cnt;
     const d = e.d, layer = layerOf(d);
     if (d[60] && String(d[60][0]).trim() === '1') { skipped['invisible']=(skipped['invisible']||0)+1; continue; }
@@ -2300,15 +2305,15 @@ function __hatchInfo(raw){
 }
 
 /* نفس الدالة القديمة بالظبط (متزامنة) — بتستخدم في أي مكان تاني */
-function buildShapes(parsed){
-  var g=buildShapesGen(parsed), r;
+function buildShapes(parsed,freeTop){
+  var g=buildShapesGen(parsed,freeTop), r;
   while(!(r=g.next()).done){}
   return r.value;
 }
 /* نسخة على دفعات: الواجهة بتفضل ترد وإنت بتفتح رسمة كبيرة */
-function buildShapesAsync(parsed, onProgress){
+function buildShapesAsync(parsed, onProgress, freeTop){
   return new Promise(function(res,rej){
-    var g=buildShapesGen(parsed);
+    var g=buildShapesGen(parsed, freeTop);
     var now=function(){ try{ return performance.now(); }catch(e){ return Date.now(); } };
     (function tick(){
       var t0=now(), r;
@@ -2745,6 +2750,11 @@ const __NOFILL=[];
 function __fillPat(s,col){
   const sp=Math.max(2.4,Math.min(30,(s.pat.s||3)*view.scale));
   if(sp<3.6){ ctx.globalAlpha=0.30; ctx.fillStyle=col; ctx.fill(); ctx.globalAlpha=1; return; }
+  /* تهشير صغير أوي على الشاشة: خطوطه مش بتبان — لون سادة بدل مئات الخطوط كل فريم */
+  const __b0=s.b||[0,0,0,0];
+  if(Math.max((__b0[2]-__b0[0])*view.scale,(__b0[3]-__b0[1])*view.scale) < 4){
+    ctx.globalAlpha=0.30; ctx.fillStyle=col; ctx.fill(); ctx.globalAlpha=1; return;
+  }
   const b=s.b||[0,0,0,0];
   const p0=toScreen(b[0],b[1]), p1=toScreen(b[2],b[3]);
   const x0=Math.min(p0[0],p1[0])-2, y0=Math.min(p0[1],p1[1])-2;
@@ -2963,7 +2973,9 @@ function draw(){
   const __S=view.scale, __OX=view.ox, __OY=view.oy;
   const __v3=!!(window.view3d && window.view3d.on);
   const __fastBig=!!window.__fastDraw && shapes.length>12000;
-  const __minPx=__fastBig?2.5:0.15;
+  /* الرسمة الكبيرة: أي حاجة أصغر من بكسل على الشاشة مش بتترسم — 96% من عناصر ملف 8 ميجا
+     أصغر من نص بكسل عند زوم الرسمة كلها، وكانت بتاكل وقت الفريم كله من غير ما تبان */
+  const __minPx=__fastBig?2.5:(shapes.length>30000?1.0:0.15);
   const __dec=__fastBig?2:0.25;
   for(const [__col0, arr] of buckets){ const col=(window.__bw?'#101010':__col0);
     // filled solids / hatch islands in their own colour
@@ -2973,6 +2985,7 @@ function draw(){
       if(!s.fill || s.kind!=='poly') continue;
       if(s.pat) continue;
       if(window.__fastDraw) continue;
+      { const bb0=s.b; if(bb0 && Math.max((bb0[2]-bb0[0])*__S,(bb0[3]-bb0[1])*__S) < 1) continue; }
       if(hidden && !visible(s.layer)) continue;
       if(cull(s.b)) continue;
       const p0=toScreen(s.pts[0][0],s.pts[0][1]); ctx.moveTo(p0[0],p0[1]);
@@ -4503,7 +4516,9 @@ function endIdModeIfOn(){
   }catch(e){}
 }
 /* العلامة بتتحسب فوق صباعك بحوالي ٤٦ بكسل عشان تشوف النقطة اللي بتختارها */
-window.__pickOffsetY = 0;  /* النقطة تحت صباعك بالظبط؛ العدسة فوق الصباع هي اللي بتوريك المكان */
+/* العلامة + فوق الصباع بـ٤٦ بكسل، والنقطة اللي بتتسجل هي مكان + نفسه (مش مكان الصباع).
+   السناب كمان بيتحسب على مكان + — تدوس جنب مركز القايم يروح على المركز بالظبط. */
+window.__pickOffsetY = 46;
 function pickClientXY(e){
   var oy=(window.__dsElemTool && window.__dsElemTool())?0:((typeof window.__pickOffsetY==='number')?window.__pickOffsetY:0);
   var rect=cv.getBoundingClientRect();
@@ -5658,8 +5673,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=408;
-var APP_TAG='w26';   /* لافتة نسخة الويب بس — الرقم 408 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=409;
+var APP_TAG='w27';   /* لافتة نسخة الويب بس — الرقم 409 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -5746,10 +5761,11 @@ window.dsokyUpdateState=function(state,msg){
     if(a&&b) seg=[a,b];
     else if(window.__measLast && window.__measLast.length>=2) seg=[window.__measLast[0],window.__measLast[1]];
     if(!b && seg) b=seg[1];
-    q('mb1x').textContent=a?f4(a[0]):'—';
-    q('mb1y').textContent=a?f4(a[1]):'—';
-    q('mb2x').textContent=b?f4(b[0]):'—';
-    q('mb2y').textContent=b?f4(b[1]):'—';
+    /* الإحداثيات اتشالت من الشريط بناءً على طلبه — الطول والزاوية بس.
+       الإحداثيات لسه بتتسجل في «إحداثي نقطة» وقائمة النقط المحفوظة. */
+    var _s1=q('mb1x'), _s2=q('mb1y'), _s3=q('mb2x'), _s4=q('mb2y');
+    if(_s1)_s1.textContent=a?f4(a[0]):'—'; if(_s2)_s2.textContent=a?f4(a[1]):'—';
+    if(_s3)_s3.textContent=b?f4(b[0]):'—'; if(_s4)_s4.textContent=b?f4(b[1]):'—';
     var L=null, ang=null;
     if(seg){
       var dx=seg[1][0]-seg[0][0], dy=seg[1][1]-seg[0][1];
@@ -5922,6 +5938,14 @@ window.dsokyUpdateState=function(state,msg){
       toast('اتمسح '+n+' عنصر');
     });
     if(C) C.addEventListener('click', function(){ window.__sel=[]; window.selBarUpdate(); draw(); });
+    var X=document.getElementById('sbX');
+    if(X) X.addEventListener('click', function(){
+      try{ if(window.__selMode) window.__selToggle(); }catch(e){}
+      window.__sel=[]; window.__selRect=null;
+      try{ window.selBarUpdate(); }catch(e){}
+      draw();
+      try{ toast('قفل التحديد'); }catch(e){}
+    });
     window.selBarUpdate();
   });
 })();
@@ -7737,7 +7761,7 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
         if(!done){ busyShow('بيفتح الرسمة… '+pct+'%'+(el>2?('  —  '+el+' ثانية'):'')); setTimeout(_tick,0); return; }
         busyShow('بجهّز الرسمة…');
         setTimeout(function(){
-          buildShapesAsync(_p.out,function(n){ busyShow('بجهّز الرسمة… '+n+' عنصر'); })
+          buildShapesAsync(_p.out,function(n){ busyShow('بجهّز الرسمة… '+n+' عنصر'); }, true)
             .then(function(b){ return b; },function(){ return null; })
             .then(function(b){ try{ doParse(txt,asDwg,_p.out,b); }finally{ busyHide(); } });
         },30);
@@ -7748,10 +7772,12 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
       try{
         const parsed=preParsed||parseDXF(txt);
         const built=preBuilt||buildShapes(parsed);
+        try{ parsed.entities.length=0; parsed.blocks={}; parsed.layers={}; }catch(eF){}
         shapes=built.shapes; fills=built.fills||[]; inserts=built.inserts||[]; window.__dxfTables=built.tables||[]; layers=new Map(); collected=[]; measurePts=[]; buckets=null; snapIdx=null;
         history=[]; currentName=f.name.replace(/\.(dxf|dwg)$/i,''); drawn=[]; loadDrawn();
         window.__prevDraw=null; sampleExitShow(false);
         info.textContent=shapes.length+" عنصر";
+        try{ localStorage.removeItem('dsoky_opening'); }catch(e){}
         if(!shapes.length){
           window.appErr&&appErr('الملف اتحمّل بس مفيش عناصر','مفيش أي عنصر مرسوم ظهر. جرّب تصدير الملف من الأوتوكاد كـ DXF 2013 ASCII، وشوف لو العناصر على لايرات مقفولة.',{ms:14000});
         } else {
@@ -7882,20 +7908,23 @@ function busyShow(msg){
 function busyHide(){ var d=document.getElementById('busyOv'); if(d&&d.parentNode) d.parentNode.removeChild(d); }
 function applyDxfText(text,done){
   busyShow('بيفتح الرسمة… 0%');
+  try{ localStorage.setItem('dsoky_opening', JSON.stringify({ts:Date.now(), n:(text||'').length})); }catch(e){}
   var p=makeDxfParser(text);
   function finish(parsed){
     busyShow('بجهّز الرسمة…');
-    setTimeout(function(){ buildShapesAsync(parsed,function(n){ busyShow('بجهّز الرسمة… '+n+' عنصر'); })
+    setTimeout(function(){ buildShapesAsync(parsed,function(n){ busyShow('بجهّز الرسمة… '+n+' عنصر'); }, true)
       .then(function(b){ return b; },function(){ return null; })
       .then(function(__b){
       try{
         var built=__b||buildShapes(parsed);
+        try{ parsed.entities.length=0; parsed.blocks={}; parsed.layers={}; }catch(eF){}
         shapes=built.shapes; fills=built.fills||[]; inserts=built.inserts||[]; window.__dxfTables=built.tables||[]; layers=new Map();
         collected=[]; measurePts=[]; buckets=null; snapIdx=null; history=[];
         drawn=[]; loadDrawn();
         window.__prevDraw=null; try{ sampleExitShow(false); }catch(e){}
         refreshInfo(); fit(); if(!bounds) draw();
         busyHide();
+        try{ localStorage.removeItem('dsoky_opening'); }catch(e){}
         if(typeof done==='function') done();
         /* الرسمة الكبيرة: فهرس النقط بيتبني أول ما تحتاجه، مش مع الفتح */
         if(shapes.length<40000) setTimeout(function(){ try{ buildSnapIdx(); }catch(e){} }, 800);
@@ -7937,6 +7966,18 @@ function openDrawing(name){
 }
 function bootRestore(){
   /* w23: مفيش رسمة تجريبية. آخر رسمة محفوظة، ولو مفيش تفتح على «اختار ملف» */
+  /* لو فتح الرسمة اللي فاتت ما خلصش (الصفحة اتقفلت/اتقتلت في نص الفتح) مانفتحهاش لوحدنا
+     تاني — نعرض القايمة وهو يفتحها بنفسه. ده اللي كان بيعمل لوب: الصفحة تموت، ترجع،
+     تفتح نفس الرسمة التقيلة، تموت تاني. */
+  var __opening=null;
+  try{ __opening=JSON.parse(localStorage.getItem('dsoky_opening')||'null'); }catch(e){ __opening=null; }
+  if(__opening && (Date.now()-(__opening.ts||0))<1800000){
+    try{ localStorage.removeItem('dsoky_opening'); }catch(e){}
+    info.textContent='الرسمة اللي كانت مفتوحة كبيرة — افتحها من «رسوماتي»';
+    try{ startScreen(); }catch(e){}
+    try{ toast('الرسمة اللي كانت مفتوحة كبيرة — دوس «رسوماتي المحفوظة» وافتحها',6500); }catch(e){}
+    return;
+  }
   setTimeout(function(){
     try{ if(!shapes || !shapes.length) startScreen(); }catch(e){}
   }, 2600);
@@ -10362,6 +10403,17 @@ function morePanel(){
 /* ---- صورة مصغّرة للرسمة: بترسم من نفس العناصر اللي في الذاكرة، من غير إعادة قراءة الملف ---- */
 function __thumbNow(w,h,list){
   try{
+    /* الرسمة معروضة على الشاشة؟ ناخد الصورة من اللوحة نفسها.
+       إعادة رسم 105 ألف عنصر في كانفس صغيرة كانت بتاخد ٤.٨ ثانية على ملف 8 ميجا. */
+    if(!list && shapes && shapes.length && window.cv && cv.width>20 && cv.height>20){
+      var tc=document.createElement('canvas'); tc.width=w; tc.height=h;
+      var t2=tc.getContext('2d');
+      t2.fillStyle='#0e1319'; t2.fillRect(0,0,w,h);
+      var sw=cv.width, sh2=cv.height, kk=Math.min((w-4)/sw,(h-4)/sh2);
+      var dw=sw*kk, dh=sh2*kk;
+      t2.drawImage(cv,(w-dw)/2,(h-dh)/2,dw,dh);
+      return tc.toDataURL('image/jpeg',0.6);
+    }
     var sh=list||shapes||[]; if(!sh.length) return '';
     var x0=1e18,y0=1e18,x1=-1e18,y1=-1e18,n=Math.min(sh.length,60000);
     for(var i=0;i<n;i++){ var b=sh[i]&&sh[i].b; if(!b) continue;
@@ -10826,7 +10878,7 @@ function centreTolPx(){
 function pickSnapCentre(x,y){
   var wide=false;
   try{ wide=!!(drawing && (drawing.tool==='num'||drawing.tool==='numonly')) || !!window.__flowActive; }catch(e){}
-  var fy=y-(window.__pickOffApplied||0)/(view.scale||1);   /* مكان الصباع نفسه */
+  var fy=y;   /* مكان علامة + هو اللي بيحدد النقطة والسناب، مش مكان الصباع */
   var cc=centreSnap(x,fy, wide?40:26);        /* مركز القايم الهندسي الأول */
   if(cc){
     var _dpx=Math.hypot(cc[0]-x,cc[1]-fy)*(view.scale||1);
@@ -21774,10 +21826,22 @@ html.bw #cr a{color:#1b64a8!important}
       +'<button id="satCrs" type="button" style="padding:8px 12px;border:1px solid #2a3644;border-radius:9px;background:#18202a;color:#dfe7ef;font:600 12.5px system-ui">النظام: مصر الأحمر</button>'
       +'<button id="satCal" type="button" style="padding:8px 12px;border:1px solid #2a3644;border-radius:9px;background:#18202a;color:#dfe7ef;font:600 12.5px system-ui">معايرة</button>'
       +'<button id="satMeas" type="button" style="padding:8px 12px;border:1px solid #2a3644;border-radius:9px;background:#18202a;color:#dfe7ef;font:600 12.5px system-ui">قياس</button>'
+      +'<button id="satImg" type="button" style="padding:8px 12px;border:1px solid #2a3644;border-radius:9px;background:#18202a;color:#dfe7ef;font:600 12.5px system-ui">صورة من الجهاز</button>'
       +'<button id="satZin" type="button" style="padding:8px 12px;border:1px solid #2a3644;border-radius:9px;background:#18202a;color:#dfe7ef;font:700 14px system-ui">+</button>'
       +'<button id="satZout" type="button" style="padding:8px 12px;border:1px solid #2a3644;border-radius:9px;background:#18202a;color:#dfe7ef;font:700 14px system-ui">−</button>'
       +'</div>'
       +'<div id="satNet" style="padding:6px 10px;background:#141b23;color:#9fb3c8;font:600 11.5px system-ui">الصور الجوية محتاجة إنترنت. من غيره الرسمة بتفضل في مكانها الصح، بس من غير صورة.</div>'
+      +'<div id="satImgBar" style="display:none;gap:6px;align-items:center;padding:6px 8px;background:#141b23;flex-wrap:wrap">'
+      +'<span style="font:600 11.5px system-ui;color:#9fb3c8">ظبط الصورة:</span>'
+      +'<button type="button" data-img="left" style="padding:6px 11px;border:1px solid #2a3644;border-radius:8px;background:#18202a;color:#dfe7ef;font:700 13px system-ui">◀</button>'
+      +'<button type="button" data-img="up" style="padding:6px 11px;border:1px solid #2a3644;border-radius:8px;background:#18202a;color:#dfe7ef;font:700 13px system-ui">▲</button>'
+      +'<button type="button" data-img="down" style="padding:6px 11px;border:1px solid #2a3644;border-radius:8px;background:#18202a;color:#dfe7ef;font:700 13px system-ui">▼</button>'
+      +'<button type="button" data-img="right" style="padding:6px 11px;border:1px solid #2a3644;border-radius:8px;background:#18202a;color:#dfe7ef;font:700 13px system-ui">▶</button>'
+      +'<button type="button" data-img="big" style="padding:6px 11px;border:1px solid #2a3644;border-radius:8px;background:#18202a;color:#dfe7ef;font:700 12.5px system-ui">تكبير +</button>'
+      +'<button type="button" data-img="small" style="padding:6px 11px;border:1px solid #2a3644;border-radius:8px;background:#18202a;color:#dfe7ef;font:700 12.5px system-ui">تصغير −</button>'
+      +'<button type="button" data-img="fit" style="padding:6px 11px;border:1px solid #2a3644;border-radius:8px;background:#18202a;color:#dfe7ef;font:700 12.5px system-ui">على حدود الرسمة</button>'
+      +'<button type="button" data-img="del" style="padding:6px 11px;border:1px solid #3a2733;border-radius:8px;background:#241a20;color:#ff9aa2;font:700 12.5px system-ui">شيل الصورة</button>'
+      +'</div>'
       +'<div style="position:relative;flex:1;min-height:0">'
       +'<canvas id="satCv" style="width:100%;height:100%;display:block;background:#0e1319"></canvas>'
       +'<div id="satAttr" style="position:absolute;left:6px;bottom:6px;background:#000a;color:#cfd8e3;font:11px system-ui;padding:3px 7px;border-radius:6px;direction:ltr">Imagery © Esri, Maxar, Earthstar Geographics</div>'
@@ -21791,6 +21855,24 @@ html.bw #cr a{color:#1b64a8!important}
     document.getElementById('satCrs').addEventListener('click',function(){ cycleCrs(); });
     document.getElementById('satCal').addEventListener('click',function(){ startCal(); });
     document.getElementById('satMeas').addEventListener('click',function(){ toggleMeas(); });
+    document.getElementById('satImg').addEventListener('click',function(){ pickImg(); });
+    var ib=document.getElementById('satImgBar');
+    if(ib) ib.addEventListener('click',function(ev){
+      var b=ev.target&&ev.target.closest?ev.target.closest('[data-img]'):null; if(!b) return;
+      var a=b.getAttribute('data-img');
+      if(a==='left') imgShift(-0.03,0);
+      else if(a==='right') imgShift(0.03,0);
+      else if(a==='up') imgShift(0,0.03);
+      else if(a==='down') imgShift(0,-0.03);
+      else if(a==='big') imgScale(0.88);
+      else if(a==='small') imgScale(1.14);
+      else if(a==='fit') imgFitToDrawing();
+      else if(a==='del') imgClear();
+    });
+    var fi=document.createElement('input');
+    fi.type='file'; fi.accept='image/*'; fi.id='satImgFile'; fi.style.display='none';
+    document.body.appendChild(fi);
+    fi.addEventListener('change',function(){ var f=fi.files&&fi.files[0]; if(f) imgLoad(f); fi.value=''; });
     var c=cv();
     c.addEventListener('pointerdown',down);
     c.addEventListener('pointermove',move);
@@ -21860,6 +21942,76 @@ html.bw #cr a{color:#1b64a8!important}
     };
   }
 
+  /* ---------- صورة من جهاز المستخدم بدل الصور الجوية ---------- */
+  /* الصورة بتتعلق بإحداثيات (شمال/جنوب/شرق/غرب) مش بالشاشة،
+     فتفضل في مكانها وانت بتزوّم أو تحرّك الخريطة. */
+  function pickImg(){ var fi=document.getElementById('satImgFile'); if(fi) fi.click(); }
+  function imgLoad(f){
+    var rd=new FileReader();
+    rd.onload=function(){
+      var im=new Image();
+      im.onload=function(){
+        S.img={el:im, ok:true};
+        imgFitToDrawing(true);
+        var bar=document.getElementById('satImgBar'); if(bar) bar.style.display='flex';
+        var at=document.getElementById('satAttr'); if(at) at.style.display='none';
+        var nt=document.getElementById('satNet'); if(nt) nt.style.display='none';
+        msg('الصورة اتحطت على حدود الرسمة — ظبطها بالأسهم لو محتاجة',6000);
+        draw();
+      };
+      im.onerror=function(){ msg('مش عارف أقرا الصورة دي — جرّب صورة JPG أو PNG',5000); };
+      im.src=rd.result;
+    };
+    rd.readAsDataURL(f);
+  }
+  function imgFitToDrawing(quiet){
+    if(!S.img) return;
+    var b=null;
+    try{ b=bounds(); }catch(e){}
+    if(!b){ if(!quiet) msg('مفيش رسمة مفتوحة — الصورة اتسابت في مكانها',3500); return; }
+    S.bounds=b;
+    var a=d2ll(b[0],b[1]), c2=d2ll(b[2],b[3]);
+    S.img.s=Math.min(a[0],c2[0]); S.img.n=Math.max(a[0],c2[0]);
+    S.img.w=Math.min(a[1],c2[1]); S.img.e=Math.max(a[1],c2[1]);
+    /* نسبة الصورة زي ما هي: بنوسّع اللي ناقص بدل ما نضغط الصورة */
+    try{
+      var im=S.img.el, latC=(S.img.n+S.img.s)/2;
+      var mPerLat=110574, mPerLon=111320*Math.cos(latC*Math.PI/180);
+      var boxW=(S.img.e-S.img.w)*mPerLon, boxH=(S.img.n-S.img.s)*mPerLat;
+      var want=(im&&im.width&&im.height)?(im.width/im.height):(boxW/boxH);
+      if(boxW>0 && boxH>0 && isFinite(want) && want>0){
+        if(boxW/boxH < want){                       /* الصورة أعرض: نوسّع الشرق/الغرب */
+          var dLon=((boxH*want)-boxW)/2/mPerLon;
+          S.img.w-=dLon; S.img.e+=dLon;
+        } else {                                     /* الصورة أطول: نوسّع الشمال/الجنوب */
+          var dLat=((boxW/want)-boxH)/2/mPerLat;
+          S.img.s-=dLat; S.img.n+=dLat;
+        }
+      }
+    }catch(e){}
+    if(!quiet) draw();
+  }
+  function imgShift(fx,fy){
+    if(!S.img) return;
+    var dLat=(S.img.n-S.img.s)*fy, dLon=(S.img.e-S.img.w)*fx;
+    S.img.n+=dLat; S.img.s+=dLat; S.img.w+=dLon; S.img.e+=dLon;
+    draw();
+  }
+  function imgScale(k){
+    if(!S.img) return;
+    var cLat=(S.img.n+S.img.s)/2, cLon=(S.img.e+S.img.w)/2;
+    var hh=(S.img.n-S.img.s)/2*k, hw=(S.img.e-S.img.w)/2*k;
+    S.img.n=cLat+hh; S.img.s=cLat-hh; S.img.e=cLon+hw; S.img.w=cLon-hw;
+    draw();
+  }
+  function imgClear(){
+    S.img=null;
+    var bar=document.getElementById('satImgBar'); if(bar) bar.style.display='none';
+    var at=document.getElementById('satAttr'); if(at) at.style.display='';
+    var nt=document.getElementById('satNet'); if(nt) nt.style.display='';
+    draw();
+  }
+
   /* ---------- البلاطات ---------- */
   function tileUrl(z,x,y){
     return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x;
@@ -21894,7 +22046,16 @@ html.bw #cr a{color:#1b64a8!important}
     var x0=Math.floor((cen[0]-w/2)/T), x1=Math.floor((cen[0]+w/2)/T);
     var y0=Math.floor((cen[1]-h/2)/T), y1=Math.floor((cen[1]+h/2)/T);
     var n=Math.pow(2,z), shown=0, bad=0, asked=0;
-    for(var tx=x0;tx<=x1;tx++){
+    /* صورة المستخدم: بتتحط مكان البلاطات بالظبط */
+    var __imgDrawn=false;
+    if(S.img && S.img.ok){
+      var iq=ll2px(S.img.n,S.img.w,w,h), iq2=ll2px(S.img.s,S.img.e,w,h);
+      var ix=Math.min(iq[0],iq2[0]), iy=Math.min(iq[1],iq2[1]);
+      var iw=Math.abs(iq2[0]-iq[0]), ih=Math.abs(iq2[1]-iq[1]);
+      if(iw>1 && ih>1){ try{ g.drawImage(S.img.el, ix,iy,iw,ih); __imgDrawn=true; }catch(e){} }
+      if(__imgDrawn) msg('');
+    }
+    for(var tx=x0;tx<=x1 && !__imgDrawn;tx++){
       for(var ty=y0;ty<=y1;ty++){
         if(ty<0||ty>=n) continue;
         var wx=((tx%n)+n)%n;
