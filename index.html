@@ -646,16 +646,6 @@ body.cadmode #botbar{display:none}
 .swwrap{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .sw{height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 0 0 1px rgba(0,0,0,.28);cursor:pointer;padding:0}
 
-/* ===== w42: شريط الألوان السريع جوه شاشة الرسم ===== */
-#qcol{position:fixed;left:0;right:0;bottom:calc(var(--bbh) + var(--ro) + 10px + 88px);height:40px;display:flex;align-items:center;justify-content:center;z-index:18;pointer-events:none;transition:transform .18s ease,opacity .18s ease}
-#qcScroll{display:flex;align-items:center;gap:7px;max-width:96vw;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:4px 9px;background:rgba(16,22,28,.82);border:1px solid #2b3a46;border-radius:22px;box-shadow:0 4px 16px #0007;pointer-events:auto;direction:ltr}
-#qcScroll::-webkit-scrollbar{display:none}
-.qc{flex:0 0 auto;width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.3);box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);padding:0}
-.qc:active{transform:scale(.9)}
-#qcMore{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:#232f3d;color:#cfe0ee;border:1px solid #3a4a58;font-size:15px;line-height:1;padding:0}
-body.qbhide #qcol{transform:translateY(78px);opacity:0;pointer-events:none}
-body.bbhide #qcol{display:none}
-body.mbarOn #qcol{opacity:0;pointer-events:none}
 /* كارت الخصائص */
 .dsLrow{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
 .dsLb{background:#1b2733;color:#dfe7ef;border:1px solid #2b3a46;border-radius:10px;padding:8px 12px;font-size:12.5px}
@@ -947,33 +937,8 @@ body.selOn #quickbar{opacity:0;pointer-events:none}
 <button class="bb" data-bb="tools"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.4"/><rect x="13" y="4" width="7" height="7" rx="1.4"/><rect x="4" y="13" width="7" height="7" rx="1.4"/><rect x="13" y="13" width="7" height="7" rx="1.4"/></svg></span><span class="lb2">أدوات</span></button>
 <button class="bb" data-bb="layer"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l9 4.8-9 4.8-9-4.8z"/><path d="M3.6 12.4 12 16.9l8.4-4.5"/><path d="M3.6 16.4 12 20.9l8.4-4.5"/></svg></span><span class="lb2">طبقة</span></button>
 </div><button id="bbToggle" title="طوي الشريط"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button></div>
-<div id="qcol"><div id="qcScroll"><button class="qc" data-c="#ff3b30" style="background:#ff3b30"></button><button class="qc" data-c="#ff9500" style="background:#ff9500"></button><button class="qc" data-c="#ffcc00" style="background:#ffcc00"></button><button class="qc" data-c="#34c759" style="background:#34c759"></button><button class="qc" data-c="#32ade6" style="background:#32ade6"></button><button class="qc" data-c="#af52de" style="background:#af52de"></button><button class="qc" data-c="#ffffff" style="background:#ffffff"></button><button class="qc" data-c="#1c1c1e" style="background:#1c1c1e"></button><button id="qcMore" title="كل الألوان">⋯</button></div></div>
 <div id="quickbar"><div id="qbScroll"><button onclick="window.__dsokyCat('إحداثيات نقطة',this)" title="إحداثيات نقطة"><span class="qbic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2" fill="#eef3f7" stroke="none"/><circle cx="12" cy="12" r="6.4" stroke="#57aab4" stroke-width="1.5" fill="none" opacity=".6"/><path d="M12 3.6v3.2M12 17.2v3.2M3.6 12h3.2M17.2 12h3.2" stroke="#57aab4" stroke-width="1.7"/></svg></span><span class="qblb">إحداثي نقطة</span></button><button onclick="window.__dsokyCat('خط',this)" title="خط"><span class="qbic"><svg viewBox="0 0 24 24"><path d="M6.4 17.6 17.6 6.4" stroke="#eef3f7" stroke-width="1.8"/><rect x="3.6" y="14.8" width="5.6" height="5.6" fill="none" stroke="#57aab4" stroke-width="1.6"/><rect x="14.8" y="3.6" width="5.6" height="5.6" fill="none" stroke="#57aab4" stroke-width="1.6"/></svg></span><span class="qblb">رسم خط</span></button><button onclick="window.__dsokyCat('قياس',this)" title="مسافة"><span class="qbic"><svg viewBox="0 0 24 24"><path d="M5.4 8.6h13.2" stroke="#57aab4" stroke-width="1.7"/><path d="M5.4 5.8v5.6M18.6 5.8v5.6" stroke="#57aab4" stroke-width="1.7"/><path d="M8.2 6.4 5.4 8.6 8.2 10.8M15.8 6.4 18.6 8.6 15.8 10.8" stroke="#57aab4" stroke-width="1.7" fill="none"/><rect x="4" y="13.3" width="16" height="6.4" rx="0.7" fill="#eef3f7" stroke="none"/><path d="M6.4 13.3v3.1M9.4 13.3v2.1M12.4 13.3v3.1M15.4 13.3v2.1M18.4 13.3v3.1" stroke="#232629" stroke-width="1.15"/></svg></span><span class="qblb">قياس مسافة</span></button><button onclick="window.__dsokyCat('بعد زاوي',this)" title="زاوية"><span class="qbic"><svg viewBox="0 0 24 24"><path d="M6.2 12.4V5.6" stroke="#57aab4" stroke-width="1.7"/><path d="M6.2 12.4 16 6.2" stroke="#57aab4" stroke-width="1.7"/><path d="M6.2 9a3.6 3.6 0 0 1 2.5 1.1" stroke="#57aab4" stroke-width="1.5" fill="none"/><path d="M14.4 4.9 16 6.2 14.2 7.3" stroke="#57aab4" stroke-width="1.7" fill="none"/><rect x="4" y="13.3" width="16" height="6.4" rx="0.7" fill="#eef3f7" stroke="none"/><path d="M6.4 13.3v3.1M9.4 13.3v2.1M12.4 13.3v3.1M15.4 13.3v2.1M18.4 13.3v3.1" stroke="#232629" stroke-width="1.15"/></svg></span><span class="qblb">قياس زاوية</span></button><button onclick="window.__dsokyTableAsk(this)" title="جدول"><span class="qbic"><svg viewBox="0 0 24 24"><rect x="3.4" y="5" width="17.2" height="14" rx="1.4" stroke="#57aab4" stroke-width="1.6" fill="none"/><path d="M3.4 10h17.2M3.4 14.6h17.2M9 5v14M15 5v14" stroke="#57aab4" stroke-width="1.5"/></svg></span><span class="qblb">جدول</span></button><button onclick="window.__selToggle(this)" id="qbSel" title="تحديد"><span class="qbic"><svg viewBox="0 0 24 24"><rect x="3.6" y="3.6" width="10.4" height="10.4" stroke="#57aab4" stroke-width="1.6" fill="none" stroke-dasharray="2.6 2"/><rect x="10" y="10" width="10.4" height="10.4" stroke="#eef3f7" stroke-width="1.6" fill="none"/></svg></span><span class="qblb">تحديد</span></button><button onclick="window.__dsokyErase(this)" title="مساحة"><span class="qbic"><svg viewBox="0 0 24 24"><path d="M8.5 20.6h11.2" stroke="#57aab4" stroke-width="1.8"/><path d="M4.6 15.2 11.9 7.9l6.2 6.2-4.4 4.4H7.4z" fill="none" stroke="#eef3f7" stroke-width="1.7"/><path d="M9.2 11.3 15.4 17.5" stroke="#57aab4" stroke-width="1.5"/></svg></span><span class="qblb">مسح</span></button></div><button id="qbToggle" title="طوي الاختصارات"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button></div>
 <script>
-window.__qcLift=function(){
-  try{
-    var q=document.getElementById('qcol'); if(!q) return;
-    var sb=document.getElementById('selbar');
-    var h=(sb && sb.classList.contains('on')) ? sb.getBoundingClientRect().height : 0;
-    q.style.bottom = (h>10) ? ('calc(var(--bbh) + var(--ro) + 10px + '+Math.round(h+8)+'px)') : '';
-  }catch(e){}
-};
-(function(){
-  /* w42: شريط الألوان السريع — بيصبغ المحدد على طول، ولو مفيش تحديد بيجهّز «دوس على العنصر» */
-  var bar=document.getElementById('qcol');
-  if(bar) bar.addEventListener('click',function(e){
-    var t=e.target;
-    if(!t||!t.closest) return;
-    var sw=t.closest('.qc');
-    if(sw){
-      var col=sw.getAttribute('data-c');
-      try{ if(window.__dsokyColorApply && window.__dsokyColorApply(col)) return; }catch(q){}
-      try{ if(window.__dsokyColorArm) window.__dsokyColorArm(col); }catch(q2){}
-      return;
-    }
-    if(t.closest('#qcMore')){ try{ if(window.__dsokyColorPick) window.__dsokyColorPick(); }catch(q3){} }
-  },true);
-})();
 (function(){
   var b=document.getElementById('qbToggle');
   if(!b) return;
@@ -5926,8 +5891,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=425;
-var APP_TAG='w43';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=428;
+var APP_TAG='w46';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -6089,7 +6054,6 @@ window.dsokyUpdateState=function(state,msg){
     b.classList.toggle('on', !!window.__selMode);
     try{ document.body.classList.toggle('selOn', !!window.__selMode); }catch(e){}
     var n=document.getElementById('selCount'); if(n) n.textContent=(window.__sel||[]).length+' عنصر';
-    try{ if(window.__qcLift) window.__qcLift(); }catch(e){}   /* w42: شريط الألوان بيطلع فوق شريط التحديد */
   };
   window.__selToggle=function(btn){
     window.__selMode=!window.__selMode;
@@ -22290,9 +22254,33 @@ html.bw #cr a{color:#1b64a8!important}
    الإسقاط بيتحسب صح (Transverse Mercator inverse) مش مجرد تكبير مستطيل. */
 (function(){
   var CRS={
-    '22992':{n:'مصر 1907 / الأحمر (22992)',a:6378206.4,f:1/294.9786982,lat0:30,lon0:31,k0:1.0,FE:615000,FN:810000},
+    /* w46: إهليلج Helmert 1906 الصح هو a=6378200 و 1/f=298.3 (EPSG:7058).
+       اللي كان مكتوب قبل كده (6378206.4 / 294.9786982) ده Clarke 1880 — غلط بـ 0.7 متر.
+       وtowgs84 ده تعريف EPSG الرسمي لـ 22992 (7 بارامتر) — بيحوّل من Egypt 1907 لـ WGS84. */
+    '22992':{n:'مصر 1907 / الأحمر (22992)',a:6378200.0,f:1/298.3,lat0:30,lon0:31,k0:1.0,FE:615000,FN:810000,
+             tow:[-127.535,113.495,-12.7,1.603747,-0.153612,-5.364408,5.33745]},
     '32636':{n:'UTM 36N (32636)',a:6378137.0,f:1/298.257223563,lat0:0,lon0:33,k0:0.9996,FE:500000,FN:0}
   };
+  /* Egypt 1907 -> WGS84: ECEF على إهليلج المصدر، تحويل Helmert 7 بارامتر، رجوع لخط/طول WGS84 */
+  function towgs(lat,lon,c){
+    var T=c&&c.tow; if(!T) return [lat,lon];
+    var a=c.a, f=c.f, e2=f*(2-f);
+    var p=lat*Math.PI/180, l=lon*Math.PI/180, sp=Math.sin(p), cp=Math.cos(p);
+    var N=a/Math.sqrt(1-e2*sp*sp);
+    var X=N*cp*Math.cos(l), Y=N*cp*Math.sin(l), Z=N*(1-e2)*sp;
+    var S2=Math.PI/(180*3600);
+    var rx=T[3]*S2, ry=T[4]*S2, rz=T[5]*S2, M=1+T[6]*1e-6;
+    var X2=M*(X-rz*Y+ry*Z)+T[0], Y2=M*(rz*X+Y-rx*Z)+T[1], Z2=M*(-ry*X+rx*Y+Z)+T[2];
+    var aW=6378137.0, fW=1/298.257223563, e2W=fW*(2-fW);
+    var lon2=Math.atan2(Y2,X2), pp=Math.hypot(X2,Y2);
+    var lat2=Math.atan2(Z2,pp*(1-e2W));
+    for(var i=0;i<8;i++){
+      var N2=aW/Math.sqrt(1-e2W*Math.sin(lat2)*Math.sin(lat2));
+      var h=pp/Math.cos(lat2)-N2;
+      lat2=Math.atan2(Z2,pp*(1-e2W*N2/(N2+h)));
+    }
+    return [lat2*180/Math.PI, lon2*180/Math.PI];
+  }
   function mer(p,a,e2){
     return a*((1-e2/4-3*e2*e2/64-5*e2*e2*e2/256)*p-(3*e2/8+3*e2*e2/32+45*e2*e2*e2/1024)*Math.sin(2*p)
       +(15*e2*e2/256+45*e2*e2*e2/1024)*Math.sin(4*p)-(35*e2*e2*e2/3072)*Math.sin(6*p));
@@ -22385,7 +22373,8 @@ html.bw #cr a{color:#1b64a8!important}
       +'<button type="button" data-nud="s" style="padding:6px 10px;border:1px solid #2a3644;border-radius:8px;background:#18202a;color:#dfe7ef;font:700 13px system-ui">▼</button>'
       +'<button id="satNudStep" type="button" style="padding:6px 10px;border:1px solid #2a3644;border-radius:8px;background:#18202a;color:#9fe6ee;font:700 12px system-ui">خطوة ١ م</button>'
       +'<span id="satNudVal" style="font:700 11.5px system-ui;color:#9fb3c8">مفيش إزاحة</span>'
-      +'<button id="satAlign" type="button" style="padding:6px 11px;border:0;border-radius:8px;background:#2f6fd0;color:#fff;font:700 12.5px system-ui">ظبط على نقطة</button>'
+      +'<button id="satAuto" type="button" style="padding:6px 11px;border:0;border-radius:8px;background:#1f7a8c;color:#fff;font:700 12.5px system-ui">ظبط تلقائي</button>'
+      +'<button id="satAlign" type="button" style="padding:6px 11px;border:1px solid #2a3644;border-radius:8px;background:#18202a;color:#dfe7ef;font:700 12.5px system-ui">ظبط على نقطة</button>'
       +'<button id="satNudZero" type="button" style="padding:6px 10px;border:1px solid #3a2733;border-radius:8px;background:#241a20;color:#ff9aa2;font:700 12px system-ui">صفر</button>'
       +'</div>'
       +'<div style="position:relative;flex:1;min-height:0">'
@@ -22408,6 +22397,7 @@ html.bw #cr a{color:#1b64a8!important}
     document.getElementById('satImg').addEventListener('click',function(){ pickImg(); });
     var nz=document.getElementById('satNudZero'); if(nz) nz.addEventListener('click',function(){ S.nudge={dE:0,dN:0}; nudgeUi(); saveNudge(); S.show=true; LAY.key=''; schedule(); });
     var al=document.getElementById('satAlign'); if(al) al.addEventListener('click',function(){ startAlign(); });
+    var au=document.getElementById('satAuto'); if(au) au.addEventListener('click',function(){ autoAlign(true); });
     var stp=document.getElementById('satNudStep'); if(stp) stp.addEventListener('click',function(){
       S.nudStep=(S.nudStep===1)?5:((S.nudStep===5)?20:1);
       stp.textContent='خطوة '+(S.nudStep===1?'١':(S.nudStep===5?'٥':'٢٠'))+' م';
@@ -22524,7 +22514,9 @@ html.bw #cr a{color:#1b64a8!important}
       var R=6371008.8, lat0=c.lat0;
       return [ lat0+(y/R)*180/Math.PI, c.lon0+(x/(R*Math.cos(lat0*Math.PI/180)))*180/Math.PI ];
     }
-    return invTM(E,N,CRS[S.crs]||CRS['22992']);
+    var cc=CRS[S.crs]||CRS['22992'];
+    var ll0=invTM(E,N,cc);
+    return towgs(ll0[0],ll0[1],cc);   /* w46: datum shift لـ WGS84 قبل ما نحسب بكسل الصورة */
   }
   function ll2px(lat,lon,w,h){
     var c=mWorld(S.lat,S.lon,S.z), p=mWorld(lat,lon,S.z);
@@ -22880,7 +22872,13 @@ html.bw #cr a{color:#1b64a8!important}
     } else if(asked && !shown && !imgDrawn){
       if(bad>=asked){ netFail(); satLoadState('fail'); }
       else { msg('',0); satLoadState('load'); }
-    } else if(shown || imgDrawn){ msg(''); satLoadState(''); }
+    } else if(shown || imgDrawn){ msg(''); satLoadState('');
+      if(S.show && !S.cal && !window.__aaTried){
+        var sv=aaLoad();
+        if(sv){ window.__aaTried=1; S.nudge={dE:sv.dE,dN:sv.dN}; nudgeUi(); LAY.key=''; }
+        else if(S.z>=15 && shown>6){ window.__aaTried=1; try{ autoAlign(false); }catch(eAA){} }
+      }
+    }
 
     /* 2) الرسمة: صورة جاهزة (طبقة) — الفريم كله drawImage واحد */
     var A=affine(w,h);
@@ -23197,6 +23195,87 @@ html.bw #cr a{color:#1b64a8!important}
     S.show=true;
     nudgeUi(); saveNudge(); LAY.key=''; schedule();
   }
+  /* ---------- w44: ظبط تلقائي — بيدوّر على أحسن إزاحة بين خطوط الرسمة وحواف الصورة ---------- */
+  var AA_KEY='dsoky_satalign|';
+  function aaSave(dE,dN){ try{ localStorage.setItem(AA_KEY+S.crs, JSON.stringify({dE:dE,dN:dN})); }catch(e){} }
+  function aaLoad(){
+    try{ var v=JSON.parse(localStorage.getItem(AA_KEY+S.crs)||'null');
+      if(v&&isFinite(v.dE)&&isFinite(v.dN)) return v; }catch(e){}
+    return null;
+  }
+  function aaEdgeMap(g,w,h,dpr){
+    var W=Math.round(w*dpr), H=Math.round(h*dpr), img;
+    try{ img=g.getImageData(0,0,W,H); }catch(e){ return null; }
+    var d=img.data, L=new Uint8Array(W*H), i, x, y;
+    for(i=0;i<W*H;i++) L[i]=(d[i*4]*77+d[i*4+1]*151+d[i*4+2]*28)>>8;
+    var edge=new Uint8Array(W*H);
+    for(y=1;y<H-1;y++) for(x=1;x<W-1;x++){
+      var k=y*W+x;
+      if(Math.abs(L[k+1]-L[k-1])+Math.abs(L[k+W]-L[k-W])>34) edge[k]=1;
+    }
+    var dil=new Uint8Array(W*H);
+    for(y=1;y<H-1;y++) for(x=1;x<W-1;x++){
+      var j=y*W+x;
+      if(edge[j]||edge[j-1]||edge[j+1]||edge[j-W]||edge[j+W]) dil[j]=1;
+    }
+    return {dil:dil,W:W,H:H,dpr:dpr};
+  }
+  function autoAlign(manual){
+    if(!S.bounds){ if(manual) msg('افتح رسمة الأول',2500); return; }
+    var c=cv(); if(!c) return;
+    var w=c.clientWidth, h=c.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1);
+    if(!(S.z>=15)){ if(manual) msg('قرّب على الرسمة الأول (زرار +) وبعدين دوس «ظبط تلقائي»',4000); return; }
+    var g=c.getContext('2d'), wasShow=S.show;
+    S.show=false; paint();
+    var em=aaEdgeMap(g,w,h,dpr);
+    S.show=true; paint();
+    if(!em){ S.show=wasShow; if(manual) msg('مقدرتش أقرا الصورة',3000); return; }
+    var W=em.W, H=em.H, dil=em.dil, pix;
+    try{ pix=g.getImageData(0,0,W,H).data; }catch(e){ S.show=wasShow; return; }
+    var pts=[], step=2;
+    for(var yy=0;yy<H;yy+=step) for(var xx=0;xx<W;xx+=step){
+      var ii=(yy*W+xx)*4;
+      if(pix[ii]>200&&pix[ii+1]<120&&pix[ii+2]>60&&pix[ii+2]<170) pts.push(xx,yy);
+    }
+    var n=pts.length/2;
+    if(n<200){ S.show=wasShow; if(manual) msg('الرسمة مش ظاهرة كفاية على الشاشة — قرّب عليها الأول',4000); return; }
+    var stride=Math.max(1,Math.floor(n/1400)), sx=[], sy=[];
+    for(var k=0;k<n;k+=stride){ sx.push(pts[k*2]); sy.push(pts[k*2+1]); }
+    function score(dx,dy){
+      var hit=0, tot=0;
+      for(var q=0;q<sx.length;q++){
+        var px2=sx[q]+dx, py2=sy[q]+dy;
+        if(px2<1||py2<1||px2>=W-1||py2>=H-1) continue;
+        tot++; if(dil[py2*W+px2]) hit++;
+      }
+      return tot>40 ? hit/tot : 0;
+    }
+    var R0=Math.round(150*dpr), stepC=Math.max(3,Math.round(6*dpr)), best=null, all=[];
+    for(var dy=-R0;dy<=R0;dy+=stepC) for(var dx=-R0;dx<=R0;dx+=stepC){
+      var sc=score(dx,dy); all.push(sc);
+      if(!best||sc>best.sc) best={dx:dx,dy:dy,sc:sc};
+    }
+    if(!best){ S.show=wasShow; return; }
+    var fine=Math.max(1,Math.round(1*dpr)), b2=best;
+    for(var dy2=best.dy-stepC;dy2<=best.dy+stepC;dy2+=fine) for(var dx2=best.dx-stepC;dx2<=best.dx+stepC;dx2+=fine){
+      var sc2=score(dx2,dy2);
+      if(sc2>b2.sc) b2={dx:dx2,dy:dy2,sc:sc2};
+    }
+    all.sort(function(a,b){ return a-b; });
+    var med=all[Math.floor(all.length/2)]||0;
+    var strong=(b2.sc>0.55) && (b2.sc>2.0*Math.max(0.02,med));
+    var mpp=156543.03392*Math.cos(S.lat*Math.PI/180)/Math.pow(2,S.z);
+    var dE=(b2.dx/dpr)*mpp, dN=-(b2.dy/dpr)*mpp;
+    if(!strong){
+      S.show=wasShow; schedule();
+      if(manual) msg('مش لاقي تطابق واضح بين الرسمة والصورة — جرّب «ظبط على نقطة»',5000);
+      return;
+    }
+    S.nudge={dE:S.nudge.dE+dE, dN:S.nudge.dN+dN};
+    S.show=true; nudgeUi(); saveNudge(); aaSave(S.nudge.dE,S.nudge.dN); LAY.key=''; schedule();
+    msg('الرسمة اتظبطت تلقائيًا: '+Math.abs(dE).toFixed(1)+' م '+(dE>=0?'شرق':'غرب')+' و'+Math.abs(dN).toFixed(1)+' م '+(dN>=0?'شمال':'جنوب')+' (تطابق '+Math.round(b2.sc*100)+'%)',9000);
+  }
+
   function startAlign(){
     S.mode=(S.mode==='align')?'':'align'; S.alignP=null; S.calPending=null;
     var b=document.getElementById('satAlign');
@@ -23266,6 +23345,14 @@ html.bw #cr a{color:#1b64a8!important}
   },true);
   window.satFitToDrawing=fitToDrawing;
   window.satRepaint=function(){ try{ schedule(); }catch(e){} };
+  window.__satProbe=function(E,N){
+    var c=cv(); if(!c) return null;
+    var A=affine(c.clientWidth,c.clientHeight); if(!A) return null;
+    var ll=d2ll(E,N);
+    var px=ll2px(ll[0],ll[1],c.clientWidth,c.clientHeight);
+    return {A:[+A.X(E,N).toFixed(2),+A.Y(E,N).toFixed(2)], tile:[+px[0].toFixed(2),+px[1].toFixed(2)], ll:[+ll[0].toFixed(7),+ll[1].toFixed(7)],
+            mpp:+(156543.03392*Math.cos(S.lat*Math.PI/180)/Math.pow(2,S.z)).toFixed(4)};
+  };
 
   /* زر «القمر» في الشريط العلوي */
   function addBtn(){
