@@ -2505,6 +2505,77 @@ function undoStep(){
 function toast(msg){ toastEl.textContent=msg; toastEl.classList.add('show');
   clearTimeout(toast._t); toast._t=setTimeout(()=>toastEl.classList.remove('show'),1400); }
 
+/* PEGCAD Quality Check: read-only drawing diagnostics. No geometry is modified. */
+function pegcadRunQualityCheck(){
+  var issues=[], counts={shapes:shapes.length,lines:0,polys:0,circles:0,points:0,texts:0};
+  var seenLines=Object.create(null), dupLines=0, dupPts=0, zeroSeg=0, bad=0, empty=0;
+  function validPt(p){ return Array.isArray(p)&&isFinite(Number(p[0]))&&isFinite(Number(p[1])); }
+  function keyPt(p){ return Number(p[0]).toFixed(6)+','+Number(p[1]).toFixed(6); }
+  function add(type,msg,idx){ issues.push({type:type,msg:msg,idx:idx}); }
+  for(var i=0;i<shapes.length;i++){
+    var sh=shapes[i]||{}, kind=String(sh.kind||'').toLowerCase(), label='عنصر '+(i+1);
+    if(kind==='line'||kind==='poly'){
+      if(kind==='line') counts.lines++; else counts.polys++;
+      var ps=Array.isArray(sh.pts)?sh.pts:[];
+      if(ps.length<2){ empty++; add('هندسة ناقصة',label+' لا يحتوي على نقطتين كافيتين',i); continue; }
+      var localPts=Object.create(null);
+      for(var j=0;j<ps.length;j++){
+        if(!validPt(ps[j])){ bad++; add('إحداثيات غير صالحة',label+' يحتوي على إحداثيات غير رقمية',i); break; }
+        var pk=keyPt(ps[j]);
+        if(localPts[pk]){ dupPts++; if(dupPts<=20) add('نقاط مكررة داخل العنصر','نقطة مكررة عند '+pk,i); }
+        else localPts[pk]=1;
+      }
+      for(var k=1;k<ps.length;k++){
+        if(validPt(ps[k-1])&&validPt(ps[k])&&Math.hypot(ps[k][0]-ps[k-1][0],ps[k][1]-ps[k-1][1])<1e-9){
+          zeroSeg++; add('قطعة بطول صفر',label+' يحتوي على نقطتين متتاليتين في نفس المكان',i);
+        }
+      }
+      if(kind==='line'&&validPt(ps[0])&&validPt(ps[1])){
+        var a=keyPt(ps[0]),b=keyPt(ps[1]),lk=a<b?a+'|'+b:b+'|'+a;
+        if(seenLines[lk]){ dupLines++; add('خط مكرر',label+' يبدو مطابقًا لخط سابق',i); } else seenLines[lk]=1;
+      }
+    } else if(kind==='circle'||kind==='arc'){
+      counts.circles++;
+      if(!validPt(sh.c)||!isFinite(Number(sh.r))){ bad++; add('عنصر غير مكتمل',label+' بيانات الدائرة/القوس غير مكتملة',i); }
+      else if(Number(sh.r)<=0){ add('نصف قطر غير صالح',label+' نصف قطره صفر أو سالب',i); }
+    } else if(kind==='point'){
+      counts.points++;
+      if(!validPt(sh.p)){ bad++; add('إحداثيات غير صالحة',label+' إحداثيات النقطة غير صالحة',i); }
+    } else if(kind==='text'){
+      counts.texts++;
+      if(!validPt(sh.p)){ bad++; add('موضع نص غير صالح',label+' موضع النص غير صالح',i); }
+    }
+  }
+  return {counts:counts,issues:issues,stats:{duplicateLines:dupLines,duplicatePoints:dupPts,zeroSegments:zeroSeg,invalid:bad,empty:empty}};
+}
+function pegcadQualityPanel(){
+  var r=pegcadRunQualityCheck(), st=r.stats, c=r.counts;
+  var esc=function(x){return String(x).replace(/[&<>\"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch];});};
+  var h='<div class="card"><div class="ar" style="font-weight:700;color:#9fd6ff;margin-bottom:8px">فحص جودة الرسم — تقرير قراءة فقط</div>'
+   +'<div class="small ar">العناصر: '+c.shapes+' · خطوط: '+c.lines+' · بولي لاين: '+c.polys+' · دوائر/أقواس: '+c.circles+' · نقاط: '+c.points+' · نصوص: '+c.texts+'</div>'
+   +'<div class="small ar" style="margin-top:8px;color:#ffd166">ملاحظات: '+r.issues.length+' · خطوط مكررة: '+st.duplicateLines+' · نقاط متطابقة: '+st.duplicatePoints+' · قطع بطول صفر: '+st.zeroSegments+' · إحداثيات/بيانات غير صالحة: '+st.invalid+'</div>';
+  if(!r.issues.length) h+='<div class="small ar" style="color:#7ee2a8;margin-top:10px">لم يتم العثور على المشكلات التي يفحصها التقرير.</div>';
+  else {
+    h+='<div style="max-height:38vh;overflow:auto;margin-top:8px">';
+    r.issues.slice(0,100).forEach(function(it,n){ h+='<div class="small ar" style="padding:6px 2px;border-bottom:1px solid #263544"><b>'+esc(it.type)+'</b> — '+esc(it.msg)+'</div>'; });
+    if(r.issues.length>100) h+='<div class="small ar">تم عرض أول 100 ملاحظة فقط.</div>';
+    h+='</div>';
+  }
+  h+='<div class="small ar" style="color:#91a6bb;margin-top:8px">الفحص لا يغيّر الرسم ولا يحذف أي عنصر. راجع النتائج قبل تعديل الملف.</div>'
+   +'<button type="button" class="primary" id="pegcadAuditCsv" style="width:100%;margin-top:8px">تصدير التقرير CSV</button></div>';
+  openPanel('فحص جودة الرسم',h); lvlKeepOpen();
+  setTimeout(function(){
+    var b=document.getElementById('pegcadAuditCsv'); if(!b) return;
+    b.onclick=function(){
+      var rows=['type,description,element'];
+      r.issues.forEach(function(it){ rows.push('"'+String(it.type).replace(/"/g,'""')+'","'+String(it.msg).replace(/"/g,'""')+'","'+(it.idx+1)+'"'); });
+      var blob=new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv;charset=utf-8'}), url=URL.createObjectURL(blob), a=document.createElement('a');
+      a.href=url; a.download='PEGCAD_Quality_Report.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},1000);
+    };
+  },50);
+}
+
+
 function layout(){
   const inCad=document.body.classList.contains('cadmode');
   let top=0, bot=0;
@@ -5891,8 +5962,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=434;
-var APP_TAG='w52';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=436;
+var APP_TAG='w54';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -8262,6 +8333,244 @@ function bootRestore(){
 })();
 
 var PSTACK=[];
+/* ===== w54: علامة المعلومات ⓘ جانب كل أداة — الوصف والخطوات من بيانات التطبيق نفسها ===== */
+var TI_MAP=null, TI_CSS=0;
+function tiNorm(s){
+  var t=String(s==null?'':s).toLowerCase();
+  t=t.replace(/[\u064B-\u0652\u0670\u0640]/g,'');
+  t=t.replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627').replace(/\u0649/g,'\u064a').replace(/\u0626/g,'\u064a').replace(/\u0624/g,'\u0648').replace(/\u0629/g,'\u0647');
+  t=t.replace(/[^\u0621-\u064aa-z0-9\s]/g,' ');
+  return t.replace(/\s+/g,' ').trim();
+}
+function tiBare(s){ return tiNorm(s).split(' ').map(function(w){return w.replace(/^\u0627\u0644/,'');}).join(' '); }
+function tiBuild(){
+  if(TI_MAP) return TI_MAP;
+  var m={};
+  function put(name,text,steps){
+    var a=tiNorm(name); if(!a) return;
+    if(!m[a]) m[a]={name:String(name),text:text||'',steps:steps||''};
+    else { if(!m[a].text&&text) m[a].text=text; if(!m[a].steps&&steps) m[a].steps=steps; }
+    var b=tiBare(name); if(b && !m[b]) m[b]=m[a];
+  }
+  var TH=window.__TOOLH||null;
+  if(TH){ for(var k in TH){ if(Object.prototype.hasOwnProperty.call(TH,k)) put(k,TH[k],''); } }
+  try{ (window.__DSOKY_TOOLS||[]).forEach(function(t){ if(t&&t.ar) put(t.ar,'',t.how||''); }); }catch(e){}
+  if(TH) TI_MAP=m;
+  return m;
+}
+function tiFind(label){
+  var m=tiBuild(), a=tiNorm(label), b=tiBare(label);
+  if(!a) return null;
+  if(m[a]) return m[a];
+  if(m[b]) return m[b];
+  var best=null,bn=0;
+  for(var k in m){
+    var e=m[k]; if(!e||!e.name) continue;
+    var kn=tiNorm(e.name);
+    if(kn.length<6||kn.length<=bn) continue;
+    if(a.indexOf(kn)===0){ best=e; bn=kn.length; }
+  }
+  return best;
+}
+function tiWords(s){ return tiBare(s).split(' ').filter(function(w){return w.length>=3;}); }
+function tiScore(a,b){
+  var A=tiNorm(a), B=tiNorm(b);
+  if(!A||!B) return 0;
+  if(A===B) return 100;
+  if(tiBare(a)===tiBare(b)) return 95;
+  var aw=tiWords(a), bw=tiWords(b);
+  if(!aw.length||!bw.length) return 0;
+  var inter=aw.filter(function(w){return bw.indexOf(w)>=0;});
+  if(!inter.length) return 0;
+  if(inter.length===aw.length && aw.length<bw.length) return 55+aw.length*3;
+  if(inter.length===bw.length && bw.length<aw.length) return 50+bw.length*3;
+  return 0;
+}
+function tiBest(label){
+  var m=tiBuild(), cands={}, k;
+  for(k in m){ if(m[k]&&m[k].name) cands[tiNorm(m[k].name)]=m[k].name; }
+  try{ var tm=window.__TOOLH_MORE||{}; for(k in tm){ cands[tiNorm(k)]=k; } }catch(e){}
+  var best=null,bs=0,tie=false;
+  for(k in cands){
+    var sc=tiScore(label,cands[k]);
+    if(sc>bs){ bs=sc; best=cands[k]; tie=false; }
+    else if(sc===bs && sc>0 && cands[k]!==best){ tie=true; }
+  }
+  if(!best||bs<50||tie) return null;
+  return best;
+}
+function tiStepsTxt(s){
+  var t=String(s||'').trim(); if(!t) return [];
+  var parts=t.split(/(?:^|\s)[(]?[\u0660-\u06690-9]{1,2}\s*[).\-\u066b]\s*/).map(function(x){return x.trim();}).filter(Boolean);
+  if(parts.length>1) return parts;
+  var alt=t.split(/\s*[\u2022\u061b]\s*/).map(function(x){return x.trim();}).filter(Boolean);
+  return alt.length>1?alt:[t];
+}
+function tiCss(){
+  if(TI_CSS) return; TI_CSS=1;
+  var st=document.createElement('style');
+  st.textContent=
+   '#panelInfo{display:none;margin:0 8px 0 auto;width:26px;height:26px;min-width:26px;border-radius:50%;background:#1b3550;border:1px solid #3a6ea5;color:#9fd0ff;font-size:13px;font-weight:700;line-height:1;padding:0;font-style:normal}'
+  +'.tiW{position:relative;display:flex;flex:1 1 auto;min-width:0;padding-left:17px;box-sizing:border-box}'
+  +'.tiDot{position:absolute;top:50%;left:0;transform:translateY(-50%);width:15px;height:15px;padding:0;margin:0;border-radius:50%;background:#16283a;border:1px solid #3d76ad;color:#9fd0ff;font-size:10px;line-height:13px;text-align:center;font-weight:700;font-style:normal;cursor:pointer;z-index:6;box-shadow:0 0 0 1px #0d151d}'
+  +'.tiDot::before{content:"i"}'
+  +'#tiBox{position:fixed;inset:0;background:#05080bd0;display:flex;align-items:center;justify-content:center;z-index:70;padding:14px}'
+  +'#tiBox .tiCard{background:#111a23;border:1px solid #2a3644;border-radius:14px;max-width:470px;width:100%;max-height:80vh;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:9px}'
+  +'#tiBox .tiT{font-size:14px;font-weight:700;color:#7fd1ff;display:flex;align-items:center;gap:8px}'
+  +'#tiBox .tiX{margin-left:auto;background:#243441;border:0;color:#cfe0ee;border-radius:8px;width:30px;height:30px;font-size:14px}'
+  +'#tiBox .tiD{font-size:12.5px;line-height:1.75;color:#dbe6f0}'
+  +'#tiBox .tiS{font-size:12px;line-height:1.85;color:#cfe0ee;margin:0;padding-inline-start:22px;list-style-type:arabic-indic}'
+  +'#tiBox .tiO{background:#2f6fd0;color:#fff;border:0;border-radius:10px;padding:11px;font-size:13px;font-weight:600}';
+  (document.head||document.documentElement).appendChild(st);
+}
+function tiShow(name, opener){
+  var hd=null; try{ hd=window.__toolHelp?window.__toolHelp(name):null; }catch(e){ hd=null; }
+  var dispName=name, desc='', steps='';
+  if(hd){ dispName=hd.name||name; desc=String(hd.desc||''); steps=String(hd.steps||''); }
+  else {
+    var e=tiFind(name); if(!e) return false;
+    dispName=e.name; var txt=String(e.text||''); steps=String(e.steps||''); var desc0='';
+    var i=txt.indexOf('\u0627\u0644\u062e\u0637\u0648\u0627\u062a');
+    if(i>=0){ desc0=txt.slice(0,i); if(!steps) steps=txt.slice(i+8); } else desc0=txt;
+    desc=desc0.replace(/^\s*\u0641\u0627\u064a\u062f\u062a\u0647\u0627\s*:?\s*/,'').replace(/[.\s]+$/,'').trim();
+  }
+  var st=tiStepsTxt(steps);
+  if(!desc && !st.length) return false;
+  tiCss();
+  var old=document.getElementById('tiBox'); if(old) old.remove();
+  var d=document.createElement('div'); d.id='tiBox';
+  var h='<div class="tiCard"><div class="tiT"><span>\u24d8</span><span>'+esc(dispName)+'</span><button class="tiX">\u2715</button></div>';
+  if(desc) h+='<div class="tiD">'+esc(desc)+'</div>';
+  if(st.length) h+='<div class="tiD" style="color:#8fa2b8;font-size:12px">\u0637\u0631\u064a\u0642\u0629 \u0627\u0644\u062a\u0634\u063a\u064a\u0644</div><ol class="tiS">'+st.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol>';
+  if(opener) h+='<button class="tiO">\u0627\u0641\u062a\u062d \u0627\u0644\u0623\u062f\u0627\u0629</button>';
+  h+='</div>';
+  d.innerHTML=h;
+  document.body.appendChild(d);
+  d.addEventListener('click',function(ev){
+    if(ev.target===d){ d.remove(); return; }
+    if(ev.target.closest('.tiX')){ d.remove(); return; }
+    if(ev.target.closest('.tiO')){ d.remove(); try{ if(opener && opener.isConnected) opener.click(); }catch(x){} }
+  });
+  return true;
+}
+var TI_ACT={"surface": "السطح والمناسيب", "notes": "ملاحظات الموقع", "lib": "رسوماتي", "calc": "الحاسبات", "facade": "أدوات الواجهات", "rooms": "حصر المساحات", "bbs": "حصر الحديد", "qtorefresh": "جدول كميات بالطبقات", "flagain": "خط مميز", "asmsave": "مقطع نموذجي", "brkadd": "Breaklines", "brkbound": "Breaklines", "brkclear": "Breaklines", "tam": "تصحيح الترافيرس", "peall": "مستكشف الرسمة", "pe": "مستكشف الرسمة", "pttable": "جدول النقط", "brk": "Breaklines", "profpoly": "بروفايل من بولي لاين", "travadj": "تصحيح الترافيرس", "surfanal": "تحليل السطح", "vol": "كميات الحفر والردم", "surf": "السطح والمناسيب", "lvl": "حاسبة المناسيب", "qto": "جدول كميات بالطبقات", "qrep": "تقرير كميات كامل", "fl": "خط مميز", "traverse": "الترافرس", "assembly": "مقطع نموذجي", "goCover": "الكسوات والأعمدة", "goStirrup": "حصر الكانات", "goCmpFiles": "مقارنة ملفين", "goLib2": "مكتبة العناصر", "goCmp": "مقارنة رسمتين", "cmpTake": "مقارنة رسمتين", "goSheet": "لوحة الطباعة", "goFacade": "أدوات الواجهات", "goBbs": "حصر الحديد", "bbsAdd": "حصر الحديد", "bbsDel": "حصر الحديد", "bbsClear": "حصر الحديد", "goRooms": "حصر المساحات", "roomsAdd": "حصر المساحات", "roomsDel": "حصر المساحات", "roomsClear": "حصر المساحات", "goCalc": "الحاسبات", "delDraw": "رسوماتي", "noteDel": "ملاحظات الموقع", "hist": "رسوماتي"};
+function tiResolve(label, act){
+  var h=null;
+  try{
+    if(act && TI_ACT[act]){ h=window.__toolHelp?window.__toolHelp(TI_ACT[act]):null; }
+    if(!h && label){ h=window.__toolHelp?window.__toolHelp(label):null; }
+    if(!h && label){
+      var m=tiBuild(), best=null, bn=0, tie=false, k;
+      var aw=tiWords(label);
+      if(aw.length){
+        for(k in m){
+          var e=m[k]; if(!e||!e.name) continue;
+          var bw=tiWords(e.name);
+          if(!bw.length) continue;
+          var all, keyLonger=bw.length>aw.length;
+          if(keyLonger){ all=aw.every(function(w){return bw.indexOf(w)>=0;}); }
+          else if(bw.length>=2){ all=bw.every(function(w){return aw.indexOf(w)>=0;}); }
+          else { continue; }
+          if(!all) continue;
+          var ln=tiNorm(e.name).length;
+          if(ln>bn){ best=e.name; bn=ln; tie=false; } else if(ln===bn && e.name!==best){ tie=true; }
+        }
+        try{ var tm=window.__TOOLH_MORE||{}; for(k in tm){ var bw2=tiWords(k); if(!bw2.length) continue;
+          var all2; if(bw2.length>aw.length){ all2=aw.every(function(w){return bw2.indexOf(w)>=0;}); }
+          else if(bw2.length>=2){ all2=bw2.every(function(w){return aw.indexOf(w)>=0;}); } else { continue; }
+          if(!all2) continue;
+          var ln2=tiNorm(k).length; if(ln2>bn){ best=k; bn=ln2; tie=false; } else if(ln2===bn && k!==best){ tie=true; } } }catch(e){}
+      }
+      if(best && !tie){ h=window.__toolHelp?window.__toolHelp(best):null; }
+    }
+  }catch(e){ h=null; }
+  return h;
+}
+function tiWire(title){
+  try{
+    tiCss();
+    var head=document.getElementById('panelHead');
+    if(head){
+      var ib=document.getElementById('panelInfo');
+      if(!ib){ ib=document.createElement('button'); ib.id='panelInfo'; ib.type='button'; ib.textContent='\u24d8';
+        var cl=document.getElementById('panelClose'); head.insertBefore(ib,cl||null); }
+      var hit=null; try{ hit=window.__toolHelp?window.__toolHelp(title):null; }catch(e){ hit=null; }
+      var okHead=!!hit && hit.src!=='MORE';
+      ib.style.display=okHead?'block':'none';
+      ib.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); tiShow(title,null); };
+    }
+    var body=document.getElementById('panelBody'); if(!body) return;
+    var panelHelp=null; try{ panelHelp=window.__toolHelp?window.__toolHelp(title):null; }catch(e){ panelHelp=null; }
+    var btns=body.querySelectorAll('button,[data-act],[data-civ]');
+    for(var i=0;i<btns.length;i++){
+      var b=btns[i];
+      if(b.getAttribute('data-tiw')) continue;
+      if(b.id==='panelInfo') continue;
+      var ck=b.getAttribute('data-civ')||'';
+      if(ck.indexOf('ctab:')===0) continue;
+      var cands=[];
+      Array.prototype.forEach.call(b.childNodes,function(n){ var tx=(n.textContent||'').trim(); if(tx) cands.push(tx); });
+      if(!cands.length){ var t0=(b.textContent||'').trim(); if(t0) cands.push(t0); }
+      var act=b.getAttribute('data-civ')||b.getAttribute('data-act')||'';
+      if(act==='specGo' || act==='catGo'){ act=b.getAttribute('data-val')||act; }
+      var hit2=null;
+      for(var c=0;c<cands.length && !hit2;c++){ hit2=tiResolve(cands[c], act); }
+      if(!hit2) continue;
+      if(panelHelp && hit2.name===panelHelp.name) continue;
+      b.setAttribute('data-tiw','1');
+      try{ b.setAttribute('data-tin',hit2.name); }catch(e){}
+      var wrap=document.createElement('span'); wrap.className='tiW';
+      try{
+        var bf=b.style.flex, bm=b.style.minWidth, bw2=b.style.width;
+        wrap.style.flex=bf||'1 1 auto'; wrap.style.minWidth=bm||'0';
+        b.parentNode.insertBefore(wrap,b);
+        wrap.appendChild(b);
+        b.style.flex='1 1 100%'; b.style.minWidth='0'; b.style.width='100%';
+        b.style.boxSizing='border-box';
+      }catch(e){}
+      var dot=document.createElement('button'); dot.type='button'; dot.className='tiDot'; dot.setAttribute('aria-label','شرح الأداة');
+      dot.__tiName=hit2.name; dot.__tiOpener=b; dot.title=hit2.name;
+      (wrap.parentNode?wrap:b).appendChild(dot);
+    }
+  }catch(e){}
+}
+document.addEventListener('click',function(ev){
+  var d=ev.target&&ev.target.closest?ev.target.closest('.tiDot'):null;
+  if(!d) return;
+  ev.preventDefault(); ev.stopPropagation();
+  tiShow(d.__tiName, d.__tiOpener||null);
+},true);
+window.__tiOverlap=function(){
+  var out=[];
+  Array.prototype.forEach.call(document.querySelectorAll('#panelBody .tiDot'),function(d){
+    var dr=d.getBoundingClientRect(), btn=d.__tiOpener; if(!btn) return;
+    var w=document.createTreeWalker(btn,NodeFilter.SHOW_TEXT,null,false), n;
+    while((n=w.nextNode())){
+      if(!n.textContent||!n.textContent.trim()) continue;
+      var r=document.createRange(); r.selectNodeContents(n);
+      var rs=r.getClientRects();
+      for(var i=0;i<rs.length;i++){ var q=rs[i];
+        if(!(q.right<dr.left||q.left>dr.right||q.bottom<dr.top||q.top>dr.bottom)){
+          out.push({tool:d.__tiName, text:n.textContent.trim().slice(0,34)}); break; }
+      }
+    }
+  });
+  return out;
+};
+window.__tiDebug=function(){
+  var body=document.getElementById('panelBody'); if(!body) return null;
+  var raw=body.querySelectorAll('button,[data-act],[data-civ]'), all=[];
+  Array.prototype.forEach.call(raw,function(b){ var k=b.getAttribute('data-civ')||''; if(k.indexOf('ctab:')===0) return; all.push(b); });
+  var marked=0, miss=[];
+  var maps=[];
+  Array.prototype.forEach.call(all,function(b){
+    if(b.getAttribute('data-tiw')){ marked++; maps.push((b.getAttribute('data-civ')||'')+' → '+b.getAttribute('data-tin')); return; }
+    var cands=[]; Array.prototype.forEach.call(b.childNodes,function(n){ var tx=(n.textContent||'').trim(); if(tx) cands.push(tx); });
+    if(!cands.length){ var t0=(b.textContent||'').trim(); if(t0) cands.push(t0); }
+    miss.push(cands.join(' | ').slice(0,60));
+  });
+  return {total:all.length, marked:marked, unmarked:miss, maps:maps};
+};
 function openPanel(title,html){
   try{ __measSelClear(); }catch(e){}   /* w41: بره تاب أوتوكاد مفيش علامة تحديد */
   /* لو شاشة القمر الصناعي مفتوحة، تتقفل الأول — هي z-index أعلى من اللوحة،
@@ -8282,6 +8591,7 @@ function openPanel(title,html){
   document.getElementById('panelBody').innerHTML=html;
   pnl.classList.add('open');
   pnl.setAttribute('data-seq',String((parseInt(pnl.getAttribute('data-seq')||'0',10)||0)+1));
+  try{ tiWire(title); }catch(e){}
 }
 function panelBack(){
   if(!PSTACK.length) return false;
@@ -8292,6 +8602,7 @@ function panelBack(){
   pnl.classList.add('open');
   if(st.chat) pnl.classList.add('chatmode'); else pnl.classList.remove('chatmode');
   pnl.setAttribute('data-seq',String((parseInt(pnl.getAttribute('data-seq')||'0',10)||0)+1));
+  try{ tiWire(st.t); }catch(e){}
   /* لو رجعنا للشات، نعيد توصيل أزراره وحاجته */
   if(st.chat && window.chatPanel){ try{ window.chatPanel(); }catch(e){} }
   return true;
@@ -10619,7 +10930,7 @@ function morePanel(){
    +'<button data-act="goExp">⤓ تصدير</button>'
    +'<button data-act="goPortfolio">🌐 البورتفوليو بتاعي</button>'
    +'<button data-act="chkUpd">🔄 أحدث نسخة (v'+APP_VER+')</button></div>'
-   +'<div class="card"><button data-act="feats">⭐ مميزات الأبلكيشن</button></div>'
+   +'<div class="card"><button data-act="feats">⭐ مميزات الأبلكيشن</button><button data-act="qaAudit" style="margin-top:6px">🧪 فحص جودة الرسم (خطوط ونقط مكررة)</button></div>'
    +'<div class="card"><div class="small ar">رسوماتي: بتحفظ الرسومات اللي فتحتها وترجع تفتحها من غير ما ترفع تاني.\nملاحظات الموقع: تكتب ملاحظة وتضيف صورة ومكانك.\nتصدير: صورة للرسمة أو ملف نقاط.</div></div>');
 }
 
@@ -11999,6 +12310,7 @@ document.getElementById('panelBody').addEventListener('click',function(e){
   if(act==='goDraw'){ try{ document.getElementById('btnDraw').click(); }catch(e){} return; }
   if(act==='goLib') return libPanel();
   if(act==='feats') return featsPanel();
+  if(act==='qaAudit'){ try{ pegcadQualityPanel(); }catch(e){ toast('تعذر فحص الرسم'); } return; }
   if(act==='goNote') return notePanel();
   if(act==='goExp') return expPanel();
   if(act==='goSurface') return surfacePanel();
@@ -19113,6 +19425,8 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     }
     return null;
   }
+  try{ window.__TOOLH=TOOLH; }catch(e){}
+  try{ window.__TOOLH_MORE=TOOLH_MORE; }catch(e){}
   var TOOLACAD={
     "خط":"Line",
     "بولي لاين":"Polyline",
@@ -19264,6 +19578,37 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     return '<b>فايدتها:</b> '+esc2(ac[2])+'<br>'+(h?('<b>بتتعمل إزاي:</b> '+esc2(h)):'');
   }
 
+  /* w54: مصدر واحد لشرح أي أداة — نفس بيانات التطبيق (how / TOOLH / TOOLH_MORE / ACAD) */
+  window.__toolHelp=function(name){
+    try{
+      var nm=String(name||''), nk=tiNorm(nm), nb=tiBare(nm);
+      var L=window.__DSOKY_TOOLS||[], t=null, i, a;
+      for(i=0;i<L.length;i++){ a=L[i]&&L[i].ar; if(a && (tiNorm(a)===nk||tiBare(a)===nb)){ t=L[i]; break; } }
+      if(!t){ for(i=0;i<L.length;i++){ a=L[i]&&L[i].en; if(a && (tiNorm(a)===nk||tiBare(a)===nb)){ t=L[i]; break; } } }
+      var key=t?t.ar:nm;
+      var TH=(typeof TOOLH!=='undefined'&&TOOLH)?TOOLH:{};
+      var TM=(typeof TOOLH_MORE!=='undefined'&&TOOLH_MORE)?TOOLH_MORE:{};
+      var desc='', steps='', src='';
+      if(t && t.how){ steps=String(t.how); src='how'; }
+      var THk=TH[key]||TH[nm]||'', TMk=TM[key]||TM[nm]||'';
+      if(THk){ desc=THk; src='TOOLH'; } else if(TMk){ desc=TMk; src='MORE'; }
+      if(!desc && !steps){
+        var acn=TOOLACAD[key]||TOOLACAD[nm];
+        if(acn){
+          var ac=acadByName(acn);
+          var hh=(typeof ACADH!=='undefined'&&ACADH[acn])||'';
+          if(ac||hh){ desc='فايدتها: '+((ac&&ac[2])||''); steps=hh||''; src='ACAD'; }
+        }
+      }
+      if(!desc && !steps) return null;
+      var d=String(desc), st=String(steps);
+      var i2=d.indexOf('الخطوات');
+      if(i2>=0){ if(!st) st=d.slice(i2+8); d=d.slice(0,i2); }
+      d=d.replace(/^\s*فايدتها\s*:?\s*/,'').replace(/[.\s]+$/,'').trim();
+      if(!d && !st) return null;
+      return {name:(t?t.ar:nm), desc:d, steps:st.trim(), src:(src||(t?'tool':''))};
+    }catch(e){ return null; }
+  };
   function acadHtml(ac, tool){
     var loc=tool?locOf(tool.ar):'';
     var hint=(typeof ACADH!=='undefined' && ACADH[ac[0]]) ? ACADH[ac[0]] : ('١. اكتب '+ac[1]+' في سطر الأوامر واضغط Enter. ٢. البرنامج بيسألك بالترتيب. ٣. جاوب بالنقر على الرسمة أو بكتابة الرقم، وEnter للإنهاء.');
@@ -21357,7 +21702,16 @@ try{ if(typeof module!=='undefined' && module.exports) module.exports={lNrm,cont
       'اكتب إجابة مفهومة ومباشرة. السؤال البسيط بإجابة قصيرة، والهندسي أو التعليمي بتفصيل كافٍ من غير اختصار مخل. استخدم نقاط وعناوين عند الحاجة، ولا تفرض حد سطرين.',
       'لو السؤال محتاج بيانات ناقصة، اسأل سؤال توضيحي واحد محدد. لا تدّعي اليقين ولا تخترع أرقام أو مراجع.',
       'في الحسابات الإنشائية أو الكهربائية أو أي موضوع سلامة، وضّح الافتراضات وحدود الإجابة ونبّه لمراجعة مهندس مختص قبل التنفيذ الفعلي.',
-      'حافظ على سياق المحادثة السابقة وافهم الإشارات زي: ده، دي، كمل، وطب بعد كده.'
+      'حافظ على سياق المحادثة السابقة وافهم الإشارات زي: ده، دي، كمل، وطب بعد كده.',
+      'وسّع نطاق الإجابة ليشمل أعمال المساحة والتربة والخرسانة وDWG وCivil 3D وExcel وAutoCAD، مش التطبيق والهندسة النظرية بس. لا تدّعي أنك فتحت ملف المستخدم أو قرأت عناصر الرسم الحي إلا لو البيانات أو الصورة أُرسلت فعلًا داخل المحادثة.',
+      'في المسائل الحسابية: اكتب المعطيات أولًا، ثم القانون، ثم التعويض، ثم الناتج والوحدة، وراجع الحساب مرة ثانية. ميّز بين Easting وNorthing وبين X وY حسب نظام الإحداثيات المذكور، ولا تفترض ترتيب المحاور أو إشارة الإزاحة من غير تحديد. في الميزانية وضّح HI وBS وFS وRL.',
+      'في أسئلة AutoCAD اذكر الأمر الإنجليزي والاختصار إن كنت متأكدًا منه، ثم خطوات التنفيذ، وطريقة التراجع أو التحقق. لا تخترع اختصارًا أو اسم أمر. لو فيه أكثر من طريقة، ابدأ بالأبسط للموبايل ثم اذكر البديل.',
+      'في المساحة: اشرح إعداد المحطة والرصد والـ backsight والـ traverse والميزانية والمناسيب والإحداثيات مع توضيح المرجع واتجاه المحاور والوحدات. لا تفترض نقطة ثابتة أو منسوب مرجعي غير مذكور.',
+      'في حساب المسافات والاتجاهات والمساحات: اعرض المعادلة والوحدات والدقة وعدد المنازل العشرية. لا تقرّب القيم الوسيطة مبكرًا، وميّز بين المساحة الهندسية والمساحة الأفقية المسقطة عند الحاجة.',
+      'في مراجعة الرسومات: افصل بين الملاحظات المؤكدة والتنبيهات المحتملة، ولا تصف عنصرًا بأنه خطأ تصميمي من مجرد بيانات CAD. لا تعتمد أبعادًا مستنتجة من حدود تقريبية كأبعاد تنفيذية.',
+      'عند طلب تعديل الرسم: قدّم خطة تعديل تشمل العناصر المستهدفة والقيم قبل/بعد والأثر المتوقع. لا تنفذ حذفًا أو نقلًا أو تغييرًا أو حفظًا إلا من خلال أداة تعديل موجودة وموافقة صريحة من المستخدم. لو مفيش أداة تنفيذ فعلية، قل إنك تقدر تجهّز الخطوات بس.',
+      'عند وجود تعارض بين كلام المستخدم وبيانات الملف، اذكر التعارض واسأل سؤالًا واحدًا لحسمه. لا تتجاهل أي قيد ذكره المستخدم مثل الحفاظ على بقية الوظائف أو عدم تغيير إزاحة المؤشر.',
+      'لا تصف نفسك كخبير أو مهندس معتمد، ولا تصدر اعتمادًا إنشائيًا أو مساحيًا؛ اعتبر النتائج مساعدة أولية.',
     ].join('\n');
     var hist=aiHistory(), resultPromise, controller=null, timer=null;
     try{ if(typeof AbortController!=='undefined') controller=new AbortController(); }catch(e){}
