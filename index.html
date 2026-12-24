@@ -5857,6 +5857,69 @@ try{
     });
   }
 }catch(e){}
+/* ===== ملف جاي من «مشاركة» أندرويد (Web Share Target) =====
+   الواتس أو أي تطبيق: Share ← PEGCAD. الـ service worker بيستقبل الملف ويخزنه في كاش
+   «dsoky-shared» وبيرجّع الصفحة على ?share-target=1. هنا بناخده من الكاش ونوديه
+   لنفس مسار فتح الملف العادي: fileDxf للرسمة، filePts لملف النقط. */
+function sharedTargetFeed(id,f){
+  try{
+    hideStart();
+    var g=document.getElementById('installGate'); if(g) g.style.display='none';
+    var inp=document.getElementById(id);
+    if(!inp){ openIncomingFile(f); return; }
+    var dt=new DataTransfer(); dt.items.add(f);
+    inp.files=dt.files;
+    inp.dispatchEvent(new Event('change',{bubbles:true}));
+  }catch(e){ openIncomingFile(f); }
+}
+function sharedTargetRoute(f){
+  if(!f) return;
+  var nm=String(f.name||'').toLowerCase();
+  var ext=(nm.match(/\.([a-z0-9]{1,6})$/)||[])[1]||'';
+  var ptsExt={csv:1,txt:1,pts:1,gsi:1,dat:1,pnz:1,sdr:1,xyz:1,asc:1,coord:1};
+  if(!ptsExt[ext]){ sharedTargetFeed('fileDxf',f); return; }   /* dxf / dwg / أي حاجة تانية → مسار الرسمة */
+  /* ملف نقط: نتأكد إن فيه نقط فعلًا قبل ما نوديه لمسار النقط */
+  try{
+    var rd=new FileReader();
+    rd.onload=function(){
+      var n=0;
+      try{ n=(parsePoints(rd.result)||[]).length; }catch(e){ n=0; }
+      if(n) sharedTargetFeed('filePts',f);
+      else toast('الملف ده مش مقروء كملف نقط — PEGCAD بيفتح DXF وDWG، والنقط من PENZD/CSV/GSI');
+    };
+    rd.onerror=function(){ sharedTargetFeed('filePts',f); };
+    rd.readAsText(f,'utf-8');
+  }catch(e){ sharedTargetFeed('filePts',f); }
+}
+window.sharedTargetRoute=sharedTargetRoute;
+(function(){
+  function takeShared(){
+    var q=String(location.search||'');
+    if(q.indexOf('share-target')<0) return;
+    try{ history.replaceState(null,'',location.pathname+(location.hash||'')); }catch(e){}
+    if(/share-target=empty/.test(q)){ toast('مفيش ملف في المشاركة'); return; }
+    if(/share-target=err/.test(q)){ toast('مش عارف أستقبل الملف — جرّب تاني'); return; }
+    if(!(window.caches && caches.open)){ toast('المتصفح ده مش بيدعم المشاركة'); return; }
+    caches.open('dsoky-shared').then(function(c){
+      return c.keys().then(function(keys){
+        if(!keys.length){ toast('الملف المشترك مش موجود — جرّب تشاركه تاني'); return; }
+        return c.match(keys[0]).then(function(res){
+          if(!res) return;
+          var nm='shared.dxf';
+          try{ var h=res.headers.get('X-Share-Name'); if(h) nm=decodeURIComponent(h); }catch(e){}
+          var ty=res.headers.get('Content-Type')||'';
+          return res.blob().then(function(b){
+            var f=new File([b], nm, {type:ty});
+            setTimeout(function(){ sharedTargetRoute(f); },60);
+            setTimeout(function(){ keys.forEach(function(k){ c.delete(k).catch(function(){}); }); },4000);
+          });
+        });
+      });
+    }).catch(function(){ toast('مش عارف أقرا الملف المشترك'); });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(takeShared,0); });
+  else setTimeout(takeShared,0);
+})();
 /* أي رسمة تتفتح = الشاشة تتشال */
 try{
   var __adt=window.applyDxfText;
@@ -5891,8 +5954,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=431;
-var APP_TAG='w49';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=432;
+var APP_TAG='w50';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
