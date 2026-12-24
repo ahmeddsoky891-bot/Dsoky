@@ -1,10 +1,6 @@
-/* DSOKY service worker — offline app shell + استقبال ملفات «مشاركة» أندرويد */
-var CACHE = 'dsoky-v432w50';  /* v432·w50: PEGCAD بقى يظهر في قائمة «مشاركة» أندرويد (Web Share Target) — أي ملف من واتساب أو أي تطبيق بيتفتح على طول · v431·w49: الشريط العلوي بقى بيحترم safe-area (النوتش/شريط الحالة) + بيلتف بدل ما الزراير تتقص، والرسمة بتتحرك تحته أوتوماتيك · v430·w48: القمر الصناعي بيظبط العرض على الرسمة نفسها (نسب مئوية) مش على أقصى الحدود، وبيقول لو فيه عناصر بعيدة · v429·w47: «اقترح إزاحة» بقى اقتراح بس (90%+ وإلا مفيش حاجة)، مفيش أي تطبيق تلقائي، ومسح أي إزاحة محفوظة قديمة · v428·w46: تصحيح إهليلج مصر الأحمر (Helmert 1906 الصح) + تحويل datum الرسمي لـ WGS84 · v427·w45: «ظبط تلقائي» للقمر الصناعي · v426·w44: شريط الألوان السريع اتشال من شاشة الرسم — الألوان جوه تاب «اللون» بس · v425·w43: القمر الصناعي: «إزاحة الرسمة» بالمتر + «ظبط على نقطة» (نقطتين) + تصليح إشارة اللمسة على الخريطة وتصليح «معايرة» · v424·w42: اللون بيتطبق على طول من غير «✔ تأكيد النقطة» · v423: تحديد المقاس ومسحه و«مسح الكل» */
+/* DSOKY service worker — offline app shell */
+var CACHE = 'dsoky-v434w52';  /* v434·w52: تحويل Egypt 1907 بقى Molodensky-Badekas (coordinate-frame) حول نقطة ارتكاز زي تعريف Egypt 1907 to WGS 84 (4) — الرسمة اتحركت ~162 م شرق و28 م جنوب لمكانها الصح · v433·w51: اتشالت خانة «بروفايل احترافي وأكتر من رسمة» من صفحة المميزات كلها · v432·w50: اتشال بند «بروفايل احترافي» من صفحة مميزات التطبيقات · v431·w49: الشريط العلوي بقى بيحترم safe-area (النوتش/شريط الحالة) + بيلتف بدل ما الزراير تتقص، والرسمة بتتحرك تحته أوتوماتيك · v430·w48: القمر الصناعي بيظبط العرض على الرسمة نفسها (نسب مئوية) مش على أقصى الحدود، وبيقول لو فيه عناصر بعيدة · v429·w47: «اقترح إزاحة» بقى اقتراح بس (90%+ وإلا مفيش حاجة)، مفيش أي تطبيق تلقائي، ومسح أي إزاحة محفوظة قديمة · v428·w46: تصحيح إهليلج مصر الأحمر (Helmert 1906 الصح) + تحويل datum الرسمي لـ WGS84 · v427·w45: «ظبط تلقائي» للقمر الصناعي (مطابقة خطوط الرسمة على حواف الصورة، وبيرفض لو التطابق مش واضح) · v426·w44: شريط الألوان السريع اتشال من شاشة الرسم — الألوان جوه تاب «اللون» بس · v425·w43: القمر الصناعي: «إزاحة الرسمة» بالمتر + «ظبط على نقطة» (نقطتين) + تصليح إشارة اللمسة على الخريطة وتصليح «معايرة» · v424·w42: اللون بيتطبق على طول من غير «✔ تأكيد النقطة» — على المحدد لو فيه تحديد · شريط ألوان سريع جوه شاشة الرسم · «تغيير خصائص» بيفتح كارت خصائص (لون/طبقة/نوع خط/سماكة) · «نقل لطابقة» زرار لوحده · v423: تحديد المقاس ومسحه و«مسح الكل» */
 var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json'];
-
-/* كاش منفصل لملف المشاركة — بيتفضّى بعد ما الصفحة تاخده، ومش بيتأثر بتحديث نسخة */
-var SHARE_CACHE = 'dsoky-shared';
-var SHARE_KEY = './__shared-file';
 
 self.addEventListener('install', function(e){
   self.skipWaiting();
@@ -18,57 +14,17 @@ self.addEventListener('install', function(e){
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(ks){
-      return Promise.all(ks.map(function(k){ return (k===CACHE || k===SHARE_CACHE) ? null : caches.delete(k); }));
+      return Promise.all(ks.map(function(k){ return k===CACHE ? null : caches.delete(k); }));
     }).then(function(){ return self.clients.claim(); })
   );
 });
 
-/* ===== استقبال «مشاركة» من تطبيق تاني (Web Share Target Level 2) =====
-   أندرويد بيعمل POST multipart على /share-target وفيه الملف في الحقل «file».
-   بنخزنه في كاش، وبعدين بنعمل 303 ريدايركت على الصفحة نفسها وهي اللي بتاخده. */
-function shareGoBack(code){
-  var base;
-  try{ base = (self.registration && self.registration.scope) || self.location.href; }
-  catch(_){ base = self.location.href; }
-  return Response.redirect(base + '?share-target=' + code, 303);
-}
-
-function handleShare(req){
-  return Promise.resolve().then(function(){
-    return req.formData();
-  }).then(function(fd){
-    var f = null;
-    try{ f = fd.get('file'); }catch(_){ f = null; }
-    if(!f || typeof f === 'string' || typeof f.size !== 'number') return shareGoBack('empty');
-    var name = f.name || 'shared-file';
-    var type = f.type || 'application/octet-stream';
-    return caches.open(SHARE_CACHE).then(function(c){
-      return c.keys().then(function(ks){
-        return Promise.all(ks.map(function(k){ return c.delete(k); }));
-      }).then(function(){
-        var res = new Response(f, {headers:{
-          'Content-Type': type,
-          'X-Share-Name': encodeURIComponent(name),
-          'X-Share-Type': type
-        }});
-        return c.put(new Request(new URL(SHARE_KEY, self.location.href).href), res);
-      }).then(function(){ return shareGoBack('1'); });
-    });
-  }).catch(function(){ return shareGoBack('err'); });
-}
-
 self.addEventListener('fetch', function(e){
   var req = e.request;
+  if(req.method !== 'GET') return;
   var url;
   try{ url = new URL(req.url); }catch(_){ return; }
   if(url.origin !== self.location.origin) return;
-
-  /* مشاركة ملف من تطبيق تاني: بتيجي POST — لازم تتعالج قبل شرط الـ GET اللي تحت */
-  if(req.method === 'POST' && /\/share-target\/?$/.test(url.pathname)){
-    e.respondWith(handleShare(req));
-    return;
-  }
-  if(req.method !== 'GET') return;
 
   var isDoc = req.mode === 'navigate' || (req.headers.get('accept')||'').indexOf('text/html') >= 0;
   if(isDoc){

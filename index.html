@@ -5857,69 +5857,6 @@ try{
     });
   }
 }catch(e){}
-/* ===== ملف جاي من «مشاركة» أندرويد (Web Share Target) =====
-   الواتس أو أي تطبيق: Share ← PEGCAD. الـ service worker بيستقبل الملف ويخزنه في كاش
-   «dsoky-shared» وبيرجّع الصفحة على ?share-target=1. هنا بناخده من الكاش ونوديه
-   لنفس مسار فتح الملف العادي: fileDxf للرسمة، filePts لملف النقط. */
-function sharedTargetFeed(id,f){
-  try{
-    hideStart();
-    var g=document.getElementById('installGate'); if(g) g.style.display='none';
-    var inp=document.getElementById(id);
-    if(!inp){ openIncomingFile(f); return; }
-    var dt=new DataTransfer(); dt.items.add(f);
-    inp.files=dt.files;
-    inp.dispatchEvent(new Event('change',{bubbles:true}));
-  }catch(e){ openIncomingFile(f); }
-}
-function sharedTargetRoute(f){
-  if(!f) return;
-  var nm=String(f.name||'').toLowerCase();
-  var ext=(nm.match(/\.([a-z0-9]{1,6})$/)||[])[1]||'';
-  var ptsExt={csv:1,txt:1,pts:1,gsi:1,dat:1,pnz:1,sdr:1,xyz:1,asc:1,coord:1};
-  if(!ptsExt[ext]){ sharedTargetFeed('fileDxf',f); return; }   /* dxf / dwg / أي حاجة تانية → مسار الرسمة */
-  /* ملف نقط: نتأكد إن فيه نقط فعلًا قبل ما نوديه لمسار النقط */
-  try{
-    var rd=new FileReader();
-    rd.onload=function(){
-      var n=0;
-      try{ n=(parsePoints(rd.result)||[]).length; }catch(e){ n=0; }
-      if(n) sharedTargetFeed('filePts',f);
-      else toast('الملف ده مش مقروء كملف نقط — PEGCAD بيفتح DXF وDWG، والنقط من PENZD/CSV/GSI');
-    };
-    rd.onerror=function(){ sharedTargetFeed('filePts',f); };
-    rd.readAsText(f,'utf-8');
-  }catch(e){ sharedTargetFeed('filePts',f); }
-}
-window.sharedTargetRoute=sharedTargetRoute;
-(function(){
-  function takeShared(){
-    var q=String(location.search||'');
-    if(q.indexOf('share-target')<0) return;
-    try{ history.replaceState(null,'',location.pathname+(location.hash||'')); }catch(e){}
-    if(/share-target=empty/.test(q)){ toast('مفيش ملف في المشاركة'); return; }
-    if(/share-target=err/.test(q)){ toast('مش عارف أستقبل الملف — جرّب تاني'); return; }
-    if(!(window.caches && caches.open)){ toast('المتصفح ده مش بيدعم المشاركة'); return; }
-    caches.open('dsoky-shared').then(function(c){
-      return c.keys().then(function(keys){
-        if(!keys.length){ toast('الملف المشترك مش موجود — جرّب تشاركه تاني'); return; }
-        return c.match(keys[0]).then(function(res){
-          if(!res) return;
-          var nm='shared.dxf';
-          try{ var h=res.headers.get('X-Share-Name'); if(h) nm=decodeURIComponent(h); }catch(e){}
-          var ty=res.headers.get('Content-Type')||'';
-          return res.blob().then(function(b){
-            var f=new File([b], nm, {type:ty});
-            setTimeout(function(){ sharedTargetRoute(f); },60);
-            setTimeout(function(){ keys.forEach(function(k){ c.delete(k).catch(function(){}); }); },4000);
-          });
-        });
-      });
-    }).catch(function(){ toast('مش عارف أقرا الملف المشترك'); });
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(takeShared,0); });
-  else setTimeout(takeShared,0);
-})();
 /* أي رسمة تتفتح = الشاشة تتشال */
 try{
   var __adt=window.applyDxfText;
@@ -5954,8 +5891,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=432;
-var APP_TAG='w50';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=434;
+var APP_TAG='w52';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -10567,12 +10504,6 @@ function featsPanel(){
     'أسئلة مش موجودة: بيسجّل كل سؤال ملقاش له إجابة عشان نضيفه',
     'زرار 🎤: تتكلم بدل ما تكتب (محرك الموبايل، أو محرك داخلي بدون جوجل)'
   ],'#a5e6a5');
-  h+=grp('بروفايل احترافي وأكتر من رسمة',[
-    'بروفايل طولي من السطح: إطار وجريد ومناسيب على الجنبين، جدول محطات ومناسيب، وإسقاط النقط بمنسوبها ووصلها بخط',
-    'أكتر من رسمة مفتوحة في نفس الوقت، ونافذة صغيرة للرسمة التانية تبدّل بينهم بضغطة',
-    'طباعة PDF بمقياس مضبوط: الورقة بتطلع بمقاس الرسمة الحقيقي',
-    'ليسب أوتوليسp كامل: تحميل ليسب من ليسب، ملفات، نوافذ، ريأكتورز، وتشغيل برامج الموبايل'
-  ],'#ffb4a2');
   h+=grp('Civil 3D جوه التطبيق',[
     'لوحة Civil 3D في الشريط اللي تحت جنب اوتوكاد، فيها ١٠ تابات و١٢٣ أداة بنفس ترتيب شريط Civil 3D',
     'Home: Points و Surfaces و Feature Line و Grading و Traverse و Breaklines وحدود السطح وتحليل السطح بالمناسيب',
@@ -20081,7 +20012,6 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     ['السطح والمناسيب','سطح من النقط، كنتورات، كميات الحفر والردم، وحاسبة مناسيب.'],
     ['Civil 3D','نقط وأسطح ومحاور، مقطع طولي، قطاع عرضي، جدول كميات، وتصدير LandXML.'],
     ['مجسم 3D','كتلة المبنى بأدوارها، واجهات 2D بخامات (زجاج/كلادينج/سباندريل)، مسقط بمحاور القوائم، حصر الخامات والقوائم، تصدير DXF وCSV.'],
-    ['البروفايل الاحترافي','مقطع طولي من السطح بإطار وجريد ومناسيب وجدول محطات.'],
     ['الطباعة والتصدير','PDF بمقياس مضبوط، صورة PNG، DXF، CSV، وExcel.'],
     ['الليسب','تشغيل أكواد AutoCAD جوه التطبيق، حفظها، واستيراد ملف .lsp.'],
     ['مقارنة التصميم بالموقع','فرق كل نقطة عن التصميم بالمليمتر (dE وdN) بالأخضر والأحمر.'],
@@ -22317,23 +22247,32 @@ html.bw #cr a{color:#1b64a8!important}
    الإسقاط بيتحسب صح (Transverse Mercator inverse) مش مجرد تكبير مستطيل. */
 (function(){
   var CRS={
-    /* w46: إهليلج Helmert 1906 الصح هو a=6378200 و 1/f=298.3 (EPSG:7058).
-       اللي كان مكتوب قبل كده (6378206.4 / 294.9786982) ده Clarke 1880 — غلط بـ 0.7 متر.
-       وtowgs84 ده تعريف EPSG الرسمي لـ 22992 (7 بارامتر) — بيحوّل من Egypt 1907 لـ WGS84. */
+    /* w52: إهليلج Helmert 1906 = a=6378200 و 1/f=298.3 (EPSG:7058)، مش Clarke 1880.
+       والتحويل لـ WGS84 بقى Molodensky-Badekas (coordinate-frame) حول نقطة ارتكاز،
+       زي تعريف Egypt 1907 to WGS 84 (4) بالظبط — مش Helmert حول مركز الأرض.
+       نفس الـ7 بارامتر، بس نقطة الارتكاز هي اللي بتفرق ~162 متر شرق و28 متر جنوب. */
     '22992':{n:'مصر 1907 / الأحمر (22992)',a:6378200.0,f:1/298.3,lat0:30,lon0:31,k0:1.0,FE:615000,FN:810000,
-             tow:[-127.535,113.495,-12.7,1.603747,-0.153612,-5.364408,5.33745]},
+             tow:[-127.535,113.495,-12.7,1.603747,-0.153612,-5.364408,5.33745],
+             pv:[4854969.728,2945552.013,2868447.61]},
     '32636':{n:'UTM 36N (32636)',a:6378137.0,f:1/298.257223563,lat0:0,lon0:33,k0:0.9996,FE:500000,FN:0}
   };
-  /* Egypt 1907 -> WGS84: ECEF على إهليلج المصدر، تحويل Helmert 7 بارامتر، رجوع لخط/طول WGS84 */
+  /* Egypt 1907 -> WGS84: ECEF على إهليلج المصدر، Molodensky-Badekas (coordinate-frame) حول نقطة ارتكاز،
+     وبعدين رجوع لخط/طول WGS84.
+     الصيغة (coordinate frame): X' = px + dX + M·[(X-px) + rz·(Y-py) - ry·(Z-pz)] وهكذا لـ Y وZ.
+     لو الملف معرّف من غير نقطة ارتكاز (pv) بترجع Helmert عادي حول مركز الأرض. */
   function towgs(lat,lon,c){
     var T=c&&c.tow; if(!T) return [lat,lon];
+    var P=(c.pv&&c.pv.length===3)?c.pv:[0,0,0];
     var a=c.a, f=c.f, e2=f*(2-f);
     var p=lat*Math.PI/180, l=lon*Math.PI/180, sp=Math.sin(p), cp=Math.cos(p);
     var N=a/Math.sqrt(1-e2*sp*sp);
     var X=N*cp*Math.cos(l), Y=N*cp*Math.sin(l), Z=N*(1-e2)*sp;
     var S2=Math.PI/(180*3600);
     var rx=T[3]*S2, ry=T[4]*S2, rz=T[5]*S2, M=1+T[6]*1e-6;
-    var X2=M*(X-rz*Y+ry*Z)+T[0], Y2=M*(rz*X+Y-rx*Z)+T[1], Z2=M*(-ry*X+rx*Y+Z)+T[2];
+    var dx=X-P[0], dy=Y-P[1], dz=Z-P[2];
+    var X2=P[0]+T[0]+M*( dx+rz*dy-ry*dz);
+    var Y2=P[1]+T[1]+M*(-rz*dx+dy+rx*dz);
+    var Z2=P[2]+T[2]+M*( ry*dx-rx*dy+dz);
     var aW=6378137.0, fW=1/298.257223563, e2W=fW*(2-fW);
     var lon2=Math.atan2(Y2,X2), pp=Math.hypot(X2,Y2);
     var lat2=Math.atan2(Z2,pp*(1-e2W));
@@ -22341,6 +22280,36 @@ html.bw #cr a{color:#1b64a8!important}
       var N2=aW/Math.sqrt(1-e2W*Math.sin(lat2)*Math.sin(lat2));
       var h=pp/Math.cos(lat2)-N2;
       lat2=Math.atan2(Z2,pp*(1-e2W*N2/(N2+h)));
+    }
+    return [lat2*180/Math.PI, lon2*180/Math.PI];
+  }
+  /* العكس: WGS84 -> Egypt 1907 — نفس التحويل بمصفوفة معكوسة بالظبط (مش تقريب) */
+  function fromWgs(lat,lon,c){
+    var T=c&&c.tow; if(!T) return [lat,lon];
+    var P=(c.pv&&c.pv.length===3)?c.pv:[0,0,0];
+    var aW=6378137.0, fW=1/298.257223563, e2W=fW*(2-fW);
+    var p=lat*Math.PI/180, l=lon*Math.PI/180, sp=Math.sin(p), cp=Math.cos(p);
+    var N=aW/Math.sqrt(1-e2W*sp*sp);
+    var X=N*cp*Math.cos(l), Y=N*cp*Math.sin(l), Z=N*(1-e2W)*sp;
+    var S2=Math.PI/(180*3600);
+    var rx=T[3]*S2, ry=T[4]*S2, rz=T[5]*S2, M=1+T[6]*1e-6;
+    /* B = I + [0 rz -ry; -rz 0 rx; ry -rx 0]  (coordinate frame) */
+    var b11=1,b12=rz,b13=-ry, b21=-rz,b22=1,b23=rx, b31=ry,b32=-rx,b33=1;
+    var det=b11*(b22*b33-b23*b32)-b12*(b21*b33-b23*b31)+b13*(b21*b32-b22*b31);
+    var i11=(b22*b33-b23*b32)/det, i12=(b13*b32-b12*b33)/det, i13=(b12*b23-b13*b22)/det;
+    var i21=(b23*b31-b21*b33)/det, i22=(b11*b33-b13*b31)/det, i23=(b13*b21-b11*b23)/det;
+    var i31=(b21*b32-b22*b31)/det, i32=(b12*b31-b11*b32)/det, i33=(b11*b22-b12*b21)/det;
+    var u1=(X-P[0]-T[0])/M, u2=(Y-P[1]-T[1])/M, u3=(Z-P[2]-T[2])/M;
+    var Xs=P[0]+i11*u1+i12*u2+i13*u3;
+    var Ys=P[1]+i21*u1+i22*u2+i23*u3;
+    var Zs=P[2]+i31*u1+i32*u2+i33*u3;
+    var a=c.a, f=c.f, e2=f*(2-f);
+    var lon2=Math.atan2(Ys,Xs), pp=Math.hypot(Xs,Ys);
+    var lat2=Math.atan2(Zs,pp*(1-e2));
+    for(var i=0;i<8;i++){
+      var N2=a/Math.sqrt(1-e2*Math.sin(lat2)*Math.sin(lat2));
+      var h=pp/Math.cos(lat2)-N2;
+      lat2=Math.atan2(Zs,pp*(1-e2*N2/(N2+h)));
     }
     return [lat2*180/Math.PI, lon2*180/Math.PI];
   }
@@ -22624,6 +22593,8 @@ html.bw #cr a{color:#1b64a8!important}
     var ll0=invTM(E,N,cc);
     return towgs(ll0[0],ll0[1],cc);   /* w46: datum shift لـ WGS84 قبل ما نحسب بكسل الصورة */
   }
+  /* w52: خطاف للاختبار/الفحص — نفس الدوال اللي الشاشة بتستخدمها */
+  try{ window.__egCRS={towgs:towgs,fromWgs:fromWgs,invTM:invTM,CRS:CRS,d2ll:function(E,N){return d2ll(E,N);}}; }catch(e){}
   function ll2px(lat,lon,w,h){
     var c=mWorld(S.lat,S.lon,S.z), p=mWorld(lat,lon,S.z);
     return [ p[0]-c[0]+w/2, p[1]-c[1]+h/2 ];
