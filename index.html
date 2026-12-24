@@ -5965,8 +5965,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=438;
-var APP_TAG='w56';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=439;
+var APP_TAG='w57';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -22221,6 +22221,7 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
     }
     try{ if(layers && !layers.has(LAY)) layers.set(LAY,true); }catch(e){}
     try{ window.__dsokyLastTable=[x0,y0,x3,yb]; }catch(e){}
+    try{ window.__dsokyTableData={rows:rows.map(function(r){return {n:r.n,e:r.e,nn:r.nn};}), title:title, bbox:[x0,y0,x3,yb]}; }catch(e){}
     mutateShapes(function(){ for(var z=0;z<out.length;z++){ shapes.push(out[z]); } });
     try{ saveDrawn(); }catch(e){}
     try{ draw(); }catch(e){}
@@ -22296,12 +22297,80 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
     draw();
     /* w56: مفيش رسالة منبثقة — أزرار الشريط تحت بتقول كل حاجة */
   }
+  /* ===== w57: تعديل الجدول — مسح نقطة معينة أو الجدول كله ===== */
+  function tableLayerShapes(){
+    var out=[];
+    for(var i=0;i<shapes.length;i++){ var s=shapes[i]; if(s && s.layer==='جدول') out.push(s); }
+    return out;
+  }
+  function tableRemoveShapes(){
+    try{
+      mutateShapes(function(){
+        for(var i=shapes.length-1;i>=0;i--){ if(shapes[i] && shapes[i].layer==='جدول') shapes.splice(i,1); }
+      });
+      drawn=shapes.filter(function(s){ return s.dr; });
+      try{ saveDrawn(); }catch(e){}
+    }catch(e){}
+  }
+  function tableWipe(){
+    tableRemoveShapes();
+    window.__dsokyTableData=null;
+    try{ window.__dsokyLastTable=null; }catch(e){}
+    try{ draw(); }catch(e){}
+    try{ closePanel(); }catch(e){}
+    try{ toast('الجدول اتمسح'); }catch(e){}
+  }
+  function tableDeleteRow(i){
+    var d=window.__dsokyTableData; if(!d || !d.rows) return;
+    var rows=d.rows.slice();
+    if(i<0 || i>=rows.length) return;
+    rows.splice(i,1);
+    rows.forEach(function(r,k){ r.n=k+1; });
+    tableRemoveShapes();
+    if(!rows.length){ window.__dsokyTableData=null; try{ draw(); }catch(e){} try{ closePanel(); }catch(e){} try{ toast('اتمسح آخر نقطة — الجدول اتشال'); }catch(e){} return; }
+    d.rows=rows; window.__dsokyTableData=d;
+    drawTable(rows, d.title||todayStr());
+    try{ toast('اتشالت النقطة — باقي '+rows.length); }catch(e){}
+    tableEditPanel();
+  }
+  function tableEditPanel(){
+    var d=window.__dsokyTableData;
+    var rows=(d&&d.rows)||[];
+    var has=tableLayerShapes().length>0;
+    var h='';
+    if(!has && !rows.length){
+      h='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;line-height:1.8">مفيش جدول في الرسمة. اعمل جدول الأول من «جدول» وبعدها ارجع هنا تعدّله.</div></div>';
+      try{ openPanel('تعديل الجدول', h); }catch(e){}
+      return;
+    }
+    if(rows.length){
+      h+='<div class="card"><div class="ar" style="font-size:12.5px;color:#9fc6ea;margin-bottom:6px">دوس ✕ جانب أي نقطة عشان تشيلها من الجدول</div>';
+      rows.forEach(function(r,i){
+        h+='<div style="display:flex;align-items:center;gap:8px;margin-top:6px">'
+          +'<span style="flex:1;font-size:12.5px;color:#dbe6f0">'+r.n+' — E '+fmt(r.e)+' · N '+fmt(r.nn)+'</span>'
+          +'<button data-trow="'+i+'" style="background:#3a2733;color:#ff9aa2;border:0;border-radius:8px;width:38px;height:32px;font-size:14px;padding:0">✕</button>'
+          +'</div>';
+      });
+      h+='</div>';
+    } else {
+      h+='<div class="card"><div class="ar" style="font-size:12.5px;color:#f0a35e;line-height:1.8">الجدول ده اترسم قبل التحديث، فمش قادر أعرض نقطه نقطة. تقدر تمسحه كله وتعمله من جديد.</div></div>';
+    }
+    h+='<div class="card"><button data-twipe="1" style="width:100%;background:#3a2733;color:#ff9aa2;border:0;border-radius:9px;padding:11px;font-size:13px">🗑 مسح الجدول كله</button></div>';
+    try{ openPanel('تعديل الجدول', h); }catch(e){ return; }
+    Array.prototype.forEach.call(document.querySelectorAll('#panelBody button[data-trow]'),function(b){
+      b.addEventListener('click',function(){ tableDeleteRow(parseInt(b.getAttribute('data-trow'),10)); });
+    });
+    var wb=document.querySelector('#panelBody button[data-twipe]');
+    if(wb) wb.addEventListener('click',function(){ tableWipe(); });
+  }
+  try{ window.__dsokyTableEdit=tableEditPanel; }catch(e){}
   window.__dsokyTableAsk=function(){
     var h='<div class="card">'
       +'<div class="ar" style="font-size:13px;color:#9fc6ea;margin-bottom:8px">الجدول ياخد النقط منين؟</div>'
       +'<button class="primary" data-tsrc="pts" style="width:100%;margin-bottom:6px">نقط التوتال (ملف النقط)</button>'
       +'<button class="primary" data-tsrc="pick" style="width:100%;margin-bottom:6px">يدوي — أنا أدوس على النقط</button>'
       +'<button class="primary" data-tsrc="num" style="width:100%">الترقيم (القوايم المرقّمة)</button>'
+      +'<button data-tsrc="edit" style="width:100%;margin-top:8px;background:#243441;color:#cfe0ee">🛠 تعديل جدول موجود (مسح نقطة أو مسح الجدول)</button>'
       +'</div>';
     try{ openPanel('جدول إحداثيات', h); }catch(e){ return; }
     var bs=document.querySelectorAll('#panelBody button[data-tsrc]');
@@ -22314,6 +22383,7 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
           if(!r.length){ toast('مفيش ملف نقط محمّل — حمّل ملف النقط الأول'); return; }
           build(r); return;
         }
+        if(v==='edit'){ tableEditPanel(); return; }
         if(v==='num'){
           var a=numRows();
           if(!a.length){ toast('مفيش ترقيم على الرسمة — رقّم القوايم الأول'); return; }
@@ -24126,6 +24196,30 @@ html.bw #cr a{color:#1b64a8!important}
   };
 
   window.addEventListener('resize',function(){ if(ST.on) layout(); });
+})();
+</script>
+<script>
+/* ===== w57: «تحديد» في شريط الاختصارات يظهر جوّه تاب اوتوكاد بس ===== */
+(function(){
+  function inCad(){ try{ return document.body.classList.contains('cadmode'); }catch(e){ return false; } }
+  function apply(){
+    try{
+      var sel=document.getElementById('qbSel');
+      if(!sel) return;
+      var on=inCad();
+      sel.style.display = on ? '' : 'none';
+      if(!on && window.__selMode){ try{ window.__selToggle(); }catch(e){} }
+    }catch(e){}
+  }
+  function start(){
+    try{
+      if(window.MutationObserver){ new MutationObserver(apply).observe(document.body,{attributes:true,attributeFilter:['class']}); }
+    }catch(e){}
+    apply(); setTimeout(apply,500); setTimeout(apply,1500);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+  window.__qbSelSync=apply;
+  window.__qbInCad=inCad;
 })();
 </script>
 </body>
