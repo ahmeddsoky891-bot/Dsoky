@@ -5891,8 +5891,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=428;
-var APP_TAG='w46';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=429;
+var APP_TAG='w47';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -22373,7 +22373,8 @@ html.bw #cr a{color:#1b64a8!important}
       +'<button type="button" data-nud="s" style="padding:6px 10px;border:1px solid #2a3644;border-radius:8px;background:#18202a;color:#dfe7ef;font:700 13px system-ui">▼</button>'
       +'<button id="satNudStep" type="button" style="padding:6px 10px;border:1px solid #2a3644;border-radius:8px;background:#18202a;color:#9fe6ee;font:700 12px system-ui">خطوة ١ م</button>'
       +'<span id="satNudVal" style="font:700 11.5px system-ui;color:#9fb3c8">مفيش إزاحة</span>'
-      +'<button id="satAuto" type="button" style="padding:6px 11px;border:0;border-radius:8px;background:#1f7a8c;color:#fff;font:700 12.5px system-ui">ظبط تلقائي</button>'
+      +'<button id="satAuto" type="button" style="padding:6px 11px;border:0;border-radius:8px;background:#1f7a8c;color:#fff;font:700 12.5px system-ui">اقترح إزاحة</button>'
+      +'<button id="satPropOk" type="button" style="display:none;padding:6px 11px;border:0;border-radius:8px;background:#2f6fd0;color:#fff;font:700 12.5px system-ui">طبّق الاقتراح</button>'
       +'<button id="satAlign" type="button" style="padding:6px 11px;border:1px solid #2a3644;border-radius:8px;background:#18202a;color:#dfe7ef;font:700 12.5px system-ui">ظبط على نقطة</button>'
       +'<button id="satNudZero" type="button" style="padding:6px 10px;border:1px solid #3a2733;border-radius:8px;background:#241a20;color:#ff9aa2;font:700 12px system-ui">صفر</button>'
       +'</div>'
@@ -22398,6 +22399,13 @@ html.bw #cr a{color:#1b64a8!important}
     var nz=document.getElementById('satNudZero'); if(nz) nz.addEventListener('click',function(){ S.nudge={dE:0,dN:0}; nudgeUi(); saveNudge(); S.show=true; LAY.key=''; schedule(); });
     var al=document.getElementById('satAlign'); if(al) al.addEventListener('click',function(){ startAlign(); });
     var au=document.getElementById('satAuto'); if(au) au.addEventListener('click',function(){ autoAlign(true); });
+    var ap=document.getElementById('satPropOk'); if(ap) ap.addEventListener('click',function(){
+      var pr=S.prop; if(!pr){ ap.style.display='none'; return; }
+      S.prop=null; ap.style.display='none';
+      S.nudge={dE:S.nudge.dE+pr.dE, dN:S.nudge.dN+pr.dN};
+      S.show=true; nudgeUi(); saveNudge(); LAY.key=''; schedule();
+      msg('اتطبقت الإزاحة: '+Math.abs(pr.dE).toFixed(1)+' م '+(pr.dE>=0?'شرق':'غرب')+' و'+Math.abs(pr.dN).toFixed(1)+' م '+(pr.dN>=0?'شمال':'جنوب'),7000);
+    });
     var stp=document.getElementById('satNudStep'); if(stp) stp.addEventListener('click',function(){
       S.nudStep=(S.nudStep===1)?5:((S.nudStep===5)?20:1);
       stp.textContent='خطوة '+(S.nudStep===1?'١':(S.nudStep===5?'٥':'٢٠'))+' م';
@@ -22873,11 +22881,7 @@ html.bw #cr a{color:#1b64a8!important}
       if(bad>=asked){ netFail(); satLoadState('fail'); }
       else { msg('',0); satLoadState('load'); }
     } else if(shown || imgDrawn){ msg(''); satLoadState('');
-      if(S.show && !S.cal && !window.__aaTried){
-        var sv=aaLoad();
-        if(sv){ window.__aaTried=1; S.nudge={dE:sv.dE,dN:sv.dN}; nudgeUi(); LAY.key=''; }
-        else if(S.z>=15 && shown>6){ window.__aaTried=1; try{ autoAlign(false); }catch(eAA){} }
-      }
+      /* w47: مفيش أي تطبيق تلقائي — «اقترح إزاحة» بقى اقتراح بس، وبيحتاج موافقة صريحة */
     }
 
     /* 2) الرسمة: صورة جاهزة (طبقة) — الفريم كله drawImage واحد */
@@ -23183,6 +23187,15 @@ html.bw #cr a{color:#1b64a8!important}
   function saveNudge(){ try{ var k=nudKey(); if(!k) return; localStorage.setItem(k, JSON.stringify({dE:S.nudge.dE,dN:S.nudge.dN})); }catch(e){} }
   function loadNudge(){
     S.nudge={dE:0,dN:0};
+    /* w47: أي إزاحة محفوظة من محاولة تلقائية قديمة تتلغى — بنمسح المفاتيح القديمة مرة واحدة */
+    try{
+      if(!localStorage.getItem('dsoky_nud_clean47')){
+        var kill=[];
+        for(var q=0;q<localStorage.length;q++){ var kk=localStorage.key(q); if(kk && (kk.indexOf('dsoky_satalign|')===0 || kk.indexOf('dsoky_satnud|')===0)) kill.push(kk); }
+        for(var q2=0;q2<kill.length;q2++) localStorage.removeItem(kill[q2]);
+        localStorage.setItem('dsoky_nud_clean47','1');
+      }
+    }catch(eC){}
     try{
       var k=nudKey(); if(k){ var v=JSON.parse(localStorage.getItem(k)||'null');
         if(v&&isFinite(v.dE)&&isFinite(v.dN)) S.nudge={dE:+v.dE,dN:+v.dN}; }
@@ -23197,7 +23210,6 @@ html.bw #cr a{color:#1b64a8!important}
   }
   /* ---------- w44: ظبط تلقائي — بيدوّر على أحسن إزاحة بين خطوط الرسمة وحواف الصورة ---------- */
   var AA_KEY='dsoky_satalign|';
-  function aaSave(dE,dN){ try{ localStorage.setItem(AA_KEY+S.crs, JSON.stringify({dE:dE,dN:dN})); }catch(e){} }
   function aaLoad(){
     try{ var v=JSON.parse(localStorage.getItem(AA_KEY+S.crs)||'null');
       if(v&&isFinite(v.dE)&&isFinite(v.dN)) return v; }catch(e){}
@@ -23263,17 +23275,18 @@ html.bw #cr a{color:#1b64a8!important}
     }
     all.sort(function(a,b){ return a-b; });
     var med=all[Math.floor(all.length/2)]||0;
-    var strong=(b2.sc>0.55) && (b2.sc>2.0*Math.max(0.02,med));
+    var strong=(b2.sc>=0.90) && (b2.sc>3.0*Math.max(0.02,med));
     var mpp=156543.03392*Math.cos(S.lat*Math.PI/180)/Math.pow(2,S.z);
     var dE=(b2.dx/dpr)*mpp, dN=-(b2.dy/dpr)*mpp;
+    S.show=wasShow; schedule();
     if(!strong){
-      S.show=wasShow; schedule();
-      if(manual) msg('مش لاقي تطابق واضح بين الرسمة والصورة — جرّب «ظبط على نقطة»',5000);
+      S.prop=null;
+      msg('التطابق بين الرسمة والصورة ضعيف ('+Math.round(b2.sc*100)+'%) — مش هزوّح حاجة. استخدم «ظبط على نقطة»',6000);
       return;
     }
-    S.nudge={dE:S.nudge.dE+dE, dN:S.nudge.dN+dN};
-    S.show=true; nudgeUi(); saveNudge(); aaSave(S.nudge.dE,S.nudge.dN); LAY.key=''; schedule();
-    msg('الرسمة اتظبطت تلقائيًا: '+Math.abs(dE).toFixed(1)+' م '+(dE>=0?'شرق':'غرب')+' و'+Math.abs(dN).toFixed(1)+' م '+(dN>=0?'شمال':'جنوب')+' (تطابق '+Math.round(b2.sc*100)+'%)',9000);
+    S.prop={dE:dE,dN:dN,sc:b2.sc};
+    msg('أقدر أزحزح الرسمة '+Math.abs(dE).toFixed(1)+' م '+(dE>=0?'شرق':'غرب')+' و'+Math.abs(dN).toFixed(1)+' م '+(dN>=0?'شمال':'جنوب')+' (تطابق '+Math.round(b2.sc*100)+'%). أطبّق؟',20000);
+    var ap=document.getElementById('satPropOk'); if(ap) ap.style.display='inline-block';
   }
 
   function startAlign(){
