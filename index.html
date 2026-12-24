@@ -4711,7 +4711,7 @@ function endIdModeIfOn(){
 /* العلامة بتتحسب فوق صباعك بحوالي ٤٦ بكسل عشان تشوف النقطة اللي بتختارها */
 /* العلامة + فوق الصباع بـ٤٦ بكسل، والنقطة اللي بتتسجل هي مكان + نفسه (مش مكان الصباع).
    السناب كمان بيتحسب على مكان + — تدوس جنب مركز القايم يروح على المركز بالظبط. */
-window.__pickOffsetY = 46;
+window.__pickOffsetY = 48;
 function pickClientXY(e){
   var oy=(window.__dsElemTool && window.__dsElemTool())?0:((typeof window.__pickOffsetY==='number')?window.__pickOffsetY:0);
   var rect=cv.getBoundingClientRect();
@@ -5965,8 +5965,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=437;
-var APP_TAG='w55';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=438;
+var APP_TAG='w56';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -11566,20 +11566,24 @@ function applySnap(x,y){
     }
   }
   window.__lastPickRaw=[x,y];
-  if(window.__tablePick){                       /* اختيار نقط الجدول: سناب على مركز القايم */
-    var fw=[x, y-(window.__pickOffApplied||0)/(view.scale||1)];   /* مكان الصباع نفسه */
+  if(window.__tablePick){                       /* w56: اختيار نقط الجدول بنفس سلوك قياس المسافة */
     var tw=null;
-    try{ tw=window.__tableSnap?window.__tableSnap(fw):null; }catch(e){ tw=null; }
-    if(tw && Math.hypot(tw[0]-fw[0],tw[1]-fw[1])<1e-9) tw=null;
-    if(tw && window.__pickDragged) tw=null;                        /* بيسحب: مفيش لزق في المركز */
-    if(tw && Math.hypot(tw[0]-fw[0],tw[1]-fw[1])*(view.scale||1)>centreTolPx()) tw=null;
-    if(!tw) tw=centreSnap(fw[0],fw[1],40);
-    if(tw && (window.__pickDragged || Math.hypot(tw[0]-fw[0],tw[1]-fw[1])*(view.scale||1)>centreTolPx())) tw=null;
-    var _snapped=!!tw;
-    var _pt=tw?[tw[0],tw[1]]:[fw[0],fw[1]];                        /* الحر: مكان الصباع بالظبط */
-    window.__pickMark={x:_pt[0],y:_pt[1],label:(_snapped?'مركز':'نقطة'),centre:_snapped,dyPx:46};
+    try{ tw=window.__tableSnap?window.__tableSnap([x,y]):null; }catch(e){ tw=null; }
+    if(tw && (typeof tw[0]!=='number' || typeof tw[1]!=='number')) tw=null;
+    if(tw && Math.hypot(tw[0]-x,tw[1]-y)<1e-9) tw=null;
+    if(tw && window.__pickDragged) tw=null;
+    if(tw && Math.hypot(tw[0]-x,tw[1]-y)*(view.scale||1)>centreTolPx()) tw=null;
+    if(!tw) tw=centreSnap(x,y,40);
+    if(tw && (window.__pickDragged || Math.hypot(tw[0]-x,tw[1]-y)*(view.scale||1)>centreTolPx())) tw=null;
+    if(tw){
+      snapHit=tw;
+      window.__pickMark={x:tw[0],y:tw[1],label:'مركز',centre:true};
+      try{ showPickBar(true); }catch(e){}
+      return [tw[0],tw[1]];
+    }
+    window.__pickMark={x:x,y:y,label:'نقطة'};
     try{ showPickBar(true); }catch(e){}
-    return _pt;
+    return [x,y];
   }
   if(!snapOn || !needsPoint()){ window.__pickMark=null; return [x,y]; }
   /* القياس: جوه قايم -> مركزه، وإلا أقرب رأس في حدود ١٢ بكسل، وإلا أقرب نقطة معروفة */
@@ -22290,7 +22294,7 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
     window.__tableCancel=function(){ end(false); };
     try{ tableBar(true); showPickBar(true); }catch(e){}
     draw();
-    toast('دوس على مركز القايم — العلامة بتتثبت على المركز — وبعدها «✔ تأكيد النقطة»');
+    /* w56: مفيش رسالة منبثقة — أزرار الشريط تحت بتقول كل حاجة */
   }
   window.__dsokyTableAsk=function(){
     var h='<div class="card">'
@@ -23984,7 +23988,7 @@ html.bw #cr a{color:#1b64a8!important}
     if(elVal) elVal.textContent=(ST.deg!=null?String(Math.round(ST.deg)):'0');
     var has=(ST.deg!=null);
     if(elSaveBtn) elSaveBtn.style.display=has?'inline-block':'none';
-    if(elIcon) elIcon.style.display=has?'block':'none';
+    if(elIcon) elIcon.style.display=ST.on?'block':'none';
     layout();
   }
 
