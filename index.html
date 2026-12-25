@@ -267,6 +267,11 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
       font-size:11px;padding:0;line-height:1;flex:0 0 auto}
   #cadpgLayList{overflow:auto;padding:2px 0;-webkit-overflow-scrolling:touch}
   #cadpgLay.min #cadpgLayList,#cadpgLay.min .ft{display:none}
+  .lbulk{display:flex;gap:3px;padding:3px 3px 4px;border-bottom:1px solid #1e2a35}
+  .lbulk button{flex:1;background:#26313d;border:0;border-radius:5px;color:#cfe3f7;font-size:8.5px;
+      padding:5px 0;line-height:1.1}
+  .lbulk button:first-child{background:#4a2530;color:#ffd9df}
+  .lbulk button:last-child{background:#1f3d33;color:#d8ffe9}
   .lrow{display:flex;align-items:center;gap:4px;padding:3px 4px;border-bottom:1px solid #1e2a35}
   .lrow .eye{width:16px;height:15px;background:0;border:0;color:#8fd0ff;font-size:9px;padding:0;line-height:1;flex:0 0 auto}
   .lrow .sw{width:11px;height:11px;border-radius:2px;border:1px solid #0006;flex:0 0 auto}
@@ -3827,11 +3832,33 @@ function addLayer(){
   saveList(CUST_KEY,a); snapIdx=null; showLayerPanel();
   toast('اتضافت طبقة '+nm);
 }
+/* w65: إخفاء/إظهار كل الطبقات مرة واحدة — نفس سلوك العين الفردية */
+function allLayerNames(){
+  var all=new Set();
+  try{ shapes.forEach(function(s){ if(s&&s.layer) all.add(s.layer); }); }catch(e){}
+  try{ points.forEach(function(P){ try{ all.add(ptLayerOf(P)); }catch(e2){} }); }catch(e3){}
+  try{ loadList(CUST_KEY).forEach(function(x){ all.add(x); }); }catch(e4){}
+  try{ var m3l=(typeof window.__m3layers==='function')?window.__m3layers():{}; for(var k in m3l){ if(m3l.hasOwnProperty(k)) all.add(k); } }catch(e9){}
+  return [...all];
+}
+function bulkLayers(on){
+  var names=allLayerNames();
+  try{ snap(); }catch(e){}
+  for(var i=0;i<names.length;i++) layers.set(names[i], !!on);
+  try{ draw(); }catch(e5){}
+  try{ if(typeof draw3d==='function') draw3d(); else if(typeof window.__m3draw==='function') window.__m3draw(); }catch(e6){}
+  try{ showLayerPanel(); }catch(e7){}
+  try{ if(typeof cadLayers==='function') cadLayers(); }catch(e8){}
+  window.__bulkLast={on:!!on, n:names.length};
+}
+window.__bulkLayers=bulkLayers;
 function showLayerPanel(){
   const list=document.getElementById('layerList');
   var all=new Set(shapes.map(s=>s.layer));
   points.forEach(function(P){ try{ all.add(ptLayerOf(P)); }catch(e){} });
   loadList(CUST_KEY).forEach(function(x){ all.add(x); });
+  var m3cnt={}; try{ m3cnt=(typeof window.__m3layers==='function')?window.__m3layers():{}; }catch(e10){}
+  for(var _k3 in m3cnt){ if(m3cnt.hasOwnProperty(_k3)) all.add(_k3); }
   const names=[...all].sort();
   list.innerHTML='';
   var addBtn=document.createElement('button');
@@ -3839,6 +3866,20 @@ function showLayerPanel(){
   addBtn.style.cssText='width:100%;margin-bottom:6px;background:#2f6fd0;border:0;color:#fff;border-radius:8px;padding:9px;font-size:13px';
   addBtn.addEventListener('click',addLayer);
   list.appendChild(addBtn);
+  /* w65: زرارين فوق القائمة — إخفاء الكل / إظهار الكل */
+  var bulk=document.createElement('div');
+  bulk.id='layerBulk';
+  bulk.style.cssText='display:flex;gap:6px;margin-bottom:8px';
+  function _bulkBtn(label,bg,fg,val){
+    var b=document.createElement('button');
+    b.textContent=label;
+    b.style.cssText='flex:1;background:'+bg+';border:1px solid rgba(255,255,255,.10);color:'+fg+';border-radius:9px;padding:10px 4px;font-size:13px;font-weight:700';
+    b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); bulkLayers(val); });
+    return b;
+  }
+  bulk.appendChild(_bulkBtn('إخفاء الكل','#5a2230','#ffd9df',false));
+  bulk.appendChild(_bulkBtn('إظهار الكل','#1f4a3a','#d8ffe9',true));
+  list.appendChild(bulk);
   if(!names.length){
     var d=document.createElement('div'); d.style.color='#7c8b9c'; d.textContent='مفيش حاجة محمّلة';
     list.appendChild(d); return;
@@ -3850,6 +3891,7 @@ function showLayerPanel(){
     cb.addEventListener('change',()=>{ snap(); layers.set(n,cb.checked); draw(); });
     const sp=document.createElement('span'); sp.textContent=n; sp.style.flex='1';
     var _cnt=0; try{ for(var _qi=0;_qi<points.length;_qi++){ if(ptLayerOf(points[_qi])===n) _cnt++; } }catch(e){}
+    if(m3cnt[n]>_cnt) _cnt=m3cnt[n];   /* w65: طبقات النقط اللي في 3D بتظهر بعددها */
     if(_cnt){
       var chip=document.createElement('span');
       chip.title='لون الطبقة';
@@ -6100,8 +6142,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=446;
-var APP_TAG='w64';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=447;
+var APP_TAG='w65';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -13078,7 +13120,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
       list.innerHTML='<div style="font-size:9px;color:#7c8b9c;padding:8px 6px;text-align:center">مفيش طبقات</div>';
       return;
     }
-    var h='';
+    var h='<div class="lbulk"><button data-bulk="0">إخفاء الكل</button><button data-bulk="1">إظهار الكل</button></div>';
     for(i=0;i<names.length;i++){
       var n=names[i], on=visible(n);
       h+='<div class="lrow'+(on?'':' off')+'" data-layrow="'+esc(n)+'">'
@@ -13183,6 +13225,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     var fm=$('cadpgFileMenu');
     var inFile=t.getAttribute('data-file') || t.getAttribute('data-cadact')==='file';
     if(fm && fm.classList.contains('open') && !inFile && !fm.contains(t)) fm.classList.remove('open');
+    if(t.getAttribute('data-bulk')!=null){ bulkLayers(t.getAttribute('data-bulk')==='1'); cadLayers(); return; }
     if(t.getAttribute('data-eye')){
       var n=t.getAttribute('data-eye');
       layers.set(n, !visible(n));
@@ -16610,10 +16653,12 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
   }
   function syncInputs(){
     if(!$('m3W')) return;
-    $('m3W').value=S.W; $('m3D').value=S.D; $('m3H').value=S.H; $('m3F').value=S.F;
-    $('m3sp').value=S.sp; $('m3fh').value=(S.H/S.F).toFixed(2);
-    if($('m3E0')) $('m3E0').value=S.E0||0;
-    if($('m3N0')) $('m3N0').value=S.N0||0;
+    /* w65: الخانات بتتعرض بخانتين عشريتين — مفيش كسور طويلة قدام المستخدم */
+    function r2(v){ v=+v; return isFinite(v)?(Math.round(v*100)/100):0; }
+    $('m3W').value=r2(S.W); $('m3D').value=r2(S.D); $('m3H').value=r2(S.H); $('m3F').value=Math.round(S.F)||1;
+    $('m3sp').value=r2(S.sp); $('m3fh').value=(S.H/S.F).toFixed(2);
+    if($('m3E0')) $('m3E0').value=Math.round((+S.E0||0)*1000)/1000;
+    if($('m3N0')) $('m3N0').value=Math.round((+S.N0||0)*1000)/1000;
   }
   function facadeLen(side){ return (side==='front'||side==='back')?S.W:S.D; }
   function colsFor(side){ return Math.max(1,Math.round(facadeLen(side)/S.sp)); }
@@ -16677,7 +16722,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
       vis.push(q);
     }
     if(!vis.length){
-      if(chip) chip.textContent='كل طبقات النقط مخفية — ظهّر طبقة من «الطبقات»';
+      if(chip) chip.textContent='0 نقطة ظاهرة — كل الطبقات مخفية';
       g3.fillStyle='#8fa3b5'; g3.font='13px system-ui,sans-serif'; g3.textAlign='center';
       g3.fillText('كل طبقات النقط مخفية',w/2,h/2); g3.textAlign='start'; return;
     }
@@ -16927,7 +16972,12 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
     if(!PTS.length){ if(chip) chip.textContent='مفيش نقط — اختار ملف نقط من تاب «الرفع» وابني'; return; }
     var sig=elemVisSig()+'#'+PTS.length;
     if(!ELEM || sig!==ELEMsig){ ELEM=buildElem(); ELEMsig=sig; }
-    if(!ELEM){ if(chip) chip.textContent='مفيش عناصر — ابني المبنى من ملف النقط الأول'; return; }
+    if(!ELEM){
+      var anyVis=false, vFn2=(typeof window.visible==='function')?window.visible:null;
+      for(var vi=0;vi<PTS.length;vi++){ if(!vFn2||vFn2(PTS[vi].layer)){ anyVis=true; break; } }
+      if(chip) chip.textContent=(anyVis?'مفيش عناصر — ابني المبنى من ملف النقط الأول':'0 عنصر ظاهر — كل الطبقات مخفية');
+      return;
+    }
     var cyw=Math.cos(yaw), syw=Math.sin(yaw), cpw=Math.cos(pitch), spw=Math.sin(pitch);
     var vx=syw*cpw, vy=cyw*cpw, vz=spw;                 /* اتجاه الكاميرا (وحدة) */
     var Lx=-0.42, Ly=-0.36, Lz=0.83;                     /* مصدر نور ثابت */
@@ -17643,6 +17693,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
   }
 
   window.__dsoky3d=open;
+  window.__m3layers=function(){ var m={}; for(var i=0;i<PTS.length;i++){ var L=PTS[i].layer; m[L]=(m[L]||0)+1; } return m; };
   window.__m3state=function(){ return {mode:pmode, zoom:pzoom, panx:ppx, pany:ppy, pts:PTS.length,
     box:PBOX, yaw:yaw, pitch:pitch}; };
   window.__m3draw=function(){ draw3d(); };
@@ -18095,7 +18146,7 @@ textarea{-webkit-user-select:text !important;user-select:text !important;-webkit
 </script>
 <div id="wmCredit">أحمد الدسوقي</div>
 <style>
-#wmCredit{position:fixed;right:9px;bottom:96px;z-index:70;pointer-events:none;
+#wmCredit{position:fixed;right:9px;bottom:96px;z-index:50;pointer-events:none;
   font:11px Tahoma,system-ui,sans-serif;color:rgba(201,214,226,.45);letter-spacing:.3px;
   text-shadow:0 1px 3px #000a;direction:rtl;user-select:none;-webkit-user-select:none}
 </style>
