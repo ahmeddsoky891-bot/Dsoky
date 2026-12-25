@@ -4902,16 +4902,24 @@ cv.addEventListener('pointermove',e=>{
   if(!dragging) return;
   if(window.__selMode) return;      /* التحديد بيسحب مستطيل، مش بيحرّك الرسمة */
   if(pickLive()){
-    const rr=cv.getBoundingClientRect();
-    const _pc=pickClientXY(e);
-    const p0=toWorld(_pc[0]-rr.left, _pc[1]-rr.top);
-    if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>6) window.__pickDragged=1;
-    if(window.__pickDragged && !window.__tablePick){ pick=[p0[0],p0[1]]; snapHit=null; window.__pickMark=null; }
-    else { pick=applySnap(p0[0],p0[1]); }
-    if(!pick) pick=[p0[0],p0[1]];
-    coord.value='X= '+pick[0].toFixed(3)+'   Y= '+pick[1].toFixed(3);
-    if(loupeOn) showLoupe(_pc[0],_pc[1], pick?pick[0]:null, pick?pick[1]:null);
-    schedDraw(); return;
+    /* w68: في «قياس مسافة» سحب الصباع = تحريك للرسمة، والنقطة بتتاخد بالدوسة بس */
+    var __mvs=Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY);
+    if(measuring && !window.__tablePick && __mvs>14){
+      if(!moved){ moved=true; lastX=downX; lastY=downY; }
+      loupeOn=false; try{ hideLoupe(); }catch(q){}
+      pick=null; snapHit=null; window.__pickMark=null; window.__pickDragged=0;
+    } else {
+      const rr=cv.getBoundingClientRect();
+      const _pc=pickClientXY(e);
+      const p0=toWorld(_pc[0]-rr.left, _pc[1]-rr.top);
+      if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>6) window.__pickDragged=1;
+      if(window.__pickDragged && !window.__tablePick){ pick=[p0[0],p0[1]]; snapHit=null; window.__pickMark=null; }
+      else { pick=applySnap(p0[0],p0[1]); }
+      if(!pick) pick=[p0[0],p0[1]];
+      coord.value='X= '+pick[0].toFixed(3)+'   Y= '+pick[1].toFixed(3);
+      if(loupeOn) showLoupe(_pc[0],_pc[1], pick?pick[0]:null, pick?pick[1]:null);
+      schedDraw(); return;
+    }
   }
   const dx=e.clientX-lastX, dy=e.clientY-lastY;
   if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>12) moved=true;
@@ -4925,7 +4933,7 @@ cv.addEventListener('pointerup',e=>{
   dragging=false; loupeOn=false; hideLoupe();
   var __holdOK=window.__measHoldReady; window.__measHoldReady=false;
   try{ __measHoldCancel(); }catch(q){}
-  if(moved) return;
+  if(moved){ if(__measPid===e.pointerId){ __measPid=null; window.__measCancelled=false; } return; }   /* w68: السحب تحريك للرسمة — مفيش نقطة والصباع يتفرّغ */
   if(window.__selMode) return;      /* اللمسة في وضع التحديد متعملش قياس أو مسح كمان */
   if(drawing.numDel){
     try{
@@ -5503,7 +5511,7 @@ cv.addEventListener('pointercancel',()=>{
   dragging=false;loupeOn=false;hideLoupe();
   /* w38: لو النظام لغى اللمسة (إشعار/مكالمة/سحب) والنقطة لسه ما اتاخدتش — تتاخد آخر مكان معروف */
   try{
-    if(measuring && !window.__tablePick && !window.__idMode && !(window.__dsElemTool && window.__dsElemTool()) && __measPid!==null && !window.__measCancelled){
+    if(measuring && !window.__tablePick && !window.__idMode && !(window.__dsElemTool && window.__dsElemTool()) && __measPid!==null && !window.__measCancelled && !moved){
       var _lp=window.__measLastPt;
       if(_lp && window.__measCommit){
         var _r=cv.getBoundingClientRect();
@@ -6152,8 +6160,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=449;
-var APP_TAG='w67';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=450;
+var APP_TAG='w68';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
