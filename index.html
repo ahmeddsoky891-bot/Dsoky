@@ -219,6 +219,10 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
   #cadpgTop{position:absolute;top:0;left:0;right:0;height:46px;display:flex;align-items:center;gap:6px;
       padding:0 7px;direction:ltr;background:linear-gradient(180deg,#1b2531,#121a23);
       border-bottom:1px solid #2a3644;box-shadow:0 2px 8px #0006}
+  #cadpgExit{width:40px;height:36px;flex:0 0 auto;background:#8e2436;border:1px solid #c2405a;border-radius:9px;
+      color:#fff;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 8px #0006}
+  #cadpgExit .xx{font:800 17px system-ui,Tahoma,sans-serif;line-height:1}
+  #cadpgExit:active{background:#a92b40}
   #cadpgMenu{width:32px;height:32px;flex:0 0 auto;background:#232f3d;border:1px solid #2f3d4d;border-radius:8px;
       color:#cfe3f7;display:flex;align-items:center;justify-content:center;padding:0}
   #cadpgMenu svg{width:18px;height:18px}
@@ -342,6 +346,8 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
   #cadpgFileMenu button{background:0;border:0;color:#dfe8f2;font-size:11px;text-align:right;
       padding:9px 10px;border-radius:6px}
   #cadpgFileMenu button:active{background:#26313d}
+  #cadpgFileMenu .fmx{background:#8e2436;color:#fff;font-weight:700;text-align:center;margin-bottom:3px}
+  #cadpgFileMenu .fmx:active{background:#a92b40}
 
   /* ---------- رسالة عائمة ---------- */
   #cadpgNote{position:absolute;left:50%;transform:translate(-50%,-6px);background:#2f6fd0f0;color:#fff;
@@ -587,6 +593,7 @@ body.cadmode #botbar{display:none}
 /* ---- coloured icon palette ---- */
 #bar svg{stroke-width:1.9}
 #btnSave svg{stroke:#ffc857}
+#btnSaveDxf svg{stroke:#9be0ff}
 #btnUndo svg{stroke:#8ecbff}
 #btnRedo svg{stroke:#8ecbff}
 #btnPrint svg{stroke:#7ee0a2}
@@ -906,6 +913,7 @@ body.selOn #quickbar{opacity:0;pointer-events:none}
 <div id="bar"><div id="barScroll">
   <button id="btnBW" title="أبيض وأسود"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 3.6v16.8"/><path d="M12 3.6a8.4 8.4 0 0 1 0 16.8z" fill="currentColor" stroke="none"/></svg><span>أبيض</span></button>
   <button id="btnSave" title="حفظ التعديلات"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M8 3v6h7V3"/><rect x="8" y="13.5" width="8" height="6" rx="1"/></svg><span>حفظ</span></button>
+  <button id="btnSaveDxf" title="حفظ DXF"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 10.6v6"/><path d="M9.4 13.7 12 16.3l2.6-2.6"/></svg><span>DXF</span></button>
   
   <button id="btnRedo" class="nav" title="تقدّم خطوة">↷<span class="lb">قدام</span></button>
   <button id="btnUndo" class="nav" title="رجوع خطوة">↶<span class="lb">ورا</span></button>
@@ -1101,6 +1109,7 @@ body.selOn #quickbar{opacity:0;pointer-events:none}
 </div>
 <div id="cadpg">
   <div id="cadpgTop">
+    <button id="cadpgExit" title="خروج من أوتوكاد"><span class="xx">✕</span></button>
     <button id="cadpgMenu" title="القايمة"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div id="cadpgBrand">
       <svg class="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.4"/><path d="M12 1.6v4.6M12 17.8v4.6M1.6 12h4.6M17.8 12h4.6"/><circle cx="12" cy="12" r="1.5"/></svg>
@@ -1193,6 +1202,7 @@ body.selOn #quickbar{opacity:0;pointer-events:none}
   </div>
 
   <div id="cadpgFileMenu">
+    <button class="fmx" data-file-close="1">✕ إغلاق</button>
     <button data-file="open">فتح ملف DXF</button>
     <button data-file="ptsin">إدخال نقط CSV/GSI</button>
     <button data-file="save">حفظ الرسمة</button>
@@ -6142,8 +6152,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=447;
-var APP_TAG='w65';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=449;
+var APP_TAG='w67';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -11534,7 +11544,9 @@ function updateMeasure(){
 /* ---------- export ---------- */
 function download(name,text,type){
   try{
-    var blob=new Blob(['\ufeff'+text],{type:type||'text/plain;charset=utf-8'});
+    var __t=String(type||'text/plain;charset=utf-8');
+    var __bom=!/dxf|xml|json|pdf|image\//i.test(__t);   /* w67: DXF/XML must start at byte 0 */
+    var blob=new Blob([(__bom?'\ufeff':'')+text],{type:__t});
     var url=URL.createObjectURL(blob);
     var a=document.createElement('a'); a.href=url; a.download=name;
     document.body.appendChild(a); a.click();
@@ -12792,6 +12804,20 @@ document.getElementById('panelClose').addEventListener('click',function(){
   closePanel();
 });
 document.getElementById('btnSave').addEventListener('click',saveAllEdits);
+/* w66: زرار «حفظ DXF» جنب «حفظ» — نفس وظيفة تصدير DXF بالظبط */
+document.getElementById('btnSaveDxf').addEventListener('click',function(e){
+  e.preventDefault(); e.stopPropagation();
+  try{
+    var nP=0; try{ nP=(typeof window.__dxfPoints==='function')?window.__dxfPoints().length:0; }catch(e0){}
+    if(typeof shapes!=='undefined' && !shapes.length && !nP){ toast('مفيش رسمة تصدّرها'); return; }
+    if(typeof window.__dxfText==='function' && typeof download==='function'){
+      download('dsoky-export.dxf', window.__dxfText(), 'application/dxf');
+      var msg=(typeof window.__dxfMsg==='function')?window.__dxfMsg():('اتصدّر ملف DXF فيه '+shapes.length+' عنصر');
+      toast(msg);
+    } else if(typeof window.__dxfExport==='function'){ window.__dxfExport(); }
+    else if(typeof tWblock==='function'){ tWblock(); }
+  }catch(err){ try{ toast('التصدير مش متاح'); }catch(q){} }
+});
 setTimeout(checkUpdate, 2500);
 
 document.getElementById('btnMore').addEventListener('click',morePanel);
@@ -13221,7 +13247,10 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
 
   pg.addEventListener('click',function(ev){
     var t=ev.target.closest ? ev.target.closest('button') : null;
-    if(!t){ return; }
+    var fm0=$('cadpgFileMenu');
+    if(!t){ if(fm0) fm0.classList.remove('open'); return; }   /* w67: دوسة على الرسمة تقفل قايمة «ملف» */
+    if(t.getAttribute('data-file-close')!=null){ if(fm0) fm0.classList.remove('open'); return; }
+    if(t.id==='cadpgExit'){ if(fm0) fm0.classList.remove('open'); return exitCad(); }
     var fm=$('cadpgFileMenu');
     var inFile=t.getAttribute('data-file') || t.getAttribute('data-cadact')==='file';
     if(fm && fm.classList.contains('open') && !inFile && !fm.contains(t)) fm.classList.remove('open');
@@ -15177,46 +15206,136 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
     },60);
   }
 
+  function dxfLayerName(nm){
+    /* w67: الملف بقى AC1021 (UTF-8) فالأسماء العربي بتتكتب زي ما هي — بنشيل بس الممنوع في DXF */
+    var t=String(nm==null?'':nm).replace(/[\x00-\x1F\x7F]/g,' ').replace(/[<>\/\\":;?*|=`]/g,'_').replace(/\s+/g,' ').trim();
+    if(!t) t='POINTS';
+    return t.slice(0,255);
+  }
+  function dxfPoints(){
+    var out=[],i,P;
+    try{
+      if(typeof points!=='undefined' && points && points.length){
+        for(i=0;i<points.length;i++){
+          P=points[i];
+          if(!P||!isFinite(P.x)||!isFinite(P.y)) continue;
+          var ln2='نقاط'; try{ ln2=ptLayerOf(P)||'نقاط'; }catch(e1){}
+          out.push({x:+P.x, y:+P.y, z:(isFinite(P.z)?+P.z:0), layer:ln2});
+        }
+        if(out.length) return out;                 /* نقط الرسمة المحمّلة */
+      }
+    }catch(e2){}
+    try{                                            /* مفيش نقط في الرسمة: نقط 3D لو موجودة */
+      var A=(typeof window.__m3ptsAll==='function')?window.__m3ptsAll():null;
+      if(A && A.length){
+        for(i=0;i<A.length;i++){
+          P=A[i];
+          if(!P||!isFinite(P.x)||!isFinite(P.y)) continue;
+          out.push({x:+P.x, y:+P.y, z:(isFinite(P.z)?+P.z:0), layer:(P.layer||'نقاط')});
+        }
+      }
+    }catch(e3){}
+    return out;
+  }
   function dxfText(){
-    var L=['0','SECTION','2','ENTITIES'];
+    var pts=dxfPoints();
+    var E=[], LAY={'0':1}, i,j,s,k,m,ep,pi,pp;
+    function pl(nm){ var t=dxfLayerName(nm); if(!LAY[t]) LAY[t]=1; return t; }
     function ln(a,b){
-      L.push('0','LINE','8','0','10',a[0].toFixed(6),'20',a[1].toFixed(6),
+      E.push('0','LINE','8','0','10',a[0].toFixed(6),'20',a[1].toFixed(6),
              '11',b[0].toFixed(6),'21',b[1].toFixed(6));
     }
-    for(var i=0;i<shapes.length;i++){
-      var s=shapes[i];
+    for(i=0;i<shapes.length;i++){
+      s=shapes[i];
       if(!s||!s.kind) continue;
       if(s.kind==='line'||s.kind==='poly'||s.kind==='xline'){
         if(!s.pts||s.pts.length<2) continue;
-        for(var j=1;j<s.pts.length;j++) ln(s.pts[j-1],s.pts[j]);
+        for(j=1;j<s.pts.length;j++) ln(s.pts[j-1],s.pts[j]);
         if(s.closed&&s.pts.length>2) ln(s.pts[s.pts.length-1],s.pts[0]);
       } else if(s.kind==='circle'){
-        L.push('0','CIRCLE','8','0','10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r.toFixed(6));
+        E.push('0','CIRCLE','8','0','10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r.toFixed(6));
       } else if(s.kind==='arc'){
-        L.push('0','ARC','8','0','10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r.toFixed(6),
+        E.push('0','ARC','8','0','10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r.toFixed(6),
                '50',(s.a1*180/Math.PI).toFixed(4),'51',(s.a2*180/Math.PI).toFixed(4));
       } else if(s.kind==='ellipse'){
-        var ep=ellipsePts(s.c,s.rx,s.ry,s.rot,48);
-        for(var k=1;k<ep.length;k++) ln(ep[k-1],ep[k]);
+        ep=ellipsePts(s.c,s.rx,s.ry,s.rot,48);
+        for(k=1;k<ep.length;k++) ln(ep[k-1],ep[k]);
       } else if(s.kind==='donut'){
-        L.push('0','CIRCLE','8','0','10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r2.toFixed(6));
-        L.push('0','CIRCLE','8','0','10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r1.toFixed(6));
+        E.push('0','CIRCLE','8','0','10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r2.toFixed(6));
+        E.push('0','CIRCLE','8','0','10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r1.toFixed(6));
+      } else if(s.kind==='point'&&s.p){
+        E.push('0','POINT','8',pl(s.layer||'POINTS'),
+               '10',(+s.p[0]).toFixed(6),'20',(+s.p[1]).toFixed(6),'30',(isFinite(s.z)?+s.z:0).toFixed(6));
       } else if(s.kind==='text'&&s.p){
-        L.push('0','TEXT','8','0','10',s.p[0].toFixed(6),'20',s.p[1].toFixed(6),
+        E.push('0','TEXT','8','0','10',s.p[0].toFixed(6),'20',s.p[1].toFixed(6),
                '40',(s.h||2.5).toFixed(6),'1',String(s.t||''));
       } else if(s.kind==='lead'&&s.pts){
-        for(var m=1;m<s.pts.length;m++) ln(s.pts[m-1],s.pts[m]);
-        if(s.t) L.push('0','TEXT','8','0','10',s.pts[1][0].toFixed(6),'20',s.pts[1][1].toFixed(6),'40',(s.h||2.5).toFixed(6),'1',String(s.t));
+        for(m=1;m<s.pts.length;m++) ln(s.pts[m-1],s.pts[m]);
+        if(s.t) E.push('0','TEXT','8','0','10',s.pts[1][0].toFixed(6),'20',s.pts[1][1].toFixed(6),'40',(s.h||2.5).toFixed(6),'1',String(s.t));
       }
     }
+    /* w66: نقط الرفع كـ POINT على طبقاتها — $PDMODE=3 بيخليها تبان كـ × */
+    for(pi=0;pi<pts.length;pi++){
+      pp=pts[pi];
+      E.push('0','POINT','8',pl(pp.layer),
+             '10',pp.x.toFixed(6),'20',pp.y.toFixed(6),'30',(pp.z||0).toFixed(6));
+    }
+    /* w67: HEADER(R2007/UTF-8) + TABLES(طبقات) + BLOCKS فاضي + ENTITIES */
+    var names=Object.keys(LAY);
+    var L=['0','SECTION','2','HEADER',
+           '9','$ACADVER','1','AC1021',
+           '9','$INSUNITS','70','6',
+           '9','$MEASUREMENT','70','1',
+           '9','$PDMODE','70','3',
+           '9','$PDSIZE','40','0.2',
+           '0','ENDSEC',
+           '0','SECTION','2','TABLES',
+           '0','TABLE','2','LTYPE','70','1',
+             '0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0',
+           '0','ENDTAB',
+           '0','TABLE','2','LAYER','70',String(names.length)];
+    for(i=0;i<names.length;i++){
+      L.push('0','LAYER','2',names[i],'70','0','62',String(i===0?7:((i-1)%7)+1),'6','CONTINUOUS');
+    }
+    L.push('0','ENDTAB',
+           '0','TABLE','2','STYLE','70','1',
+             '0','STYLE','2','Standard','70','0','40','0.0','41','1.0','50','0.0','71','0','42','2.5','3','txt','4','',
+           '0','ENDTAB',
+           '0','ENDSEC',
+           '0','SECTION','2','BLOCKS',
+           '0','ENDSEC',
+           '0','SECTION','2','ENTITIES');
+    for(i=0;i<E.length;i++) L.push(E[i]);
     L.push('0','ENDSEC','0','EOF');
+    var __c={shapes:0,points:0}; try{ __c=dxfCounts(); }catch(e9){}
+    window.__dxfLast={shapes:__c.shapes, points:__c.points, layers:names.length};
     return L.join('\r\n');
   }
+  function dxfCounts(){
+    var el=0, ps=0, i, s2;
+    try{
+      for(i=0;i<shapes.length;i++){
+        s2=shapes[i]; if(!s2||!s2.kind) continue;
+        if(s2.kind==='point') ps++; else el++;
+      }
+    }catch(e1){}
+    var dp=0; try{ dp=dxfPoints().length; }catch(e2){}
+    return {shapes:el, points:ps+dp};
+  }
+  function dxfMsg(){
+    var c={shapes:0,points:0};
+    try{ c=dxfCounts(); }catch(e){}
+    if(c.points>0 && c.shapes>0) return 'اتصدّر ملف DXF فيه '+c.shapes+' عنصر و '+c.points+' نقطة';
+    if(c.points>0) return 'اتصدّر ملف DXF فيه '+c.points+' نقطة';
+    return 'اتصدّر ملف DXF فيه '+c.shapes+' عنصر';
+  }
   function tWblock(){
-    if(!shapes.length){ note('مفيش رسمة تصدّرها',2200); return; }
-    try{ download('dsoky-export.dxf', dxfText(), 'application/dxf'); note('اتصدّر ملف DXF فيه '+shapes.length+' عنصر',2600); }
+    var nPts=0; try{ nPts=dxfPoints().length; }catch(e0){}
+    if(!shapes.length && !nPts){ note('مفيش رسمة تصدّرها',2200); return; }
+    try{ download('dsoky-export.dxf', dxfText(), 'application/dxf'); note(dxfMsg(),2600); }
     catch(e){ note('التصدير مش متاح'); }
   }
+  try{ window.__dxfExport=tWblock; window.__dxfText=dxfText; window.__dxfMsg=dxfMsg; window.__dxfPoints=dxfPoints; }catch(eDxf){}
 
   /* ================= DSOKY-103 : الدفعة التانية ================= */
   function optGet(){
@@ -17316,7 +17435,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
   function fx(v){ return (Math.round(v*1000)/1000).toFixed(3); }
 
   function exportDxf(){
-    var out=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','6','0','ENDSEC'];
+    var out=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1021','9','$INSUNITS','70','6','9','$MEASUREMENT','70','1','0','ENDSEC'];
     // tables: linetype + layers
     var LAY=[['ELEV-FRAME',7],['ELEV-GLASS',5],['ELEV-SPANDREL',4],['ELEV-CLAD',8],['ELEV-OPEN',1],['ELEV-LEVEL',3],['ELEV-TEXT',2]];
     out.push('0','SECTION','2','TABLES');
@@ -17327,6 +17446,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
       out.push('0','LAYER','2',LAY[li][0],'70','0','62',String(LAY[li][1]),'6','CONTINUOUS');
     }
     out.push('0','ENDTAB','0','ENDSEC');
+    out.push('0','SECTION','2','BLOCKS','0','ENDSEC');
     out.push('0','SECTION','2','ENTITIES');
     function L(layer,x1,y1,x2,y2){
       out.push('0','LINE','8',layer,'10',fx(x1),'20',fx(y1),'30','0','11',fx(x2),'21',fx(y2),'31','0');
@@ -17661,6 +17781,17 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
     var k=(w>800||d>800)?0.001:1;
     S.W=Math.max(0.5,w*k); S.D=Math.max(0.5,d*k);
     if(hz>0.5) S.H=hz; else S.H=S.F*(S.H/S.F);
+    /* w66: عدد الأدوار من الملف (طبقات الأسقف F1..Fn) بدل الافتراضي، وارتفاع الدور = الارتفاع الكلي ÷ العدد */
+    try{
+      var lv={}, nf=0;
+      for(var fi=0;fi<pts.length;fi++){
+        var ds=String(pts[fi].desc==null?'':pts[fi].desc).replace(/\s+/g,' ').trim();
+        if(/^F ?\d/i.test(ds)||/سقف|بلاط/.test(ds)) lv[ds]=1;
+      }
+      for(var lk in lv){ if(lv.hasOwnProperty(lk)) nf++; }
+      if(nf>=1) S.F=nf;
+    }catch(eFloors){}
+
     try{
       PTS=pts.map(function(q){ return {x:q.x, y:q.y, z:(isFinite(q.z)?q.z:0),
         layer:((q.desc!=null && String(q.desc).trim())?String(q.desc).trim().replace(/\s+/g,' '):'نقاط'),
@@ -17694,6 +17825,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
 
   window.__dsoky3d=open;
   window.__m3layers=function(){ var m={}; for(var i=0;i<PTS.length;i++){ var L=PTS[i].layer; m[L]=(m[L]||0)+1; } return m; };
+  window.__m3ptsAll=function(){ return PTS; };
   window.__m3state=function(){ return {mode:pmode, zoom:pzoom, panx:ppx, pany:ppy, pts:PTS.length,
     box:PBOX, yaw:yaw, pitch:pitch}; };
   window.__m3draw=function(){ draw3d(); };
