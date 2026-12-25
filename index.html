@@ -2383,6 +2383,31 @@ function pointsGSI(list){
   });
   return out.join('\n');
 }
+/* w61: النقط بتتوزع على طبقات حسب عمود الوصف (العمود الخامس) — كل طبقة ليها لون */
+var PT_COLS=['#ff6b6b','#ffd166','#6ee7a0','#57c7ff','#c4a7ff','#ff9f6b','#7ef0d6','#f7a8d8','#b9e36b','#9fb0ff','#ffc9a3','#8fd0ff'];
+window.__ptLayerCol=window.__ptLayerCol||{};
+function ptLayerName(P){
+  var d=(P&&P.desc!=null)?String(P.desc).trim().replace(/\s+/g,' '):'';
+  return d||'نقاط';
+}
+function ptLayerOf(P){ return (P&&P.layer)?P.layer:ptLayerName(P); }
+function ptLayerColour(nm){
+  var c=window.__ptLayerCol[nm];
+  if(!c){ var k=0; for(var q in window.__ptLayerCol){ if(window.__ptLayerCol.hasOwnProperty(q)) k++; }
+    c=PT_COLS[k%PT_COLS.length]; window.__ptLayerCol[nm]=c; }
+  return c;
+}
+function assignPtLayers(list){
+  window.__ptLayerCol={};
+  var seen={}, i=0, L=list||points||[];
+  for(var k=0;k<L.length;k++){
+    var P=L[k]; if(!P) continue;
+    var nm=ptLayerName(P); P.layer=nm;
+    if(!seen[nm]){ seen[nm]=1; window.__ptLayerCol[nm]=PT_COLS[i%PT_COLS.length]; i++; }
+  }
+  return L;
+}
+function ptVisible(P){ try{ return visible(ptLayerOf(P)); }catch(e){ return true; } }
 function parsePoints(text) {
   try{ if(/^\s*\*/.test(String(text||''))){ var g=parseGSI(text); if(g.length) return g; } }catch(e){}
   const pts = [];
@@ -2408,6 +2433,12 @@ function parsePoints(text) {
     if(/[,;\t]/.test(line)){
       var _rf=line.split(/[,;\t]/);
       if(_rf.length>=3 && (!String(_rf[1]||'').trim() || !String(_rf[2]||'').trim())) continue;
+    }
+    /* w61: الوصف من العمود الخامس نفسه (مش من الأرقام اللي فيه) عشان يبقى اسم طبقة زي «CL 1» و«SEC 7» */
+    var _desc5=null;
+    if(/[,;\t]/.test(line)){
+      var _rf5=line.split(/[,;\t]/);
+      if(_rf5.length>=5) _desc5=String(_rf5[4]||'').trim().replace(/\s+/g,' ');
     }
     const tokens = line.split(/[\s,;|]+/).filter(Boolean);
     if(!tokens.length) continue;
@@ -2435,8 +2466,9 @@ function parsePoints(text) {
     /* الوصف ما بياخدش مكان رقم النقطة */
     if (name === null && labels.length && !/^\d+$/.test(labels[0])) name = labels[0];
     if (name === null) name = pts.length + 1;
-    pts.push({ x, y, z, name, desc:(labels.length?labels.join(' '):null) });
+    pts.push({ x, y, z, name, desc:(_desc5!==null?(_desc5||null):(labels.length?labels.join(' '):null)) });
   }
+  assignPtLayers(pts);
   return pts;
 }
 function pointsLookSwapped(){
@@ -2630,7 +2662,7 @@ function computeBounds(){
     else if(s.c) push(s.c[0], s.c[1]);
     else if(s.p) push(s.p[0], s.p[1]);
   }
-  for(const p of points){ if(!visible('نقاط')) continue; push(p.x, p.y); }
+  for(const p of points){ if(!ptVisible(p)) continue; push(p.x, p.y); }
   if(!__cnt){ bounds=null; return; }
   const sx=xs.slice(0,__cnt).sort(), sy=ys.slice(0,__cnt).sort();
   const n=sx.length;
@@ -3421,14 +3453,16 @@ function draw(){
     }
   }
 
-  if(visible('نقاط')){
+  if(points.length){
     /* w60: علامة النقطة بحجم ثابت على الشاشة (٢.٢ بكسل) — مش بتكبر مع الزوم، عشان الملفات الكبيرة تبان خطوط مش بقعة */
+    /* w61: كل نقطة بلون طبقتها، والطبقة المخفية نقطها ما بتترسمش */
     var _cw=cv.clientWidth, _chh=cv.clientHeight, _pv=[];
     for(const p of points){
+      if(!ptVisible(p)) continue;
       const q=toScreen(p.x,p.y);
       if(q[0]<-6||q[1]<-6||q[0]>_cw+6||q[1]>_chh+6) continue;
       _pv.push([p,q]);
-      ctx.fillStyle='#ff6b6b'; ctx.beginPath(); ctx.arc(q[0],q[1],2.2,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle=ptLayerColour(ptLayerOf(p)); ctx.beginPath(); ctx.arc(q[0],q[1],2.2,0,Math.PI*2); ctx.fill();
     }
     /* الأسماء تظهر بس لما النقط تكون مش متزاحمة (المسافة بين النقط أقل من ٢٥ بكسل → نخفي) */
     if(showLabels && _pv.length && _pv.length<=8000){
@@ -3450,13 +3484,13 @@ function draw(){
           }
         }
         if(_crowd) continue;
-        ctx.fillStyle='#ffb3b3'; ctx.fillText(String(_P.name),_q[0]+6,_q[1]-6);
+        ctx.fillStyle=ptLayerColour(ptLayerOf(_P)); ctx.fillText(String(_P.name),_q[0]+6,_q[1]-6);
       }
     }
     /* دوسة على نقطة: اسمها وإحداثياتها على الرسمة — في أي زوم */
     try{
       var _PI=window.__ptInfo;
-      if(_PI && _PI.p){
+      if(_PI && _PI.p && ptVisible(_PI.p)){
         var _qi=toScreen(_PI.p.x,_PI.p.y);
         ctx.strokeStyle='#ffd166'; ctx.lineWidth=1.6;
         ctx.beginPath(); ctx.arc(_qi[0],_qi[1],9,0,Math.PI*2); ctx.stroke();
@@ -3796,6 +3830,7 @@ function addLayer(){
 function showLayerPanel(){
   const list=document.getElementById('layerList');
   var all=new Set(shapes.map(s=>s.layer));
+  points.forEach(function(P){ try{ all.add(ptLayerOf(P)); }catch(e){} });
   loadList(CUST_KEY).forEach(function(x){ all.add(x); });
   const names=[...all].sort();
   list.innerHTML='';
@@ -3804,7 +3839,6 @@ function showLayerPanel(){
   addBtn.style.cssText='width:100%;margin-bottom:6px;background:#2f6fd0;border:0;color:#fff;border-radius:8px;padding:9px;font-size:13px';
   addBtn.addEventListener('click',addLayer);
   list.appendChild(addBtn);
-  if(points.length) names.unshift('نقاط');
   if(!names.length){
     var d=document.createElement('div'); d.style.color='#7c8b9c'; d.textContent='مفيش حاجة محمّلة';
     list.appendChild(d); return;
@@ -3815,6 +3849,24 @@ function showLayerPanel(){
     const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=visible(n);
     cb.addEventListener('change',()=>{ snap(); layers.set(n,cb.checked); draw(); });
     const sp=document.createElement('span'); sp.textContent=n; sp.style.flex='1';
+    var _cnt=0; try{ for(var _qi=0;_qi<points.length;_qi++){ if(ptLayerOf(points[_qi])===n) _cnt++; } }catch(e){}
+    if(_cnt){
+      var chip=document.createElement('span');
+      chip.title='لون الطبقة';
+      chip.style.cssText='width:14px;height:14px;border-radius:4px;flex:0 0 14px;border:1px solid #0b1220;background:'+ptLayerColour(n);
+      chip.addEventListener('click',function(ev){
+        ev.preventDefault(); ev.stopPropagation();
+        var cur=ptLayerColour(n), i=PT_COLS.indexOf(cur);
+        window.__ptLayerCol[n]=PT_COLS[(i+1)%PT_COLS.length];
+        try{ draw(); }catch(e){}
+        showLayerPanel();
+      });
+      row.appendChild(chip);
+      var cntEl=document.createElement('span');
+      cntEl.textContent=_cnt+' نقطة';
+      cntEl.style.cssText='color:#8fa3b5;font-size:11px;flex:0 0 auto;margin:0 8px';
+      row.appendChild(cntEl);
+    }
     const lk=document.createElement('button');
     lk.textContent=isLocked(n)?'🔒':'🔓';
     lk.title='قفل الطبقة';
@@ -4887,7 +4939,7 @@ cv.addEventListener('pointerup',e=>{
         var _cr=cv.getBoundingClientRect(), _px=e.clientX-_cr.left, _py=e.clientY-_cr.top;
         var _hitP=null, _bestD=18;
         for(var _pj=0;_pj<points.length;_pj++){
-          var _pp=points[_pj]; if(!_pp||!isFinite(_pp.x)||!isFinite(_pp.y)) continue;
+          var _pp=points[_pj]; if(!_pp||!isFinite(_pp.x)||!isFinite(_pp.y)||!ptVisible(_pp)) continue;
           var _qs=toScreen(_pp.x,_pp.y);
           var _dd=Math.sqrt((_qs[0]-_px)*(_qs[0]-_px)+(_qs[1]-_py)*(_qs[1]-_py));
           if(_dd<_bestD){ _bestD=_dd; _hitP=_pp; }
@@ -6048,8 +6100,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=442;
-var APP_TAG='w60';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=443;
+var APP_TAG='w61';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -6268,7 +6320,7 @@ window.dsokyUpdateState=function(state,msg){
       }
       try{
         for(var pi=0; pi<points.length; pi++){
-          var P=points[pi]; if(!P || !isFinite(P.x) || !isFinite(P.y)) continue;
+          var P=points[pi]; if(!P || !isFinite(P.x) || !isFinite(P.y) || !ptVisible(P)) continue;
           if(P.x>=R[0]&&P.x<=R[2]&&P.y>=R[1]&&P.y<=R[3]){
             var tk=ptTok(P);
             if(tk && window.__sel.indexOf(tk)<0){ window.__sel.push(tk); hit++; }
@@ -6282,7 +6334,7 @@ window.dsokyUpdateState=function(state,msg){
       try{
         var nd=22/view.scale, nearP=null;
         for(var pj=0; pj<points.length; pj++){
-          var PP=points[pj]; if(!PP) continue;
+          var PP=points[pj]; if(!PP || !ptVisible(PP)) continue;
           var dd=Math.hypot(PP.x-w[0], PP.y-w[1]);
           if(dd<nd){ nd=dd; nearP=PP; }
         }
@@ -8309,7 +8361,9 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
 function importPointsText(txt,fname){
   snap();
   points=parsePoints(txt); surface=null; contours=null; profLine=null; snapIdx=null;
-  try{ if(!layers || !layers.set) layers=new Map(); layers.set('نقاط',true); }catch(e){}
+  try{ if(!layers || !layers.set) layers=new Map(); }catch(e){}
+  /* ملف جديد = كل طبقات النقط ظاهرة */
+  try{ for(var _lk=0;_lk<points.length;_lk++){ layers.set(ptLayerOf(points[_lk]), true); } }catch(e){}
   try{ updateCadMsg(); }catch(e){}
   info.textContent=(shapes.length?shapes.length+' عنصر · ':'')+points.length+' نقطة';
   if(!points.length) return false;
@@ -13018,7 +13072,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     try{
       loadList(CUST_KEY).forEach(function(x){ if(!seen[x]){ seen[x]=1; names.push(x); } });
     }catch(e){}
-    if(points.length && !seen['نقاط']){ seen['نقاط']=1; names.push('نقاط'); }
+    for(i=0;i<points.length;i++){ var _pl=ptLayerOf(points[i]); if(_pl && !seen[_pl]){ seen[_pl]=1; names.push(_pl); } }
     names.sort();
     if(!names.length){
       list.innerHTML='<div style="font-size:9px;color:#7c8b9c;padding:8px 6px;text-align:center">مفيش طبقات</div>';
