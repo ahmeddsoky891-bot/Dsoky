@@ -3959,9 +3959,12 @@ function __measHoldStart(e){
   }, MEAS_HOLD_MS);
 }
 function __measHoldMove(e){
-  /* w38: الحركة مابتلغي الضغطة خلاص. الصباع يتحرك براحته جوه العدسة ويصوّب،
-     والنقطة بتتاخد مكان ما يشيل صباعه. الإلغاء بس بصباع تاني أو «إغلاق الوضع». */
+  /* w69: قبل ما الضغط المطوّل يتم، حركة كبيرة = سحب (تحريك للرسمة) والضغط يتلغي.
+     بعد ما يتم الضغط المطوّل، الصباع يتحرك براحته والتصويب بيمشي معاه. */
   try{ window.__measLastPt=[e.clientX,e.clientY]; }catch(q){}
+  try{
+    if(!window.__measHoldReady && __holdT && Math.hypot(e.clientX-__holdX,e.clientY-__holdY)>22) __measHoldCancel();
+  }catch(q){}
 }
 cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;downX=e.clientX;downY=e.clientY;window.__pickDragged=0;
   loupeOn=false;
@@ -4903,8 +4906,10 @@ cv.addEventListener('pointermove',e=>{
   if(window.__selMode) return;      /* التحديد بيسحب مستطيل، مش بيحرّك الرسمة */
   if(pickLive()){
     /* w68: في «قياس مسافة» سحب الصباع = تحريك للرسمة، والنقطة بتتاخد بالدوسة بس */
-    var __mvs=Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY);
-    if(measuring && !window.__tablePick && __mvs>14){
+    var __mvs=Math.hypot(e.clientX-downX,e.clientY-downY);
+    /* w69: ضغط مطوّل = ضبط دقيق (التقاطع يمشي مع الصباع) — سحب عادي = تحريك للرسمة */
+    if(measuring && !window.__tablePick && __mvs>22 && !window.__measHoldReady){
+      try{ __measHoldCancel(); }catch(q){}
       if(!moved){ moved=true; lastX=downX; lastY=downY; }
       loupeOn=false; try{ hideLoupe(); }catch(q){}
       pick=null; snapHit=null; window.__pickMark=null; window.__pickDragged=0;
@@ -5590,6 +5595,8 @@ cv.addEventListener('touchstart',e=>{
 let dtTap=0,dtX=0,dtY=0;
 cv.addEventListener('touchend',e=>{
   if(e.touches.length||e.changedTouches.length!==1) return;
+  /* w69: وأداة بتاخد نقط شغالة، الدوسة التانية نقطة تانية — مش زووم */
+  try{ if(needsPoint()){ dtTap=0; return; } }catch(q){}
   if(pinchUsed){ pinchUsed=false; dtTap=0; return; }
   const t=e.changedTouches[0], now=Date.now();
   if(now-dtTap<320 && Math.abs(t.clientX-dtX)<30 && Math.abs(t.clientY-dtY)<30){
@@ -6160,8 +6167,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=450;
-var APP_TAG='w68';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=451;
+var APP_TAG='w69';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -11466,7 +11473,10 @@ window.__flowTip=function(txt){
 function measGrabIdx(cx,cy){
   try{
     if(!measuring || window.__tablePick || window.__idMode) return -1;
-    if(!measurePts || !measurePts.length) return -1;
+    /* w69: إصبع واحد ما بيمسكش النقطة وهو بيقيس — السحب بيحرّك الرسمة.
+       ضبط المقبض بالإصبع بقى للمقاس المتسجل والمحدد بس. */
+    if(!(window.__measSel>=0)) return -1;
+    if(!measurePts || measurePts.length<2) return -1;
     var r=cv.getBoundingClientRect(), i, n=Math.min(2,measurePts.length);
     for(i=0;i<n;i++){
       var q=toScreen(measurePts[i][0],measurePts[i][1]);
@@ -11514,7 +11524,7 @@ function updateMeasure(){
   var tip=document.getElementById('measTip');
   if(tip){
     if(measuring){
-      tip.textContent = (o.n===0)?'حدد النقطة الأولى':((o.n===1)?'حدد النقطة الثانية':'اسحب النقطة لضبطها');
+      tip.textContent = (o.n===0)?'حدد النقطة الأولى — ضغط مطوّل للضبط الدقيق':((o.n===1)?'حدد النقطة الثانية — ضغط مطوّل للضبط الدقيق':'المقاس اتسجل ✔ — دوس مكان جديد للمقاس اللي بعده');
       var tTop=66;
       try{ var mp=document.getElementById('modePill');
         if(mp && getComputedStyle(mp).display!=='none'){ var mr=mp.getBoundingClientRect(); if(mr.height) tTop=Math.round(mr.bottom+6); } }catch(e){}
