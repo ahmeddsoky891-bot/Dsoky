@@ -6189,8 +6189,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=455;
-var APP_TAG='w73';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=458;
+var APP_TAG='w76';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -7563,7 +7563,7 @@ function specGo(k){
     if(k==='prop'){ propArm=true; propMark=null; toast('دوس على أي عنصر في الرسمة'); draw(); return; }
     if(k==='pdf'){ return exportPdf(); }
     if(k==='img'){ return exportImage(); }
-    if(k==='csv'){ if(!collected.length){ toast('مفيش نقاط متجمعة'); return; } return download('dsoky-points.csv', pointsCsv(), 'text/csv;charset=utf-8'); }
+    if(k==='csv'){ if(!collected.length){ toast('مفيش نقاط متجمعة'); return; } return download('dsoky-points.csv', pointsCsv(), 'text/csv;charset=utf-8', {raw:true}); }
     if(k==='layers'){ var lp=document.getElementById('layers'); showLayerPanel(); if(lp) lp.classList.add('open'); return; }
     if(k==='area'){ k='poly'; }
     if(!drawing.active){ var bd=document.getElementById('btnDraw'); if(bd) bd.click(); }
@@ -10745,11 +10745,11 @@ function ptCsv(){
   var u=(typeof unitM==='number'&&unitM>0)?unitM:0.001;
   var list=(typeof points!=='undefined'&&points)?points:[];
   if(!list.length){ toast('مفيش نقط'); return; }
-  var out='النقطة, E, N, Z\n';
+  var out='Point,E,N,Z\n';   /* w75: عنوان إنجليزي — الملف بيروح للأوتوكاد/التوتال ستيشن */
   for(var i=0;i<list.length;i++){ var pt=list[i];
     out+=(pt.name==null?(i+1):pt.name)+', '+(isFinite(pt.x)?(pt.x*u).toFixed(3):'')+', '+(isFinite(pt.y)?(pt.y*u).toFixed(3):'')+', '+(isFinite(pt.z)?pt.z.toFixed(3):'')+'\n';
   }
-  download('dsoky-points.csv', out, 'text/csv;charset=utf-8');
+  download('dsoky-points.csv', out, 'text/csv;charset=utf-8', {raw:true});
   lvlKeepOpen();
 }
 /* ===== خط بزاوية ومسافة (COGO) ===== */
@@ -11547,7 +11547,7 @@ function updateMeasure(){
   var tip=document.getElementById('measTip');
   if(tip){
     if(measuring){
-      tip.textContent = (o.n===0)?'حدد النقطة الأولى — ضغط مطوّل للضبط الدقيق':((o.n===1)?'حدد النقطة الثانية — ضغط مطوّل للضبط الدقيق':'المقاس اتسجل ✔ — دوس مكان جديد للمقاس اللي بعده');
+      tip.textContent = (o.n===0)?'حدد النقطة الأولى — ضغط مطوّل للضبط الدقيق':((o.n===1)?'النقطة الثانية: اضغط مطوّل وبعدين ارفع صباعك':'المقاس اتسجل ✔ — دوس مكان جديد للمقاس اللي بعده');
       var tTop=66;
       try{ var mp=document.getElementById('modePill');
         if(mp && getComputedStyle(mp).display!=='none'){ var mr=mp.getBoundingClientRect(); if(mr.height) tTop=Math.round(mr.bottom+6); } }catch(e){}
@@ -11570,6 +11570,7 @@ function updateMeasure(){
   var mSuffix = (unitM===1)?'' : ('  ('+fmt3(o.last*unitM)+' م)');
   /* الزاوية اللي كانت في الشريط العائم بقت هنا جنب الطول: زاوية الضلع الأخير */
   var azDeg=Math.atan2(o.dy,o.dx)*180/Math.PI; if(azDeg<0) azDeg+=360;
+  if(azDeg>=359.995) azDeg=0;   /* بدل ما تظهر 360.00° */
   s+='آخر ضلع: '+fmt3(o.last)+' '+un+' · '+azDeg.toFixed(2)+'°'+mSuffix+'\n';
   s+='الطول الكلي: '+fmt3(o.total)+' '+un+'\n';
   s+='dX: '+fmt3(o.dx)+'   dY: '+fmt3(o.dy)+'\n';
@@ -12790,7 +12791,7 @@ document.getElementById('panelBody').addEventListener('click',function(e){
   if(act==='expPdf'){ return exportPdf(); }
   if(act==='expCsv'){
     if(!collected.length){ toast('مفيش نقاط متجمعة'); return; }
-    return download('dsoky-points.csv', pointsCsv(), 'text/csv;charset=utf-8');
+    return download('dsoky-points.csv', pointsCsv(), 'text/csv;charset=utf-8', {raw:true});
   }
   if(act==='expNotes'){ return dbAll('notes').then(function(l){ l.sort(function(a,b){return a.ts-b.ts;}); download('dsoky-notes.txt', notesTxt(l), 'text/plain;charset=utf-8', {raw:true}); }); }
 });
@@ -13156,7 +13157,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     csv:function(){
       try{
         if(!collected || !collected.length){ note('مفيش نقاط متجمعة — اجمع نقاط الأول'); return; }
-        download('dsoky-points.csv', pointsCsv(), 'text/csv;charset=utf-8');
+        download('dsoky-points.csv', pointsCsv(), 'text/csv;charset=utf-8', {raw:true});
         note('ملف النقاط اتصدّر');
       }catch(e){ note('حصلت مشكلة في التصدير'); }
     },
@@ -14191,7 +14192,7 @@ function gpGsiText(){
   }).join('\n');
 }
 function gpCsv(){
-  try{ download('global-points.csv', gpCsvText(), 'text/csv;charset=utf-8'); toast('CSV جاهز'); }catch(e){ toast('مش قادر أصدّر'); }
+  try{ download('global-points.csv', gpCsvText(), 'text/csv;charset=utf-8', {raw:true}); toast('CSV جاهز'); }catch(e){ toast('مش قادر أصدّر'); }
 }
 function gpGsi(){
   try{ download('global-points.gsi', gpGsiText(), 'text/plain;charset=utf-8', {raw:true}); toast('GSI جاهز'); }catch(e){ toast('مش قادر أصدّر'); }
@@ -15284,37 +15285,39 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
     var pts=dxfPoints();
     var E=[], LAY={'0':1}, i,j,s,k,m,ep,pi,pp;
     function pl(nm){ var t=dxfLayerName(nm); if(!LAY[t]) LAY[t]=1; return t; }
+    var cur='0';   /* طبقة العنصر الحالي — عشان التصدير مايرميش كل حاجة على طبقة 0 */
     function ln(a,b){
-      E.push('0','LINE','8','0','10',a[0].toFixed(6),'20',a[1].toFixed(6),
+      E.push('0','LINE','8',cur,'10',a[0].toFixed(6),'20',a[1].toFixed(6),
              '11',b[0].toFixed(6),'21',b[1].toFixed(6));
     }
     for(i=0;i<shapes.length;i++){
       s=shapes[i];
       if(!s||!s.kind) continue;
+      cur=pl(s.layer||'0');
       if(s.kind==='line'||s.kind==='poly'||s.kind==='xline'){
         if(!s.pts||s.pts.length<2) continue;
         for(j=1;j<s.pts.length;j++) ln(s.pts[j-1],s.pts[j]);
         if(s.closed&&s.pts.length>2) ln(s.pts[s.pts.length-1],s.pts[0]);
       } else if(s.kind==='circle'){
-        E.push('0','CIRCLE','8','0','10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r.toFixed(6));
+        E.push('0','CIRCLE','8',cur,'10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r.toFixed(6));
       } else if(s.kind==='arc'){
-        E.push('0','ARC','8','0','10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r.toFixed(6),
+        E.push('0','ARC','8',cur,'10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r.toFixed(6),
                '50',(s.a1*180/Math.PI).toFixed(4),'51',(s.a2*180/Math.PI).toFixed(4));
       } else if(s.kind==='ellipse'){
         ep=ellipsePts(s.c,s.rx,s.ry,s.rot,48);
         for(k=1;k<ep.length;k++) ln(ep[k-1],ep[k]);
       } else if(s.kind==='donut'){
-        E.push('0','CIRCLE','8','0','10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r2.toFixed(6));
-        E.push('0','CIRCLE','8','0','10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r1.toFixed(6));
+        E.push('0','CIRCLE','8',cur,'10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r2.toFixed(6));
+        E.push('0','CIRCLE','8',cur,'10',s.c[0].toFixed(6),'20',s.c[1].toFixed(6),'40',s.r1.toFixed(6));
       } else if(s.kind==='point'&&s.p){
         E.push('0','POINT','8',pl(s.layer||'POINTS'),
                '10',(+s.p[0]).toFixed(6),'20',(+s.p[1]).toFixed(6),'30',(isFinite(s.z)?+s.z:0).toFixed(6));
       } else if(s.kind==='text'&&s.p){
-        E.push('0','TEXT','8','0','10',s.p[0].toFixed(6),'20',s.p[1].toFixed(6),
+        E.push('0','TEXT','8',cur,'10',s.p[0].toFixed(6),'20',s.p[1].toFixed(6),
                '40',(s.h||2.5).toFixed(6),'1',String(s.t||''));
       } else if(s.kind==='lead'&&s.pts){
         for(m=1;m<s.pts.length;m++) ln(s.pts[m-1],s.pts[m]);
-        if(s.t) E.push('0','TEXT','8','0','10',s.pts[1][0].toFixed(6),'20',s.pts[1][1].toFixed(6),'40',(s.h||2.5).toFixed(6),'1',String(s.t));
+        if(s.t) E.push('0','TEXT','8',cur,'10',s.pts[1][0].toFixed(6),'20',s.pts[1][1].toFixed(6),'40',(s.h||2.5).toFixed(6),'1',String(s.t));
       }
     }
     /* w66: نقط الرفع كـ POINT على طبقاتها — $PDMODE=3 بيخليها تبان كـ × */
@@ -17462,9 +17465,11 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
   }
 
   /* ---------- exports ---------- */
-  function dl(name, text, mime){
+  function dl(name, text, mime, opts){
     try{
-      var b=new Blob([text],{type:mime||'text/plain;charset=utf-8'});
+      /* w74: نفس قاعدة download() — الـ BOM بقى صريح (Excel بس) */
+      var __bom=(opts && opts.excel) ? '\ufeff' : '';
+      var b=new Blob([__bom+text],{type:mime||'text/plain;charset=utf-8'});
       var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.click();
     }catch(e){}
   }
@@ -17553,7 +17558,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
     var pts=facadePoints();
     var rows=['P,E,N,Z,CODE'];
     pts.forEach(function(p){ rows.push(p.n+','+fx(p.E)+','+fx(p.N)+','+fx(p.Z)+','+p.code); });
-    dl('dsoky-points-pnezd.csv', rows.join('\n'), 'text/csv;charset=utf-8');
+    dl('dsoky-points-pnezd.csv', rows.join('\n'), 'text/csv;charset=utf-8', {raw:true});
     note('اتنزّل '+pts.length+' نقطة PNEZD',2200);
   }
 
@@ -19074,6 +19079,10 @@ var EXT4={
     var raw=String(a[0]===undefined?'':a[0]);
     var cmd=raw.replace(/^[_\.]+/,'').toUpperCase().trim();
     if(!cmd) return null;
+    /* النقط المكتوبة كنص "x,y" (زي أوتوكاد) تتحوّل لنقط */
+    var s2p=function(v){ return (typeof v==='string' && /^\s*-?\d*\.?\d+\s*,\s*-?\d*\.?\d+(\s*,\s*-?\d*\.?\d+)?\s*$/.test(v)) ? v.split(',').map(Number) : v; };
+    if(cmd==='LINE'||cmd==='PLINE'){ for(var k=1;k<a.length;k++) a[k]=s2p(a[k]); }
+    else if(cmd==='CIRCLE'||cmd==='POINT'||cmd==='TEXT'||cmd==='DTEXT'){ a[1]=s2p(a[1]); }
     if(cmd==='LINE'||cmd==='PLINE'){
       var pts=[]; for(var i=1;i<a.length;i++){ if(typeof a[i]==='string'&&a[i]==='') break; if(Array.isArray(a[i])) pts.push(pt2(a[i])); }
       if(pts.length>=2){
@@ -22052,7 +22061,7 @@ try{ if(typeof module!=='undefined' && module.exports) module.exports={lNrm,cont
     var num=has(/ترقيم|ارقم|يرقم|نرقم|رقم القوا|نمر|ارقام|رقم/), del=has(/مسح|احذف|حذف|اشيل|شيل|الغي|الغاء/);
     if(num && del) return box('مسح الترقيم','في أداة الترقيم: «حذف ترقيم» ودوس على الرقم اللي عايز تشيله، والباقي بيترقم من جديد. ولمسح الأرقام كلها «مسح الأرقام».');
     if(num && has(/عمود|عمدان|اعمده|قايم|قوايم|قويم|عايز|عاوز|ازاي|فين|منين/) && !has(/جدول|احداثي|رقم (الخطوه|خطوه)/)) return box('ترقيم القوايم','«المزيد» ← «الترقيم»، وبعدين دوس على مركز كل قايم بالترتيب.');
-    if(has(/اطبع|طباعه|برنت|print|علي ورق|ع ورق|pdf/) && !has(/نص|كتابه/)) return box('الطباعة','دوس زرار الطابعة اللي فوق، اكتب اسم المشروع والمهندس، واختار الورق والمقياس.');
+    if(has(/اطبع|طباعه|برنت|print|علي ورق|ع ورق|pdf|بي دي اف/) && !has(/نص|كتابه/)) return box('الطباعة','دوس زرار الطابعة اللي فوق، اكتب اسم المشروع والمهندس، واختار الورق والمقياس.');
     if(has(/مسافه|طول|البعد بين|اقيس|قياس|بينهم كام/) && has(/اقيس|قياس|اعرف|كام|بين|طول/) && !has(/زاويه|احداثي|مساحه|حديد/)) return box('قياس مسافة','من الشريط اللي تحت «قياس» ← «قياس مسافة»، ودوس على أول نقطة وبعدها التانية.');
     if(/^(امسح|مسح|احذف|حذف|اشيل|شيل)( دا| ده| دي| ازاي)*$/.test(n)) return box('تقصد تمسح إيه؟','رقم من الترقيم، ولا خط أو عنصر من الرسمة، ولا الرسمة كلها؟');
     return null;
@@ -22060,6 +22069,11 @@ try{ if(typeof module!=='undefined' && module.exports) module.exports={lNrm,cont
 
   function chatAnswer(t, withImg){
     try{ window.__lastQ=String(t||''); }catch(e){}
+    /* أسئلة شائعة بالعامية كانت بتتفهم غلط — ليها الأولوية */
+    var _nq=String(t||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+    var _bx=function(h,b){ return '<div class="ar" style="font-size:13px;line-height:1.9"><b>'+h+'</b><br>'+b+'</div>'; };
+    if(/قمر|ساتلايت|satellite/i.test(_nq) && /زحزح|مزاح|ازاحه|مترحل|مرحل|بعيد|مش مظبوط|مش في مكان|غلط|فرق/.test(_nq)) return _bx('ظبط الرسمة على القمر الصناعي','افتح «القمر الصناعي» ودوس «ظبط على نقطة»، واتبع الخطوات اللي بتظهر على الشاشة بنقطة معروف مكانها الحقيقي.');
+    if(/طبقه|طبقات|لاير|layer/i.test(_nq) && /اخفي|اخفاء|من قدامي|من الرسمه|اطفي/.test(_nq) && !/سطحيه|ردم|تربه|احلال|خرسان/.test(_nq)) return _bx('إخفاء طبقة','من تاب «طبقة» ← «طبقات»، وشيل العلامة من قدام الطبقة اللي عايز تخفيها. ده بيخفيها بس ومش بيمسحها.');
     try{ var _fu=window.__dsFollowUp && window.__dsFollowUp(t); if(_fu) return _fu; }catch(e){}
     /* ٠-أ) المساعد للهندسة والتطبيق بس: أي طلب عام أو إبداعي يترفض من الأول */
     try{
