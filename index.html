@@ -4978,8 +4978,8 @@ cv.addEventListener('pointerup',e=>{
       window.__measCancelled=false; __measHoldCancel();
       pick=null; snapHit=null; window.__pickMark=null; try{ draw(); }catch(e){} return;
     }
-    /* النقطة مبتتسجلش غير بعد ضغطة ثابتة طويلة — الدوسة السريعة والزووم لأ */
-    if(!__holdOK){ window.__measCancelled=false; pick=null; snapHit=null; window.__pickMark=null; try{ showPickBar(false); draw(); }catch(e){} return; }
+    /* w73: النقطة الأولى بدوسة عادية على طول — النقطة التانية بس هي اللي محتاجة الضغط الثابت */
+    if(!__holdOK && measurePts.length===1){ window.__measCancelled=false; pick=null; snapHit=null; window.__pickMark=null; try{ showPickBar(false); draw(); }catch(e){} return; }
     window.__measCancelled=false; __measHoldCancel(); window.__measHoldSaved=false;
     try{ showPickBar(false); }catch(e){}
     /* w38: النقطة بتتاخد مكان ما الصباع اتشال — نفس مكان التقاطع اللي هو شايفه في العدسة بالظبط */
@@ -6189,8 +6189,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=454;
-var APP_TAG='w72';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=455;
+var APP_TAG='w73';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
