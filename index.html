@@ -2542,6 +2542,7 @@ function refreshInfo(){
 }
 function undoStep(){
   if(!history.length){ toast('مفيش خطوة ترجعها'); return; }
+  try{ window.__gripShape=null; window.__gripDrag=null; }catch(e){}
   redoStack.push({s:shapes,p:points,v:{scale:view.scale,ox:view.ox,oy:view.oy},l:[...layers],c:collected.slice(),a:JSON.stringify(window.__angPts||[]),m:(window.__idMark?window.__idMark.slice():null)});
   const o=history.pop();
   shapes=o.s||[]; points=o.p||[]; buckets=null; snapIdx=null;   // keep the current zoom/pan
@@ -3639,6 +3640,23 @@ function draw(){
     ctx.restore();
   }
 
+  /* w77: مقابض رؤوس العنصر (زي grips الأوتوكاد) — مربع صغير على كل رأس */
+  try{
+    var _gs=window.__gripShape;
+    if(_gs && _gs.pts && _gs.pts.length && shapes.indexOf(_gs)>=0){
+      ctx.save();
+      for(var _gq=0;_gq<_gs.pts.length && _gq<600;_gq++){
+        var _gp=toScreen(_gs.pts[_gq][0],_gs.pts[_gq][1]);
+        if(_gp[0]<-20||_gp[1]<-20||_gp[0]>cv.clientWidth+20||_gp[1]>cv.clientHeight+20) continue;
+        var _hot=(window.__gripDrag && window.__gripDrag.idx===_gq);
+        ctx.fillStyle=_hot?'#7ee0a2':'#38d0e8';
+        ctx.strokeStyle='rgba(9,14,18,0.92)'; ctx.lineWidth=1.4;
+        ctx.beginPath(); ctx.rect(_gp[0]-5,_gp[1]-5,10,10); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }catch(eG){}
+
   // UCS-style axis indicator (bottom-left)
   (function(){
     const bx=22, by=h-76, L=26;
@@ -3977,6 +3995,13 @@ cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;
       dragging=false; window.__measHoldReady=false; __measPid=e.pointerId; window.__measCancelled=false;
       try{ if(navigator.vibrate) navigator.vibrate(8); }catch(q){}
       return;
+    }
+  }catch(q){}
+  /* w77: سحب مقبض عنصر — بس لما مفيش أداة شغالة */
+  try{
+    if(window.__gripShape && !measuring && !drawing.active && !window.__selMode && !window.__eraseMode && !window.__tablePick && !window.__idMode && !(window.__dsElemTool && window.__dsElemTool())){
+      var _gidx=gripHitIdx(e.clientX,e.clientY);
+      if(_gidx>=0 && gripStart(_gidx)){ dragging=false; window.__measHoldReady=false; __measPid=null; return; }
     }
   }catch(q){}
   try{
@@ -4902,6 +4927,7 @@ function pickClientXY(e){
 cv.addEventListener('pointermove',e=>{
   try{ __measHoldMove(e); }catch(q){}
   if(window.__measDrag){ try{ measDragMove(e); }catch(q){} return; }
+  if(window.__gripDrag){ try{ gripMove(e); }catch(q){} return; }
   if(pinch) return;
   if(!dragging) return;
   if(window.__selMode) return;      /* التحديد بيسحب مستطيل، مش بيحرّك الرسمة */
@@ -4936,6 +4962,7 @@ cv.addEventListener('pointermove',e=>{
 });
 cv.addEventListener('pointerup',e=>{
   if(window.__measDrag){ try{ measDragEnd(); }catch(q){} return; }
+  if(window.__gripDrag){ try{ gripEnd(); }catch(q){} return; }
   dragging=false; loupeOn=false; hideLoupe();
   var __holdOK=window.__measHoldReady; window.__measHoldReady=false;
   try{ __measHoldCancel(); }catch(q){}
@@ -5018,6 +5045,13 @@ cv.addEventListener('pointerup',e=>{
       var _hi=measHitTest(e.clientX,e.clientY);
       if(_hi>=0){ window.__measSel=_hi; try{ document.getElementById('meas').classList.add('open'); }catch(q){} try{ updateMeasure(); }catch(q){} }
       else if(window.__measSel>=0){ window.__measSel=-1; try{ updateMeasure(); }catch(q){} }
+      /* w77: دوسة على عنصر مرسوم = مقابض على رؤوسه */
+      try{
+        var _rp=(window.__rawPick&&window.__rawPick.length)?window.__rawPick:p;   /* مكان الدوسة نفسه، مش النقطة المسنّبة */
+        var _gsh=hitShape(_rp[0],_rp[1], 16/view.scale);
+        if(_gsh && _gsh.pts && _gsh.pts.length && (_gsh.kind==='line'||_gsh.kind==='poly'||_gsh.kind==='xline'||_gsh.kind==='lead')) window.__gripShape=_gsh;
+        else if(!_gsh) window.__gripShape=null;
+      }catch(q){}
     }
   }catch(q){}
   draw();
@@ -6189,8 +6223,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=458;
-var APP_TAG='w76';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=459;
+var APP_TAG='w77';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -11536,6 +11570,80 @@ function measDragEnd(){
   try{ __measPid=null; window.__measCancelled=false; }catch(q){}   /* بعد السحب: الضغطة اللي بعدها تبقى نقطة جديدة */
   dragging=false; loupeOn=false; try{ hideLoupe(); }catch(q){}
   try{ measSync(); }catch(q){}
+  try{ draw(); }catch(q){}
+}
+
+/* ===== w77: تحريك رؤوس العناصر بإصبع واحد (grip editing زي أوتوكاد) =====
+   دوسة على عنصر => مربع صغير على كل رأس. سحب المربع بيحرّك الرأس مع سناب على النقط.
+   أي سحب تاني بيحرّك الرسمة زي العادة. */
+window.__gripShape=null; window.__gripDrag=null;
+function gripHitIdx(cx,cy){
+  var gs=window.__gripShape; if(!gs||!gs.pts) return -1;
+  var r=cv.getBoundingClientRect(), n=Math.min(gs.pts.length,600);
+  for(var i=0;i<n;i++){
+    var q=toScreen(gs.pts[i][0],gs.pts[i][1]);
+    var sx=r.left+q[0], sy=r.top+q[1];
+    if(Math.hypot(cx-sx,cy-sy)<=20) return i;
+    if(Math.hypot(cx-sx,(cy-46)-sy)<=20) return i;     /* التقاطع فوق الصباع بـ46 بكسل */
+  }
+  return -1;
+}
+function gripPushHistory(s){
+  try{
+    var clone=shapes.map(function(sh){
+      if(sh!==s) return sh;
+      var c={}, k; for(k in sh) if(Object.prototype.hasOwnProperty.call(sh,k)) c[k]=sh[k];
+      c.pts=sh.pts.map(function(q){ return [q[0],q[1]]; });
+      return c;
+    });
+    history.push({s:clone,p:points,v:{scale:view.scale,ox:view.ox,oy:view.oy},l:[...layers],c:collected.slice(),a:JSON.stringify(window.__angPts||[]),m:(window.__idMark?window.__idMark.slice():null)});
+    if(history.length>60) history.shift();
+    if(redoStack) redoStack.length=0;
+  }catch(e){}
+}
+function gripStart(idx){
+  var s=window.__gripShape;
+  if(!s||!s.pts||idx<0||idx>=s.pts.length) return false;
+  gripPushHistory(s);
+  window.__gripDrag={shape:s, idx:idx};
+  try{ if(navigator.vibrate) navigator.vibrate(8); }catch(q){}
+  return true;
+}
+function gripSnap(x,y){
+  /* السناب أثناء سحب المقبض: أقرب نقطة على الشاشة، وإلا مركز قايم */
+  try{
+    var tol=18/view.scale, best=null, bd=tol, i, p, d;
+    for(i=0;i<points.length;i++){
+      p=points[i];
+      if(!p||!isFinite(p.x)||!isFinite(p.y)) continue;
+      if(typeof ptVisible==='function' && !ptVisible(p)) continue;
+      d=Math.hypot(p.x-x,p.y-y);
+      if(d<bd){ bd=d; best=[p.x,p.y]; }
+    }
+    if(best) return best;
+  }catch(e){}
+  try{ var cs=centreSnap(x,y,18); if(cs && isFinite(cs[0]) && isFinite(cs[1])) return [cs[0],cs[1]]; }catch(e){}
+  return null;
+}
+function gripMove(e){
+  var g=window.__gripDrag; if(!g) return;
+  var r=cv.getBoundingClientRect();
+  var c=pickClientXY(e);
+  var w=toWorld(c[0]-r.left, c[1]-r.top);
+  var sp=gripSnap(w[0],w[1]);
+  try{ snapHit=sp; }catch(q){}
+  if(!sp) sp=[w[0],w[1]];
+  g.shape.pts[g.idx][0]=sp[0]; g.shape.pts[g.idx][1]=sp[1];
+  try{ if(typeof bboxOf==='function') g.shape.b=bboxOf(g.shape.pts); }catch(q){}
+  try{ coord.value='X= '+sp[0].toFixed(3)+'   Y= '+sp[1].toFixed(3); }catch(q){}
+  buckets=null; snapIdx=null;
+  try{ fastDrawOn(); }catch(q){}
+  try{ schedDraw(); }catch(q){}
+}
+function gripEnd(){
+  var g=window.__gripDrag; window.__gripDrag=null;
+  dragging=false; loupeOn=false; try{ hideLoupe(); }catch(q){}
+  if(g){ buckets=null; snapIdx=null; }   /* w77: مفيش رسالة طايرة — «تراجع» فوق لو احتاجها */
   try{ draw(); }catch(q){}
 }
 function updateMeasure(){
