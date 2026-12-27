@@ -2688,6 +2688,17 @@ function computeBounds(){
   const lo = n>60 ? Math.floor(n*0.02) : 0;
   const hi = n>60 ? Math.max(lo+1, Math.ceil(n*0.98)-1) : n-1;
   let minX=sx[lo], maxX=sx[hi], minY=sy[lo], maxY=sy[hi];
+  /* w70: القصّ بنسبة ٢٪ كان بيقصّ رسمة كاملة لو آخر شوية نقط (زي نقط التحكم) بعيدة شوية.
+     بنقارن الصندوق الكامل بالمقصّ: لو مش أكبر بكتير (أقل من ضعفين) نستخدم الكامل —
+     ولو فيه عنصر شارِد بعيد جدًا (ليجند/عيّنة) نفضل على الصندوق المقصوص. */
+  try{
+    const fMinX=sx[0], fMaxX=sx[n-1], fMinY=sy[0], fMaxY=sy[n-1];
+    const coreW=Math.max(maxX-minX,1e-9), coreH=Math.max(maxY-minY,1e-9);
+    const fullW=fMaxX-fMinX, fullH=fMaxY-fMinY;
+    const coreD=Math.hypot(coreW,coreH), fullD=Math.hypot(fullW,fullH);
+    /* الرسمة كلها تتفيت: نستخدم الصندوق الكامل إلا لو فيه حاجة شاردة بعيدة جدًا (٣ أضعاف وأكتر) */
+    if(fullD<=coreD*3){ minX=fMinX; maxX=fMaxX; minY=fMinY; maxY=fMaxY; }
+  }catch(eB){}
   const padX=(maxX-minX)*0.04+1, padY=(maxY-minY)*0.04+1;
   bounds={minX:minX-padX, minY:minY-padY, maxX:maxX+padX, maxY:maxY+padY};
 }
@@ -3311,16 +3322,15 @@ function draw(){
   }
   ctx.font='11px system-ui,sans-serif';
   var labelPts=[];
-  var __xmk_dxf=[];   /* w62: نقط POINT الجاية من ملف DXF — بتتجمّع وتترسم × مرة واحدة */
   if(!labelShapes || labelShapesN!==shapes.length) buildLabelShapes();
   for(const s of labelShapes){
     if(hidden && !visible(s.layer)) continue;
     const b=s.b;
     if(b && (b[2]<vx0||b[0]>vx1||b[3]<vy0||b[1]>vy1)) continue;
     if(s.kind==='point'){
+      /* w71: نقط الرسمة نفسها زي ما الملف بيقولها بالظبط — مفيش علامة × ولا ألوان مضافة عليها */
       const p=toScreen(s.p[0],s.p[1]);
-      /* w62: علامة النقطة × زي الأوتوكاد (PDMODE 3) بدل المربع الصغير */
-      __xmk_dxf.push([p[0],p[1],(window.__bw?'#101010':(s.col||'#ffd166'))]);
+      ctx.fillStyle=(window.__bw?'#101010':'#ffd166'); ctx.fillRect(p[0]-1.6,p[1]-1.6,3.2,3.2);
     } else if(s.kind==='text' && (showText || s.dr)){
       if(window.__fastDraw) continue;   /* وانت بتسحب أو بتزوّم: النصوص بتتقفّل عشان الحركة تبقى سلسة */
       const p=toScreen(s.p[0],s.p[1]);
@@ -3474,29 +3484,6 @@ function draw(){
     }
   }
 
-  /* w62: علامة النقطة × — نفس الشكل في الملفات المرفوعة وفي نقط الـ DXF، زي الأوتوكاد على اللاب */
-  if(__xmk_dxf.length){
-    ctx.save(); ctx.lineCap='round'; ctx.lineWidth=1.6;
-    var __xmk_a={}, __xmk_o=[];
-    for(var __xmk_i=0;__xmk_i<__xmk_dxf.length;__xmk_i++){
-      var __xmk_c=__xmk_dxf[__xmk_i][2];
-      if(!__xmk_a[__xmk_c]){ __xmk_a[__xmk_c]=[]; __xmk_o.push(__xmk_c); }
-      __xmk_a[__xmk_c].push(__xmk_dxf[__xmk_i]);
-    }
-    for(var __xmk_k=0;__xmk_k<__xmk_o.length;__xmk_k++){
-      var __xmk_l=__xmk_a[__xmk_o[__xmk_k]];
-      ctx.strokeStyle=__xmk_o[__xmk_k]; ctx.beginPath();
-      for(var __xmk_j=0;__xmk_j<__xmk_l.length;__xmk_j++){
-        var __xmk_p=__xmk_l[__xmk_j];
-        /* w64: دايرة حوالين الـ ×، وتقاطع الـ × هو النقطة بالظبط (PDMODE 35) */
-        ctx.moveTo(__xmk_p[0]+5.6,__xmk_p[1]); ctx.arc(__xmk_p[0],__xmk_p[1],5.6,0,Math.PI*2);
-        ctx.moveTo(__xmk_p[0]-4,__xmk_p[1]-4); ctx.lineTo(__xmk_p[0]+4,__xmk_p[1]+4);
-        ctx.moveTo(__xmk_p[0]-4,__xmk_p[1]+4); ctx.lineTo(__xmk_p[0]+4,__xmk_p[1]-4);
-      }
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
   if(points.length){
     /* w62: النقطة بعلامة × زي الأوتوكاد بالظبط (PDMODE 3) — حجمها ثابت على الشاشة مش بيتغير مع الزوم */
     /* w61: كل نقطة بلون طبقتها، والطبقة المخفية نقطها ما بتترسمش */
@@ -3522,24 +3509,44 @@ function draw(){
       }catch(e){}
       if(_pv.length>3000 || __xmk_dn>1/260){ __xmk_arm=3.2; __xmk_cir=4.6; }
       if(__xmk_dn>1/110){ __xmk_arm=2.4; __xmk_cir=3.5; }
-      var __xmk_g={}, __xmk_go=[];
-      for(var __xmk_n=0;__xmk_n<_pv.length;__xmk_n++){
-        var __xmk_col=ptLayerColour(ptLayerOf(_pv[__xmk_n][0]));
-        if(!__xmk_g[__xmk_col]){ __xmk_g[__xmk_col]=[]; __xmk_go.push(__xmk_col); }
-        __xmk_g[__xmk_col].push(_pv[__xmk_n][1]);
+      /* شكل أوتوكاد: دايرة + صليبة، ومعاها DIMORDINATE (X فوق رأسي، Y شمال) لما تكون فيه مساحة */
+      var _r=Math.min(8,__xmk_cir*1.25), _CW=125, _G={}, _ci, _cj;
+      for(_ci=0;_ci<_pv.length;_ci++){
+        var _key=Math.floor(_pv[_ci][1][0]/_CW)+','+Math.floor(_pv[_ci][1][1]/_CW);
+        (_G[_key]||(_G[_key]=[])).push(_pv[_ci]);
       }
-      ctx.save(); ctx.lineCap='round'; ctx.lineWidth=1.8;
-      for(var __xmk_z=0;__xmk_z<__xmk_go.length;__xmk_z++){
-        var __xmk_arr=__xmk_g[__xmk_go[__xmk_z]];
-        ctx.strokeStyle=(window.__bw?'#101010':__xmk_go[__xmk_z]); ctx.beginPath();
-        for(var __xmk_y=0;__xmk_y<__xmk_arr.length;__xmk_y++){
-          var __xmk_q=__xmk_arr[__xmk_y];
-          /* w64: دايرة حوالين الـ × — وتقاطع الـ × بالظبط على إحداثيات النقطة (PDMODE 35) */
-          ctx.moveTo(__xmk_q[0]+__xmk_cir,__xmk_q[1]); ctx.arc(__xmk_q[0],__xmk_q[1],__xmk_cir,0,Math.PI*2);
-          ctx.moveTo(__xmk_q[0]-__xmk_arm,__xmk_q[1]-__xmk_arm); ctx.lineTo(__xmk_q[0]+__xmk_arm,__xmk_q[1]+__xmk_arm);
-          ctx.moveTo(__xmk_q[0]-__xmk_arm,__xmk_q[1]+__xmk_arm); ctx.lineTo(__xmk_q[0]+__xmk_arm,__xmk_q[1]-__xmk_arm);
+      var _free=function(it){
+        var q=it[1], gx=Math.floor(q[0]/_CW), gy=Math.floor(q[1]/_CW);
+        for(var i=-1;i<=1;i++) for(var j=-1;j<=1;j++){
+          var c=_G[(gx+i)+','+(gy+j)]; if(!c) continue;
+          for(var k=0;k<c.length;k++){
+            if(c[k]!==it && Math.abs(c[k][1][0]-q[0])<_CW && Math.abs(c[k][1][1]-q[1])<_CW) return false;
+          }
+        }
+        return true;
+      };
+      ctx.save(); ctx.lineWidth=1; ctx.lineCap='butt'; ctx.direction='ltr';
+      ctx.strokeStyle=ctx.fillStyle=(window.__bw?'#101010':'#ffffff');
+      ctx.font='13px Arial,sans-serif'; ctx.textBaseline='middle';
+      for(_ci=0;_ci<_pv.length;_ci++){
+        var _it=_pv[_ci], _sx=_it[1][0], _sy=_it[1][1];
+        var _ln=function(a){ ctx.moveTo(_sx+a[0]*_r,_sy+a[1]*_r); for(var n=2;n<a.length;n+=2) ctx.lineTo(_sx+a[n]*_r,_sy+a[n+1]*_r); };
+        _it.dim = showLabels && _free(_it);
+        ctx.strokeStyle=ctx.fillStyle=(window.__bw?'#101010':(_it[0].col||'#ffffff'));
+        ctx.beginPath();
+        ctx.moveTo(_sx+_r,_sy); ctx.arc(_sx,_sy,_r,0,Math.PI*2);
+        _ln([-1.9,0,1.9,0]); _ln([0,-1.9,0,1.9]);
+        if(_it.dim){
+          _ln([0,-1.85,1.75,-1.95,1.75,-3.8]);
+          _ln([-1.9,0,-3.5,-0.25,-5.35,-0.25]);
         }
         ctx.stroke();
+        if(_it.dim){
+          ctx.textAlign='right';
+          ctx.fillText(Number(_it[0].y).toFixed(4),_sx-5.8*_r,_sy-0.25*_r);
+          ctx.save(); ctx.translate(_sx+1.75*_r,_sy-4.2*_r); ctx.rotate(-Math.PI/2);
+          ctx.textAlign='left'; ctx.fillText(Number(_it[0].x).toFixed(4),0,0); ctx.restore();
+        }
       }
       ctx.restore();
     }
@@ -3562,7 +3569,7 @@ function draw(){
             if(_dx*_dx+_dy*_dy < 625){ _crowd=true; break; }
           }
         }
-        if(_crowd) continue;
+        if(_crowd || _pv[_i2].dim) continue;
         ctx.fillStyle=ptLayerColour(ptLayerOf(_P)); ctx.fillText(String(_P.name),_q[0]+6,_q[1]-6);
       }
     }
@@ -8596,7 +8603,7 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
         } else {
           toast((asDwg?'اتحوّل من DWG — ':'')+"اتحمّلت "+shapes.length+" عنصر");
         }
-        fit(); if(!bounds) draw();
+        try{ window.__fitAll(); }catch(eF){} try{ if(!view.scale||!isFinite(view.scale)) fit(); }catch(eF2){} draw();
         window.appErrHide&&appErrHide();
         var _cap = _gzOk()? 40000000 : 8000000;
         if(txt.length < _cap){
@@ -8746,7 +8753,7 @@ function applyDxfText(text,done){
         collected=[]; measurePts=[]; buckets=null; snapIdx=null; history=[];
         drawn=[]; loadDrawn();
         window.__prevDraw=null; try{ sampleExitShow(false); }catch(e){}
-        refreshInfo(); fit(); if(!bounds) draw();
+        refreshInfo(); try{ window.__fitAll(); }catch(eF){} try{ if(!view.scale||!isFinite(view.scale)) fit(); }catch(eF2){} draw();
         busyHide();
         try{ localStorage.removeItem('dsoky_opening'); }catch(e){}
         if(typeof done==='function') done();
