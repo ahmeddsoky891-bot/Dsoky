@@ -3531,8 +3531,9 @@ function draw(){
       for(_ci=0;_ci<_pv.length;_ci++){
         var _it=_pv[_ci], _sx=_it[1][0], _sy=_it[1][1];
         var _ln=function(a){ ctx.moveTo(_sx+a[0]*_r,_sy+a[1]*_r); for(var n=2;n<a.length;n+=2) ctx.lineTo(_sx+a[n]*_r,_sy+a[n+1]*_r); };
-        _it.dim = showLabels && _free(_it);
-        ctx.strokeStyle=ctx.fillStyle=(window.__bw?'#101010':(_it[0].col||'#ffffff'));
+        _it.dim = document.body.classList.contains('cadmode') ? false : (showLabels && _free(_it));   /* v467: في الأوتوكاد بس مفيش أرقام إحداثيات على الرسمة */
+        var _pc; try{ _pc=(_it[0]&&_it[0].col)||(document.body.classList.contains('cadmode')?ptLayerColour(ptLayerOf(_it[0])):null)||'#ffffff'; }catch(e){ _pc=(_it[0]&&_it[0].col)||'#ffffff'; }
+        ctx.strokeStyle=ctx.fillStyle=(window.__bw?'#101010':_pc);   /* v467: لون الطبقة لو العنصر مش حامل لون */
         ctx.beginPath();
         ctx.moveTo(_sx+_r,_sy); ctx.arc(_sx,_sy,_r,0,Math.PI*2);
         _ln([-1.9,0,1.9,0]); _ln([0,-1.9,0,1.9]);
@@ -3551,7 +3552,7 @@ function draw(){
       ctx.restore();
     }
     /* الأسماء تظهر بس لما النقط تكون مش متزاحمة (المسافة بين النقط أقل من ٢٥ بكسل → نخفي) */
-    if(showLabels && _pv.length && _pv.length<=8000){
+    if(!document.body.classList.contains('cadmode') && showLabels && _pv.length && _pv.length<=8000){   /* v467: في الأوتوكاد الرسمة علامات بس، الاسم يظهر في خانه الإحداثيات */
       var _cell=25, _grid={}, _k, _i2;
       for(_i2=0;_i2<_pv.length;_i2++){
         _k=Math.floor(_pv[_i2][1][0]/_cell)+','+Math.floor(_pv[_i2][1][1]/_cell);
@@ -3580,6 +3581,12 @@ function draw(){
         var _qi=toScreen(_PI.p.x,_PI.p.y);
         ctx.strokeStyle='#ffd166'; ctx.lineWidth=1.6;
         ctx.beginPath(); ctx.arc(_qi[0],_qi[1],9,0,Math.PI*2); ctx.stroke();
+      }
+      if(!document.body.classList.contains('cadmode')){
+      if(_PI && _PI.p && ptVisible(_PI.p)){
+        var _qi=toScreen(_PI.p.x,_PI.p.y);
+        ctx.strokeStyle='#ffd166'; ctx.lineWidth=1.6;
+        ctx.beginPath(); ctx.arc(_qi[0],_qi[1],9,0,Math.PI*2); ctx.stroke();
         var _l1='نقطة '+String(_PI.p.name);
         var _l2='E '+Number(_PI.p.x).toFixed(3)+'   N '+Number(_PI.p.y).toFixed(3);
         if(_PI.p.z!=null && isFinite(_PI.p.z)) _l2+='   Z '+Number(_PI.p.z).toFixed(3);
@@ -3604,6 +3611,7 @@ function draw(){
         ctx.fillText(_l1,_bx+8,_by+17);
         ctx.fillStyle='#e6eef7'; ctx.font='12px system-ui,sans-serif';
         ctx.fillText(_l2,_bx+8,_by+34);
+      }
       }
     }catch(ePI){}
   }
@@ -6326,8 +6334,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=465;
-var APP_TAG='w82';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=467;
+var APP_TAG='w84';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -25776,6 +25784,157 @@ body.cadmode{overflow:hidden!important;overscroll-behavior:none}
     showHelp();
   },true);
   window.dsokyIosInstallHelp=showHelp;
+})();
+</script>
+<script>
+/* v466: الرسمة ماتفضلش بره الشاشة (سودة) بعد ما شريط الحالة/الهيدر يغيّر مقاس الكانفس */
+(function(){
+  var touched=false, fits=0, fitting=false, timer=null, guard=false, lastBounds=null;
+  function cvEl(){ return document.getElementById('cv'); }
+  function hasBounds(){ try{ return typeof bounds!=='undefined' && bounds && isFinite(bounds.minX) && isFinite(bounds.maxX); }catch(e){ return false; } }
+  function visible(){
+    if(!hasBounds()) return true;
+    var c=cvEl(); if(!c) return true;
+    var w=c.clientWidth,h=c.clientHeight; if(w<2||h<2) return true;
+    var s=view.scale; if(!(s>0)||!isFinite(s)) return false;
+    var x1=bounds.minX*s+view.ox, x2=bounds.maxX*s+view.ox;
+    var y1=-bounds.maxY*s+view.oy, y2=-bounds.minY*s+view.oy;
+    return (Math.min(x2,w)-Math.max(x1,0))>8 && (Math.min(y2,h)-Math.max(y1,0))>8;
+  }
+  function doFit(){
+    if(fitting) return;
+    try{
+      if(touched||!hasBounds()) return;
+      var c=cvEl(); if(!c||c.clientWidth<2||c.clientHeight<2) return;
+      fitting=true; fits++; lastBounds=bounds;
+      if(typeof fit==='function') fit();
+    }catch(e){} finally { fitting=false; }
+  }
+  function scheduleFit(delay){ if(timer) clearTimeout(timer); timer=setTimeout(doFit, delay||90); }
+  function check(){
+    if(touched||!hasBounds()) return;
+    if(bounds!==lastBounds){ lastBounds=bounds; fits=0; }
+    if(fits<4 && !visible()) scheduleFit(60);
+  }
+  try{
+    if(typeof resize==='function'){
+      var _rs=resize;
+      resize=function(){
+        var c=cvEl();
+        if(c && (c.clientWidth<2 || c.clientHeight<2)) return;
+        var r=_rs.apply(this,arguments);
+        if(!touched && !fitting) setTimeout(check,40);
+        return r;
+      };
+      window.resize=resize;
+    }
+  }catch(e){}
+  try{
+    if(typeof draw==='function'){
+      var _dr=draw;
+      draw=function(){
+        var r=_dr.apply(this,arguments);
+        if(!guard && !touched && !fitting){ guard=true; setTimeout(function(){ guard=false; check(); },30); }
+        return r;
+      };
+      window.draw=draw;
+    }
+  }catch(e){}
+  ['pointerdown','touchstart','wheel'].forEach(function(t){
+    document.addEventListener(t,function(ev){
+      var e=ev.target;
+      if(e && (e.id==='cv' || (e.closest && e.closest('#cad')))) touched=true;
+    },true);
+  });
+  new MutationObserver(function(){ touched=false; fits=0; requestAnimationFrame(function(){ requestAnimationFrame(function(){ scheduleFit(120); }); }); })
+    .observe(document.body,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('resize',function(){ if(!touched) scheduleFit(160); });
+  window.addEventListener('orientationchange',function(){ touched=false; fits=0; scheduleFit(320); });
+  setInterval(check, 700);
+})();
+</script>
+<script>
+/* v466: اختيار لوحة من الأوتوكاد يوديه على طول لصفحة الأوتوكاد وهي عارضة اللوحة/النقط */
+(function(){
+  var pick=false;
+  document.addEventListener('click',function(ev){
+    var t=ev.target&&ev.target.closest?ev.target.closest('#bdNew'):null;
+    if(t) pick=true;
+  },true);
+  function ready(){
+    try{ return (typeof bounds!=='undefined' && bounds) || (shapes&&shapes.length) || (points&&points.length) || (drawn&&drawn.length); }catch(e){ return false; }
+  }
+  function finish(){
+    try{ if(!document.body.classList.contains('cadmode') && typeof enterCadTab==='function') enterCadTab(true); }catch(e){}
+    setTimeout(function(){ try{ layout(); }catch(e){} setTimeout(function(){ try{ fit(); }catch(e){} },60); },140);
+  }
+  function watch(){
+    var n=0;
+    var iv=setInterval(function(){
+      n++;
+      if(ready()||n>50){ clearInterval(iv); if(ready()) finish(); }
+    },120);
+  }
+  ['fileDxf','filePts'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return;
+    el.addEventListener('change',function(){
+      var inCad=document.body.classList.contains('cadmode');
+      if(!pick && !inCad) return;      /* فتح عادي من الشاشة الرئيسية: ماندخلش الأوتوكاد غصب */
+      pick=false; watch();
+    });
+  });
+})();
+</script>
+<style id="ptBoxCSS">
+#ptBox{position:fixed;right:12px;z-index:26;display:none;direction:rtl;
+ background:rgba(20,30,42,.96);border:1px solid #3a4f66;border-radius:9px;
+ box-shadow:0 2px 10px #0007;color:#dbe6f1;font:11px/1.35 system-ui,Tahoma,sans-serif;
+ padding:5px 7px;max-width:190px}
+#ptBox.on{display:block}
+#ptBox .hd{display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
+#ptBox .nm{font-weight:700;color:#e8b84b;font-size:10.5px}
+#ptBox .car{color:#8fa3b8;font-size:9px;margin-inline-start:auto}
+#ptBox .bd{display:none;margin-top:4px;border-top:1px solid #23313f;padding-top:4px;
+ font:10.5px/1.6 ui-monospace,Menlo,monospace;direction:ltr;text-align:left;color:#cfe0f0}
+#ptBox.open .bd{display:block}
+#ptBox .bd b{color:#8fd0ff;font-weight:600}
+</style>
+<script>
+/* v467: في صفحة الأوتوكاد بس — إحداثيات النقطة في خانه صغيرة تحت على اليمين، دوسة تفتح ودوسة تقفل */
+(function(){
+  var box=null,lastP=null,open=false;
+  function inCad(){ return document.body.classList.contains('cadmode'); }
+  function ensure(){
+    if(box) return box;
+    box=document.createElement('div'); box.id='ptBox';
+    box.innerHTML='<div class="hd"><span class="nm"></span><span class="car">◂</span></div><div class="bd"></div>';
+    document.body.appendChild(box);
+    box.querySelector('.hd').addEventListener('click',function(ev){
+      ev.preventDefault(); ev.stopPropagation();
+      open=!open; box.classList.toggle('open',open);
+      box.querySelector('.car').textContent=open?'▾':'◂';
+      place();
+    });
+    return box;
+  }
+  function place(){
+    if(!box) return;
+    var bb=0; try{ bb=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cadbot'))||0; }catch(e){}
+    box.style.bottom=Math.round(bb+92)+'px';
+  }
+  function fmt(v){ return (v==null||!isFinite(v))?'-':Number(v).toFixed(3); }
+  function tick(){
+    var pi=window.__ptInfo, p=(pi&&pi.p)?pi.p:null;
+    if(!inCad()||!p){ if(box) box.classList.remove('on'); lastP=null; return; }
+    var b=ensure();
+    if(p!==lastP){ lastP=p; place(); }
+    b.classList.add('on');
+    b.querySelector('.nm').textContent='نقطة '+String(p.name||'');
+    b.querySelector('.bd').innerHTML='<b>E</b> '+fmt(p.x)+'<br><b>N</b> '+fmt(p.y)+((p.z!=null&&isFinite(p.z))?('<br><b>Z</b> '+fmt(p.z)):'');
+  }
+  setInterval(tick,250);
+  window.addEventListener('resize',place);
+  new MutationObserver(function(){ if(!inCad()&&box) box.classList.remove('on'); }).observe(document.body,{attributes:true,attributeFilter:['class']});
 })();
 </script>
 </body>
