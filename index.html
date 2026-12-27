@@ -39,9 +39,9 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
 <meta property="og:description" content="فتح ملفات DXF على الموبايل وعرض الإحداثيات.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ahmeddsoky891-bot.github.io/Dsoky/">
-<meta property="og:image" content="https://ahmeddsoky891-bot.github.io/Dsoky/og-pegcad.png">
-<meta property="og:image:secure_url" content="https://ahmeddsoky891-bot.github.io/Dsoky/og-pegcad.png">
-<meta property="og:image:type" content="image/png">
+<meta property="og:image" content="https://ahmeddsoky891-bot.github.io/Dsoky/IMG_3844.jpeg">
+<meta property="og:image:secure_url" content="https://ahmeddsoky891-bot.github.io/Dsoky/IMG_3844.jpeg">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Dsoky Surveyor - open DXF and DWG drawings on mobile, see the drawing on satellite imagery">
@@ -732,7 +732,7 @@ body.selOn #quickbar{opacity:0;pointer-events:none}
 <meta name="twitter:title" content="Dsoky Surveyor — أحمد الدسوقي مصطفى">
 <meta name="twitter:creator" content="@ahmeddsoky891">
 <meta name="twitter:url" content="https://ahmeddsoky891-bot.github.io/Dsoky/">
-<meta name="twitter:image" content="https://ahmeddsoky891-bot.github.io/Dsoky/og-pegcad.png">
+<meta name="twitter:image" content="https://ahmeddsoky891-bot.github.io/Dsoky/IMG_3844.jpeg">
 <meta name="twitter:image:alt" content="Dsoky Surveyor app share card">
 <script type="application/ld+json">
 {
@@ -773,8 +773,8 @@ body.selOn #quickbar{opacity:0;pointer-events:none}
       "name": "Dsoky Surveyor",
       "applicationCategory": "EngineeringApplication",
       "operatingSystem": "Android, Web",
-      "image": "https://ahmeddsoky891-bot.github.io/Dsoky/og-pegcad.png",
-      "screenshot": "https://ahmeddsoky891-bot.github.io/Dsoky/og-pegcad.png",
+      "image": "https://ahmeddsoky891-bot.github.io/Dsoky/IMG_3844.jpeg",
+      "screenshot": "https://ahmeddsoky891-bot.github.io/Dsoky/IMG_3844.jpeg",
       "url": "https://ahmeddsoky891-bot.github.io/Dsoky/",
       "inLanguage": "ar",
       "author": {
@@ -979,6 +979,7 @@ body.selOn #quickbar{opacity:0;pointer-events:none}
   </div>
 </div>
 <!-- w40: شريط الطول والزاوية (× ✓ ↺) اتشال من الصفحة خلاص -->
+<button id="undoSegBtn" type="button" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--cadbot,0px) + var(--cadro,44px) + 46px);z-index:26;display:none;background:#16283a;border:1px solid #2a3f55;color:#9fe6b8;border-radius:10px;padding:9px 14px;font:700 12.5px system-ui,Tahoma,sans-serif;box-shadow:0 4px 14px #0006">&#8630; مسح آخر خط</button>
 <div id="pickbar">
   <button id="pickOk">✔ تأكيد النقطة</button>
   <button id="pickTableUndo" style="display:none">↶ شيل آخر نقطة</button>
@@ -1290,6 +1291,7 @@ body.selOn #quickbar{opacity:0;pointer-events:none}
     <button data-draw="move">تحريك</button>
     <button data-draw="del">مسح عنصر</button>
     <button data-draw="done">تم</button>
+    <button data-draw="undoPt">&#8630; مسح آخر خط</button>
     <button data-draw="clear">مسح الكل</button>
   </div>
 </div>
@@ -3309,6 +3311,7 @@ function draw(){
   }
   ctx.font='11px system-ui,sans-serif';
   var labelPts=[];
+  var __xmk_dxf=[];   /* w62: نقط POINT الجاية من ملف DXF — بتتجمّع وتترسم × مرة واحدة */
   if(!labelShapes || labelShapesN!==shapes.length) buildLabelShapes();
   for(const s of labelShapes){
     if(hidden && !visible(s.layer)) continue;
@@ -3316,7 +3319,8 @@ function draw(){
     if(b && (b[2]<vx0||b[0]>vx1||b[3]<vy0||b[1]>vy1)) continue;
     if(s.kind==='point'){
       const p=toScreen(s.p[0],s.p[1]);
-      ctx.fillStyle='#ffd166'; ctx.fillRect(p[0]-1.6,p[1]-1.6,3.2,3.2);
+      /* w62: علامة النقطة × زي الأوتوكاد (PDMODE 3) بدل المربع الصغير */
+      __xmk_dxf.push([p[0],p[1],(window.__bw?'#101010':(s.col||'#ffd166'))]);
     } else if(s.kind==='text' && (showText || s.dr)){
       if(window.__fastDraw) continue;   /* وانت بتسحب أو بتزوّم: النصوص بتتقفّل عشان الحركة تبقى سلسة */
       const p=toScreen(s.p[0],s.p[1]);
@@ -3470,16 +3474,74 @@ function draw(){
     }
   }
 
+  /* w62: علامة النقطة × — نفس الشكل في الملفات المرفوعة وفي نقط الـ DXF، زي الأوتوكاد على اللاب */
+  if(__xmk_dxf.length){
+    ctx.save(); ctx.lineCap='round'; ctx.lineWidth=1.6;
+    var __xmk_a={}, __xmk_o=[];
+    for(var __xmk_i=0;__xmk_i<__xmk_dxf.length;__xmk_i++){
+      var __xmk_c=__xmk_dxf[__xmk_i][2];
+      if(!__xmk_a[__xmk_c]){ __xmk_a[__xmk_c]=[]; __xmk_o.push(__xmk_c); }
+      __xmk_a[__xmk_c].push(__xmk_dxf[__xmk_i]);
+    }
+    for(var __xmk_k=0;__xmk_k<__xmk_o.length;__xmk_k++){
+      var __xmk_l=__xmk_a[__xmk_o[__xmk_k]];
+      ctx.strokeStyle=__xmk_o[__xmk_k]; ctx.beginPath();
+      for(var __xmk_j=0;__xmk_j<__xmk_l.length;__xmk_j++){
+        var __xmk_p=__xmk_l[__xmk_j];
+        /* w64: دايرة حوالين الـ ×، وتقاطع الـ × هو النقطة بالظبط (PDMODE 35) */
+        ctx.moveTo(__xmk_p[0]+5.6,__xmk_p[1]); ctx.arc(__xmk_p[0],__xmk_p[1],5.6,0,Math.PI*2);
+        ctx.moveTo(__xmk_p[0]-4,__xmk_p[1]-4); ctx.lineTo(__xmk_p[0]+4,__xmk_p[1]+4);
+        ctx.moveTo(__xmk_p[0]-4,__xmk_p[1]+4); ctx.lineTo(__xmk_p[0]+4,__xmk_p[1]-4);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   if(points.length){
-    /* w60: علامة النقطة بحجم ثابت على الشاشة (٢.٢ بكسل) — مش بتكبر مع الزوم، عشان الملفات الكبيرة تبان خطوط مش بقعة */
+    /* w62: النقطة بعلامة × زي الأوتوكاد بالظبط (PDMODE 3) — حجمها ثابت على الشاشة مش بيتغير مع الزوم */
     /* w61: كل نقطة بلون طبقتها، والطبقة المخفية نقطها ما بتترسمش */
     var _cw=cv.clientWidth, _chh=cv.clientHeight, _pv=[];
     for(const p of points){
       if(!ptVisible(p)) continue;
       const q=toScreen(p.x,p.y);
-      if(q[0]<-6||q[1]<-6||q[0]>_cw+6||q[1]>_chh+6) continue;
+      if(q[0]<-12||q[1]<-12||q[0]>_cw+12||q[1]>_chh+12) continue;
       _pv.push([p,q]);
-      ctx.fillStyle=ptLayerColour(ptLayerOf(p)); ctx.beginPath(); ctx.arc(q[0],q[1],2.2,0,Math.PI*2); ctx.fill();
+    }
+    if(_pv.length && window.__ptXOn!==false){
+      var __xmk_arm=4.6;                     /* نص طول دراع الـ × بالبكسل */
+      var __xmk_cir=6.6;                     /* نصف قطر الدايرة حوالين الـ × */
+      /* w69: لو النقط زحمة على الشاشة (بعيد) العلامة تصغر — تفضل نفس الحجم مع الزوم، بس مش بتبقى بقعة */
+      var __xmk_dn=0;
+      try{
+        var _mnx=1e9,_mny=1e9,_mxx=-1e9,_mxy=-1e9;
+        for(var _dq=0;_dq<_pv.length;_dq++){ var _qq=_pv[_dq][1];
+          if(_qq[0]<_mnx)_mnx=_qq[0]; if(_qq[0]>_mxx)_mxx=_qq[0];
+          if(_qq[1]<_mny)_mny=_qq[1]; if(_qq[1]>_mxy)_mxy=_qq[1]; }
+        var _ar=Math.max(4000,(_mxx-_mnx+24)*(_mxy-_mny+24));
+        __xmk_dn=_pv.length/_ar;                    /* نقطة لكل بكسل مربع */
+      }catch(e){}
+      if(_pv.length>3000 || __xmk_dn>1/260){ __xmk_arm=3.2; __xmk_cir=4.6; }
+      if(__xmk_dn>1/110){ __xmk_arm=2.4; __xmk_cir=3.5; }
+      var __xmk_g={}, __xmk_go=[];
+      for(var __xmk_n=0;__xmk_n<_pv.length;__xmk_n++){
+        var __xmk_col=ptLayerColour(ptLayerOf(_pv[__xmk_n][0]));
+        if(!__xmk_g[__xmk_col]){ __xmk_g[__xmk_col]=[]; __xmk_go.push(__xmk_col); }
+        __xmk_g[__xmk_col].push(_pv[__xmk_n][1]);
+      }
+      ctx.save(); ctx.lineCap='round'; ctx.lineWidth=1.8;
+      for(var __xmk_z=0;__xmk_z<__xmk_go.length;__xmk_z++){
+        var __xmk_arr=__xmk_g[__xmk_go[__xmk_z]];
+        ctx.strokeStyle=(window.__bw?'#101010':__xmk_go[__xmk_z]); ctx.beginPath();
+        for(var __xmk_y=0;__xmk_y<__xmk_arr.length;__xmk_y++){
+          var __xmk_q=__xmk_arr[__xmk_y];
+          /* w64: دايرة حوالين الـ × — وتقاطع الـ × بالظبط على إحداثيات النقطة (PDMODE 35) */
+          ctx.moveTo(__xmk_q[0]+__xmk_cir,__xmk_q[1]); ctx.arc(__xmk_q[0],__xmk_q[1],__xmk_cir,0,Math.PI*2);
+          ctx.moveTo(__xmk_q[0]-__xmk_arm,__xmk_q[1]-__xmk_arm); ctx.lineTo(__xmk_q[0]+__xmk_arm,__xmk_q[1]+__xmk_arm);
+          ctx.moveTo(__xmk_q[0]-__xmk_arm,__xmk_q[1]+__xmk_arm); ctx.lineTo(__xmk_q[0]+__xmk_arm,__xmk_q[1]-__xmk_arm);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
     }
     /* الأسماء تظهر بس لما النقط تكون مش متزاحمة (المسافة بين النقط أقل من ٢٥ بكسل → نخفي) */
     if(showLabels && _pv.length && _pv.length<=8000){
@@ -3559,6 +3621,15 @@ function draw(){
     for(var dj=0;dj<drawing.pts.length;dj++){
       var dr=toScreen(drawing.pts[dj][0],drawing.pts[dj][1]);
       ctx.beginPath(); ctx.arc(dr[0],dr[1],3.2,0,Math.PI*2); ctx.fill();
+    }
+    /* w67: الشريط المطاطي بيتشد من آخر نقطة حطّيتها للصباع — مش من أول نقطة */
+    if(window.__curW && (drawing.tool==='poly'||drawing.tool==='line')){
+      var _lp=drawing.pts[drawing.pts.length-1];
+      var _A=toScreen(_lp[0],_lp[1]), _B=toScreen(window.__curW[0],window.__curW[1]);
+      if(Math.hypot(_B[0]-_A[0],_B[1]-_A[1])>2){
+        ctx.save(); ctx.strokeStyle='#6ee7a0'; ctx.globalAlpha=0.5; ctx.lineWidth=1.6; ctx.setLineDash([6,5]);
+        ctx.beginPath(); ctx.moveTo(_A[0],_A[1]); ctx.lineTo(_B[0],_B[1]); ctx.stroke(); ctx.restore();
+      }
     }
   }
   if(shift.d1){
@@ -3702,6 +3773,22 @@ function draw(){
     ctx.beginPath();
     ctx.moveTo(q[0]-ARM,q[1]); ctx.lineTo(q[0]+ARM,q[1]);
     ctx.moveTo(q[0],q[1]-ARM); ctx.lineTo(q[0],q[1]+ARM);
+    ctx.stroke();
+    ctx.restore();
+  }
+  /* w65: لوحة فاضية (مفيش رسمة ولا نقط) — مؤشر تقاطع في نص الشاشة زي الأوتوكاد */
+  if(!pick && !shapes.length && !points.length && !(drawn&&drawn.length) && !(window.view3d&&window.view3d.on)){
+    var __ix=cv.clientWidth/2, __iy=cv.clientHeight/2, __ia=Math.min(cv.clientWidth,cv.clientHeight)*0.16;
+    ctx.save(); ctx.lineCap='butt';
+    ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,0.55)';
+    ctx.beginPath();
+    ctx.moveTo(__ix-__ia,__iy); ctx.lineTo(__ix+__ia,__iy);
+    ctx.moveTo(__ix,__iy-__ia); ctx.lineTo(__ix,__iy+__ia);
+    ctx.stroke();
+    ctx.lineWidth=1; ctx.strokeStyle='rgba(255,255,255,0.95)';
+    ctx.beginPath();
+    ctx.moveTo(__ix-__ia,__iy); ctx.lineTo(__ix+__ia,__iy);
+    ctx.moveTo(__ix,__iy-__ia); ctx.lineTo(__ix,__iy+__ia);
     ctx.stroke();
     ctx.restore();
   }
@@ -4930,6 +5017,9 @@ cv.addEventListener('pointermove',e=>{
   if(window.__measDrag){ try{ measDragMove(e); }catch(q){} return; }
   if(window.__gripDrag){ try{ gripMove(e); }catch(q){} return; }
   if(pinch) return;
+  if(drawing.active && drawing.pts && drawing.pts.length){
+    try{ var _rrx=cv.getBoundingClientRect(); window.__curW=toWorld(e.clientX-_rrx.left, e.clientY-_rrx.top); schedDraw(); }catch(q){}
+  }
   if(!dragging) return;
   if(window.__selMode) return;      /* التحديد بيسحب مستطيل، مش بيحرّك الرسمة */
   if(pickLive()){
@@ -5479,7 +5569,12 @@ function commitPoint(p){
     drawing.pts.push([p[0],p[1]]);
     if(drawing.pts.length>=2){
       const a=drawing.pts[0], b=drawing.pts[1];
-      if(drawing.tool==='line'){ addDrawn([a,b], false); drawing.pts=[]; }
+      if(drawing.tool==='line'){
+        /* w68: بعد القطعة الأولى الأداة تفضل شغالة وتكمّل من آخر نقطة — زي LINE في الأوتوكاد */
+        addDrawn([a,b], false);
+        drawing.pts=[b];
+        document.getElementById('drawMsg').textContent='دوس على النقطة اللي بعدها — أو «تم» تقفل الخط';
+      }
       else if(drawing.tool==='rect'){
         addDrawn([a,[b[0],a[1]],b,[a[0],b[1]]], true); drawing.pts=[];
       } else if(drawing.tool==='circle'){
@@ -6224,7 +6319,7 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=461;
+var APP_VER=462;
 var APP_TAG='w78';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
@@ -7655,6 +7750,8 @@ function checkUpdate(){
 function saveAllEdits(){
   try{
     saveDrawn();
+    /* w62: علامة × على النقط مؤقتة — أول ما يحفظ الرسمة تتشال (طلب أحمد) */
+    if(window.__ptXOn!==false && points && points.length){ window.__ptXOn=false; try{ draw(); }catch(eX){} }
     try{ localStorage.setItem('dsoky_view_'+(currentName||'default'), JSON.stringify({scale:view.scale,ox:view.ox,oy:view.oy})); }catch(e){}
     toast('اتحفظت التعديلات');
   }catch(e){ toast('مش قادر يحفظ'); }
@@ -7987,7 +8084,19 @@ function translateShape(s,dx,dy){
   if(s.p) s.p=[s.p[0]+dx, s.p[1]+dy];
   if(s.b) s.b=[s.b[0]+dx, s.b[1]+dy, s.b[2]+dx, s.b[3]+dy];
 }
+function undoLastVertex(){
+  if(!drawing.pts || !drawing.pts.length){ try{ toast('مفيش خط اتسحب لسه'); }catch(e){} return false; }
+  drawing.pts.pop();
+  try{ toast(drawing.pts.length?('اتشال آخر خط — باقي '+drawing.pts.length+' نقطة'):'اتشال آخر خط — ابدأ من أول نقطة'); }catch(e){}
+  updateDrawPanel(); draw();
+  return true;
+}
+window.__undoLastVertex=undoLastVertex;
 function updateDrawPanel(){
+  try{
+    var ub=document.getElementById('undoSegBtn');
+    if(ub) ub.style.display=(drawing.active && drawing.pts && drawing.pts.length)?'block':'none';
+  }catch(e){}
   var el=document.getElementById('drawPts'); if(!el) return;
   var t='';
   if(drawing.pts.length) t='بيترسم: '+drawing.pts.length+' نقطة';
@@ -7995,6 +8104,16 @@ function updateDrawPanel(){
   if(!t){ el.style.display='none'; el.textContent=''; return; }
   el.textContent=t; el.style.display='block';
 }
+document.getElementById('undoSegBtn').addEventListener('click',function(){ undoLastVertex(); });
+document.addEventListener('keydown',function(ev){
+  try{
+    if(ev.key!=='Enter' && ev.keyCode!==13) return;
+    var ae=document.activeElement; var tg=(ae&&ae.tagName)?ae.tagName.toLowerCase():'';
+    if(tg==='input'||tg==='textarea'||tg==='select') return;
+    if(!drawing.active || !drawing.pts || !drawing.pts.length) return;
+    ev.preventDefault(); drawCmd('done');
+  }catch(e){}
+});
 document.getElementById('btnDraw').addEventListener('click',function(e){
   var on=!drawing.active;
   if(on){
@@ -8055,6 +8174,7 @@ function drawCmd(m){
       : 'دوس على النقط اللي عايز ترسم عليها';
     updateDrawPanel(); draw(); return;
   }
+  if(m==='undoPt'){ undoLastVertex(); return; }
   if(m==='done'){
     if(drawing.tool==='num'){ toast('الأرقام والمسافات اتكتبت على الرسمة'); drawing.pts=[]; draw(); return; }
     if(drawing.tool==='blk'){
@@ -8119,7 +8239,8 @@ function cadLoad(text){
   updateCadMsg(); fit(); draw();
   toast('اتحمّلت '+ps.length+' نقطة');
 }
-document.getElementById('btnCad').addEventListener('click',function(){
+/* w65: دخول تاب الأوتوكاد */
+function enterCadTab(keepView){
   shift.active=false; measuring=false; collecting=false;
   document.getElementById('btnShift').classList.remove('on');
   document.getElementById('btnMeasure').classList.remove('on');
@@ -8131,7 +8252,43 @@ document.getElementById('btnCad').addEventListener('click',function(){
   drawing.active=true;
   document.getElementById('btnCad').classList.add('on');
   setDrawToolSafe('line');
-  setTimeout(function(){ layout(); fit(); },60);
+  setTimeout(function(){ layout(); try{ if(!keepView || !view || !view.scale) fit(); else draw(); }catch(e){ } },60);
+}
+function boardIsOpen(){ try{ return !!((shapes&&shapes.length)||(points&&points.length)||(drawn&&drawn.length)); }catch(e){ return false; } }
+/* w65: دوس «اوتوكاد» وفيه لوحة مفتوحة ← يكمل في اللوحة دي / يختار لوحة جديدة / يقفل اللوحة (شاشة فاضية) */
+function askBoardAction(){
+  var old=document.getElementById('boardDlg'); if(old && old.parentNode) old.parentNode.removeChild(old);
+  var d=document.createElement('div');
+  d.id='boardDlg';
+  d.style.cssText='position:fixed;inset:0;z-index:80;background:#0b0f13cc;display:flex;align-items:center;justify-content:center;padding:22px;direction:rtl';
+  d.innerHTML='<div style="width:100%;max-width:320px;background:#141b23;border:1px solid #2a3644;border-radius:14px;padding:18px;text-align:center">'
+    +'<div style="font:700 15px system-ui;color:#e8eef5;margin-bottom:6px">فيه لوحة مفتوحة</div>'
+    +'<div style="font:12.5px system-ui;color:#8fa3b8;margin-bottom:16px;line-height:1.9">تحب تكمل في اللوحة دي، ولا تختار لوحة جديدة، ولا تقفل اللوحة؟</div>'
+    +'<button id="bdKeep" type="button" style="width:100%;padding:12px;border:0;border-radius:10px;background:#2f6fd0;color:#fff;font:700 14px system-ui;margin-bottom:8px">أكمل في اللوحة دي</button>'
+    +'<button id="bdNew" type="button" style="width:100%;padding:12px;border:1px solid #2a3644;border-radius:10px;background:#18202a;color:#dfe7ef;font:700 14px system-ui;margin-bottom:8px">اختيار لوحة جديدة</button>'
+    +'<button id="bdClose" type="button" style="width:100%;padding:12px;border:1px solid #5a2a2a;border-radius:10px;background:#2a1616;color:#ffb4a2;font:700 14px system-ui">إغلاق اللوحة</button>'
+    +'</div>';
+  document.body.appendChild(d);
+  function shut(){ if(d.parentNode) d.parentNode.removeChild(d); }
+  d.addEventListener('click',function(ev){ if(ev.target===d) shut(); });     /* دوسة برّه = رجوع زي ما هو */
+  document.getElementById('bdKeep').addEventListener('click',function(){ shut(); enterCadTab(true); });
+  document.getElementById('bdNew').addEventListener('click',function(){ shut(); try{ document.getElementById('fileDxf').click(); }catch(e){} });
+  document.getElementById('bdClose').addEventListener('click',function(){
+    shut();
+    try{ history=[]; clearBoard(); drawn=[]; try{ saveDrawn(); }catch(e2){} }catch(e){}
+    try{ showLayerPanel(); }catch(e3){}          /* لوحة الطبقات تتفضّى هي كمان */
+    try{ if(window.cadpgLayers) window.cadpgLayers(); }catch(e4){}
+    try{ var _lx=document.getElementById('layersX'); var _lp=document.getElementById('layers');
+         if(_lx && _lp && _lp.offsetParent!==null) _lx.click(); }catch(e5){}
+    enterCadTab(true);
+    try{ toast('اللوحة اتقفلت — ابدأ رسمة جديدة'); }catch(e){}
+  });
+  return d;
+}
+document.getElementById('btnCad').addEventListener('click',function(){
+  if(document.getElementById('boardDlg')) return;          /* الدايلوج مفتوح خلاص */
+  if(boardIsOpen()){ askBoardAction(); return; }           /* فيه لوحة مفتوحة: اسأله الأول */
+  enterCadTab();
 });
 function setDrawToolSafe(m){ try{ drawCmd(m); }catch(e){} }
 document.getElementById('cad').addEventListener('click',function(ev){
@@ -8485,6 +8642,7 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
 /* w59: قراءة ملف نقط بتعرضها على الرسمة على طول — من زرار «نقاط» أو من «أضف رسمة» */
 function importPointsText(txt,fname){
   snap();
+  window.__ptXOn=true;   /* w62: ملف نقط جديد = علامة × ترجع تظهر */
   points=parsePoints(txt); surface=null; contours=null; profLine=null; snapIdx=null;
   try{ if(!layers || !layers.set) layers=new Map(); }catch(e){}
   /* ملف جديد = كل طبقات النقط ظاهرة */
@@ -8499,6 +8657,7 @@ function importPointsText(txt,fname){
     if(pointsLookSwapped()) setTimeout(function(){ toast('راجع ترتيب الأعمدة: الأرقام شكلها شمال قبل شرق — لو الرسم طالع مقلوب دوس «اقلب E/N»',5200); },1200);
   }catch(e){}
   try{ draw(); }catch(e){}
+  try{ if(window.cadpgLayers) window.cadpgLayers(); }catch(e){}   /* w66: لوحة الطبقات تعرض طبقات النقط على طول */
   try{ window.__fitAll(); }catch(e){ try{ fit(); }catch(_e){} }
   return true;
 }
@@ -13317,8 +13476,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     var h=0; for(var i=0;i<name.length;i++) h=(h*31+name.charCodeAt(i))%997;
     return PAL[h%PAL.length];
   }
-  function cadLayers(){
-    var list=$('cadpgLayList'); if(!list) return;
+  function layerData(){
     var names=[], seen={}, cols={}, i;
     for(i=0;i<shapes.length;i++){
       var s=shapes[i]; if(!s || !s.layer) continue;
@@ -13330,21 +13488,68 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     }catch(e){}
     for(i=0;i<points.length;i++){ var _pl=ptLayerOf(points[i]); if(_pl && !seen[_pl]){ seen[_pl]=1; names.push(_pl); } }
     names.sort();
+    return {names:names, cols:cols};
+  }
+  /* w66: لوحة الطبقات الصغيرة: ٣ طبقات بس + صف «المزيد» اللي بيفتح كل الطبقات */
+  var LAY_MAX=3;
+  function cadLayers(){
+    var list=$('cadpgLayList'); if(!list) return;
+    var D=layerData(), names=D.names, cols=D.cols, i;
     if(!names.length){
       list.innerHTML='<div style="font-size:9px;color:#7c8b9c;padding:8px 6px;text-align:center">مفيش طبقات</div>';
       return;
     }
     var h='<div class="lbulk"><button data-bulk="0">إخفاء الكل</button><button data-bulk="1">إظهار الكل</button></div>';
-    for(i=0;i<names.length;i++){
+    var shown=Math.min(names.length, LAY_MAX);
+    for(i=0;i<shown;i++){
       var n=names[i], on=visible(n);
       h+='<div class="lrow'+(on?'':' off')+'" data-layrow="'+esc(n)+'">'
        + '<button class="eye" data-eye="'+esc(n)+'">'+(on?'◉':'○')+'</button>'
        + '<span class="sw" style="background:'+colOf(n,cols)+'"></span>'
        + '<span class="nm">'+esc(n)+'</span></div>';
     }
+    if(names.length>LAY_MAX){
+      h+='<button type="button" class="lrow" data-laymore="1" style="width:100%;justify-content:center;gap:3px;cursor:pointer;background:#16283a;border:0;border-top:1px solid #2a3f55;padding:5px 4px">'
+       + '<span class="nm" style="color:#9fd0ff;font-weight:700;font-size:9px">المزيد · '+names.length+' طبقة</span></button>';
+    }
     list.innerHTML=h;
   }
   window.cadpgLayers=cadLayers;
+  /* كل الطبقات في شيت التطبيق العادي */
+  function allLayersPanel(){
+    var D=layerData(), names=D.names, cols=D.cols, i;
+    if(!names.length){ try{ note('مفيش طبقات'); }catch(e){} return; }
+    var h='<div class="card">'
+      +'<div class="lbulk" style="display:flex;gap:6px;margin-bottom:6px">'
+      +'<button data-bulk2="0" data-tiw="1" style="flex:1">إخفاء الكل</button>'
+      +'<button data-bulk2="1" data-tiw="1" style="flex:1">إظهار الكل</button></div>';
+    for(i=0;i<names.length;i++){
+      var n=names[i], on=visible(n);
+      h+='<div class="lrow'+(on?'':' off')+'" style="padding:8px 6px">'
+       + '<button class="eye" data-layeye2="'+esc(n)+'" data-tiw="1" style="width:24px;height:20px;font-size:12px">'+(on?'◉':'○')+'</button>'
+       + '<span class="sw" style="width:14px;height:14px;background:'+colOf(n,cols)+'"></span>'
+       + '<span class="nm" style="font-size:12.5px">'+esc(n)+'</span></div>';
+    }
+    h+='</div>';
+    openPanel('كل الطبقات ('+names.length+')', h);
+  }
+  window.__allLayersPanel=allLayersPanel;
+  document.addEventListener('click',function(ev){
+    var b=ev.target && ev.target.closest ? ev.target.closest('[data-layeye2]') : null;
+    if(b){
+      var n=b.getAttribute('data-layeye2');
+      layers.set(n, !visible(n));
+      try{ snap(); }catch(e){}
+      try{ draw(); }catch(e){}
+      cadLayers();
+      var on=visible(n), row=b.closest('.lrow');
+      if(row) row.classList.toggle('off',!on);
+      b.textContent=on?'◉':'○';
+      return;
+    }
+    var k=ev.target && ev.target.closest ? ev.target.closest('[data-bulk2]') : null;
+    if(k){ try{ bulkLayers(k.getAttribute('data-bulk2')==='1'); }catch(e){} cadLayers(); allLayersPanel(); return; }
+  });
 
   /* ---------- الأوامر والبحث ---------- */
   function runCmd(){
@@ -13379,6 +13584,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
       '<div class="card"><div class="small ar">Dsoky Surveyor — إصدار '+appVerLabel()+'</div>'
      +'<button class="primary" id="cadSetLay">لوحة الطبقات: إظهار / طي</button>'
      +'<button id="cadSetSnap">التقاط النقط</button>'
+     +'<button id="cadSetPtX">علامة × على النقط: إظهار / إخفاء</button>'
      +'<button id="cadSetLisp">ليسب</button>'
      +'<button id="cadSetCmds">أوامر سطر الأوامر</button>'
      +'<button id="cadSetUpd">أحدث نسخة</button>'
@@ -13388,6 +13594,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
       var b;
       b=$('cadSetLay'); if(b) b.addEventListener('click',function(){ var L=$('cadpgLay'); if(!L) return; L.classList.toggle('min'); note(L.classList.contains('min')?'الطبقات اتطوت':'الطبقات ظهرت'); });
       b=$('cadSetSnap'); if(b) b.addEventListener('click',function(){ closePanel(); var s=$('btnSnap'); if(s) s.click(); });
+      b=$('cadSetPtX'); if(b) b.addEventListener('click',function(){ closePanel(); window.__ptXOn=(window.__ptXOn===false); try{ draw(); }catch(e){} note(window.__ptXOn?'علامة × ظهرت على النقط':'علامة × اتشالت من النقط'); });
       b=$('cadSetLisp'); if(b) b.addEventListener('click',function(){ closePanel(); var l=$('btnLisp'); if(l) l.click(); });
       b=$('cadSetCmds'); if(b) b.addEventListener('click',cmdsPanel);
       b=$('cadSetUpd'); if(b) b.addEventListener('click',function(){ closePanel(); try{ checkUpdateManual(); }catch(e){ note('اتأكد من الصفحة'); } });
@@ -13442,6 +13649,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
     var fm=$('cadpgFileMenu');
     var inFile=t.getAttribute('data-file') || t.getAttribute('data-cadact')==='file';
     if(fm && fm.classList.contains('open') && !inFile && !fm.contains(t)) fm.classList.remove('open');
+    if(t.getAttribute('data-laymore')!=null){ allLayersPanel(); return; }
     if(t.getAttribute('data-bulk')!=null){ bulkLayers(t.getAttribute('data-bulk')==='1'); cadLayers(); return; }
     if(t.getAttribute('data-eye')){
       var n=t.getAttribute('data-eye');
@@ -20019,9 +20227,9 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
   var LOC=[
     ['اللون',['لون','تغيير','تغيير خصائص']],
     ['طبقة',['طبقات','تنظيف الطبقات','إعادة تسمية طبقة','نسخ الخصائص','مقياس الخطوط','سماكة الخط']],
-    ['المزيد',['تحريك','نسخ','تدوير','مرآة','مقايس','حذف','قص','تمديد','فيليه','شطف','دمج','تقسيم','إزاحة موازية','محاذاة','مصفوفة','تطويل','شد','تعديل المنحني','تعديل نص','تفكيك','ترتيب الرسم','توحيد البولي لاين','تجميع','ليسب']],
-    ['رسم',['خط','بولي لاين','دائرة','قوس','مستطيل','مضلع','نص','تهشير','نقطة','خط منحني','قطع ناقص','حلقة','خط لا نهائي','التقاط']],
-    ['قياس',['توقيع النقاط','حاسبة المناسيب','كميات الحفر والردم','محطات وإزاحات','صورة على النقطة','صور الموقع','إحداثيات نقطة','قياس','حصر المساحات','بيانات العنصر','أدوات الواجهات','مقايس','تقرير الرسم','الوحدات','نصف قطر','قطر','علامة مركز','السطح والمناسيب','حصر الحديد','شبكة إحداثيات']],
+    ['اوتوكاد',['تحريك','نسخ','تدوير','مرآة','مقايس','حذف','قص','تمديد','فيليه','شطف','دمج','تقسيم','إزاحة موازية','محاذاة','مصفوفة','تطويل','شد','تعديل المنحني','تعديل نص','تفكيك','ترتيب الرسم','توحيد البولي لاين','تجميع']],
+    ['اوتوكاد',['خط','بولي لاين','دائرة','قوس','مستطيل','مضلع','نص','تهشير','نقطة','خط منحني','قطع ناقص','حلقة','خط لا نهائي','التقاط']],
+    ['قياس',['توقيع النقاط','حاسبة المناسيب','كميات الحفر والردم','محطات وإزاحات','صورة على النقطة','صور الموقع','إحداثيات نقطة','قياس','حصر المساحات','بيانات العنصر','أدوات الواجهات','تقرير الرسم','الوحدات','نصف قطر','قطر','علامة مركز','السطح والمناسيب','حصر الحديد','شبكة إحداثيات']],
     ['البعد',['بعد','بعد زاوي','بعد إحداثي','أبعاد متتابعة','أبعاد من خط أساس','قائد','تعديل الأبعاد','نمط الأبعاد','تجاوز الأبعاد']],
     ['المزيد',['الترقيم','ليسب','رسوماتي','تصدير','التخصصات','أضف رسمة','أدوات الواجهات','مقارنة رسمتين']]
   ];
@@ -20041,7 +20249,12 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     {k:'تعديل الثابتة شيفت facade',a:'«تعديل ثابتة» في الشريط فوق بيفتح أداة الإزاحة (SHIFT) لتعديل الواجهات من نقطة ثابتة.',ek:'shift facade control point adjust fix'},
     {k:'وحدات دقة متر مليمتر',a:'الوحدات والدقة من تاب «قياس» ← الوحدات. خليها على المتر لو شغلك بالمتر.',ek:'units precision metre meter millimeter'},
     {k:'تخصصات حصر كميات',a:'«التخصصات» من «المزيد» ← التخصصات: حصر الحديد، حصر المساحات، خصائص العناصر، وتصدير النقط CSV/GSI.',ek:'quantities takeoff rebar areas properties'},
-    {k:'نسخة تحديث اخر اصدار',a:'«المزيد» ← أحدث نسخة بيوريك رقم النسخة اللي عندك ويشيّك على الجديد.',ek:'version update latest new release'}
+    {k:'نسخة تحديث اخر اصدار',a:'«المزيد» ← أحدث نسخة بيوريك رقم النسخة اللي عندك ويشيّك على الجديد.',ek:'version update latest new release'},
+    {k:'اسم التطبيق اسم البرنامج dsoky surveyor دسوكي سيرفيور بيج كاد pegcad',a:'اسم التطبيق دلوقتي «Dsoky Surveyor» (دسوكي سيرفيور). الاسم القديم PEGCAD (بيج كاد) — peg يعني الوتد + CAD. وباقة الأندرويد لسه com.dsoky.dxf زي ما هي.',ek:'app name dsoky surveyor pegcad rename whats the app called'},
+    {k:'وصف التطبيق تاجلاين شعار description tagline بيعمل ايه فايده البرنامج',a:'وصف التطبيق: «افتح ملفات DXF و DWG بتاعت الشغل على الموبايل، شوف الرسمة، قيس المسافات، واحسب الحصر والكميات». والتاجلاين المختصر: «فتح وقياس رسومات أوتوكاد على الموبايل».',ek:'app description tagline slogan what does the app do'},
+    {k:'من انا المطور المبرمج احمد الدسوقي about صوره تواصل',a:'كارت «تواصل مع المطور» جوه التطبيق فيه صورة واسم م/ أحمد الدسوقي ونبذة عنه ورقمه وواتساب. وصفحة «من أنا» على النت: https://ahmeddsoky891-bot.github.io/Dsoky/about.html',ek:'about developer ahmed el-dsoky contact who made the app'},
+    {k:'علامه المعلومات info علامه i جانب الاداه شرح الادوات',a:'علامة المعلومات ⓘ موجودة جانب كل زرار أداة في شرايط الأدوات (أدوات الرسم وأدوات التعديل). دوس عليها تطلعلك الأداة بتعمل إيه وخطوات تشغيلها، وفيها زرار «افتح الأداة».',ek:'info mark i button beside tools help explain'},
+    {k:'علامه اكس النقط × دايره نقطه ملف نقط شكل النقطه pdmode',a:'لما ترفع ملف نقط، كل نقطة بيظهر عليها دايرة صغيرة وفيها × وتقاطعها هو مكان النقطة بالظبط، زي الأوتوكاد على اللاب. العلامة مؤقتة: أول ما تدوس «حفظ» على الرسمة تتشال من النقط كلها. ترجّعها من «إعدادات كاد» ← «علامة × على النقط: إظهار / إخفاء»، ولو رفعت ملف نقط جديد ترجع لوحدها.',ek:'x marker circle points point file pdmode cross'}
   ];
   /* English answers, same order as KB */
   var KBE=[
@@ -20060,8 +20273,98 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     '«تعديل ثابتة» in the top bar opens the SHIFT tool to adjust facades from a control point.',
     'Units and precision are in the «قياس» tab ← الوحدات. Keep it on metres if you work in metres.',
     '«التخصصات» from «المزيد» ← التخصصات: rebar take-off, areas, element properties, and CSV/GSI point export.',
-    '«المزيد» ← أحدث نسخة shows the version you have and checks for a newer one.'
+    '«المزيد» ← أحدث نسخة shows the version you have and checks for a newer one.',
+    'The app is called «Dsoky Surveyor» now. The old name was PEGCAD (peg = the site peg + CAD). The Android package stays com.dsoky.dxf.',
+    'Description: open your DXF and DWG drawings on the phone, see the drawing, measure distances, and get the take-off and quantities. Short tagline: open and measure AutoCAD drawings on the phone.',
+    'The «تواصل مع المطور» card inside the app has his name, photo and phone/WhatsApp. The «من أنا» page is at https://ahmeddsoky891-bot.github.io/Dsoky/about.html',
+    'The ⓘ info mark sits beside every tool button in the Draw and Modify strips. Tap it to see what the tool does and its steps, with an «افتح الأداة» button.',
+    'When you import a points file every point gets a small circle with an X inside it, the crossing exactly on the point, like AutoCAD. It is temporary: as soon as you tap «حفظ» the X is removed from all points. Turn it back on from «إعدادات كاد» ← «علامة × على النقط», and a new points file shows it again automatically.'
   ];
+  /* ===== w63: خريطة أماكن كل تاب وأداة — أي سؤال «فين» يترد عليه بالتاب والصف والزرار ===== */
+  var WHEREQ=/(^| )(فين|فينه|فينها|فينو|وين|وينه|مكان|مكانه|مكانها|الاقي|الاقيه|الاقيها|اوصل|اروح|دور علي)( |$)|where|how do i (open|find|get)|how to (open|find)/;
+  function clickByText(t){
+    var bs=document.querySelectorAll('button');
+    for(var i=0;i<bs.length;i++){ var b=bs[i]; if(b.offsetParent===null) continue; if((b.textContent||'').indexOf(t)>=0){ try{ b.click(); return true; }catch(e){} } }
+    return false;
+  }
+  function areaRun(k){
+    try{
+      if(!k) return;
+      if(k==='more'){ var m=document.getElementById('btnMore'); if(m){ m.click(); return; } }
+      if(k==='3d'){ if(clickByText('مجسم')) return; }
+      if(k==='sat'){ if(window.satOpen){ window.satOpen(); return; } if(clickByText('القمر الصناعي')) return; }
+      if(k==='civil'){ return; }
+      var b=document.querySelector('#botbar [data-bb="'+k+'"]'); if(b){ b.click(); return; }
+    }catch(e){}
+  }
+  var AREAS=[
+    {n:'من أنا / تواصل مع المطور',k:'من انا about المطور المبرمج تواصل واتساب احمد الدسوقي developer contact',
+     a:'كارت «تواصل مع المطور» جوه التطبيق: فيه صورة واسم م/ أحمد الدسوقي ونبذة عنه ورقمه وواتساب. وصفحة «من أنا» على النت: https://ahmeddsoky891-bot.github.io/Dsoky/about.html',
+     e:'The «تواصل مع المطور» card inside the app, and the «من أنا» page at https://ahmeddsoky891-bot.github.io/Dsoky/about.html',run:null},
+    {n:'إعدادات كاد',k:'اعدادات كاد settings setting معلومات عن التطبيق اصدار',
+     a:'من صفحة الأوتوكاد ← زرار «إعدادات» تحت على اليمين. جواها: لوحة الطبقات، التقاط النقط، «علامة × على النقط»، ليسب، أوامر سطر الأوامر، أحدث نسخة، البورتفوليو.',
+     e:'In the AutoCAD page, the «إعدادات» button at the bottom right.',run:null},
+    {n:'علامة × على النقط المرفوعة',k:'اكس x نقطه نقط pdmode علامه اكس ملف نقط',
+     a:'لما ترفع ملف نقط كل نقطة بيظهر عليها دايرة صغيرة وفيها علامة ×، وتقاطع الـ × هو مكان النقطة بالظبط (زي الأوتوكاد). العلامة مؤقتة: أول ما تدوس «حفظ» على الرسمة تتشال من النقط كلها. ترجّعها من «إعدادات كاد» ← «علامة × على النقط: إظهار / إخفاء»، ولو رفعت ملف نقط جديد ترجع لوحدها.',
+     e:'Every imported point gets a small circle with an X inside it, the X crossing exactly on the point (like AutoCAD). It is temporary: after «حفظ» the X is removed from all points. Turn it back on from «إعدادات كاد» ← «علامة × على النقط».',run:null},
+    {n:'علامة المعلومات ⓘ',k:'info معلومات علامه المعلومات شرح الادا i',
+     a:'علامة ⓘ صغيرة جانب كل زرار أداة في شرايط الأدوات (أدوات الرسم وأدوات التعديل): دوس عليها تطلعلك الأداة بتعمل إيه وخطوات تشغيلها، وفيها زرار «افتح الأداة».',
+     e:'The small ⓘ mark beside every tool button in the Draw and Modify strips. Tap it to see what the tool does, its steps, and an «افتح الأداة» button.',run:null},
+    {n:'اسأل AI التطبيق',k:'مساعد المساعد ai اسال اسأل شات محادثه assistant',
+     a:'«المزيد» ← «اسأل AI التطبيق» (أو الكارت اللي في «المزيد»). تكتب أو تتكلم بالعامية وهو يقولك الأداة فين وإزاي تستعملها.',e:'«المزيد» ← «اسأل AI التطبيق».',run:'more'},
+    {n:'القمر الصناعي',k:'قمر ساتلايت satellite خريطه جويه صوره جويه',
+     a:'زرار «القمر الصناعي» في الشريط اللي فوق، جنب زرار أبيض وأسود. بيعرض الرسمة على الصورة الجوية في مكانها الحقيقي.',e:'The «القمر الصناعي» button in the top bar, next to the black-and-white button.',run:'sat'},
+    {n:'مجسم 3D والحصر',k:'3d مجسم مبنى حصر واجهات mass',
+     a:'زرار «مجسم 3D» في آخر الشريط اللي تحت (جنبه الحصر). فيه تابات: المجسم 3D، الرفع، الحصر، التصدير.',e:'The «مجسم 3D» button at the end of the bottom bar.',run:'3d'},
+    {n:'تصحيح الترافيرس',k:'ترافيرس traverse تصحيح ترافرس',
+     a:'تاب «Civil 3D» تحت ← Home ← Traverse، وكمان تاب «قياس» ← «تصحيح الترافيرس» (بولدتش / ترانزيت / توزيع متساوي).',e:'«Civil 3D» tab ← Home ← Traverse, or the «قياس» tab ← «تصحيح الترافيرس».',run:'civil'},
+    {n:'جدول الميزان (حاسبة المناسيب)',k:'ميزان ليفل level ميزانيه مناسيب حاسبه',
+     a:'تاب «قياس» تحت ← «حاسبة المناسيب» (BS و FS و HI)، وكمان «Civil 3D» ← Home ← Levels (جدول الميزان).',e:'The «قياس» tab ← «حاسبة المناسيب», or «Civil 3D» ← Home ← Levels.',run:'meas'},
+    {n:'إحداثي نقطة',k:'احداثي احداثيات نقطه coord نقطه',
+     a:'تاب «قياس» تحت ← «إحداثي نقطة». وفيه «النقط» المحفوظة جواه.',e:'The «قياس» tab ← «إحداثي نقطة».',run:'meas'},
+    {n:'الترقيم',k:'ترقيم ارقام القوايم قايم numbering',
+     a:'«المزيد» ← «الترقيم». بيرقم القوائم والأرقام تظهر على الرسمة، وفيه «حذف ترقيم».',e:'«المزيد» ← «الترقيم».',run:'more'},
+    {n:'الليسب',k:'ليسب lisp اوتولisp autolisp',
+     a:'زرار «ليسب» في الشريط اللي فوق، وكمان «المزيد» ← «ليسب».',e:'The «ليسب» button in the top bar, or «المزيد» ← «ليسب».',run:'more'},
+    {n:'أضف رسمة',k:'اضف اضافه اضافة رسمه ملف open dxf dwg',
+     a:'زرار «أضف رسمة» في الشريط اللي فوق (وأول ما تفتح التطبيق من «اختار ملف رسمة»)، وكمان «المزيد» ← «أضف رسمة».',e:'The «أضف رسمة» button in the top bar, or «المزيد» ← «أضف رسمة».',run:null},
+    {n:'تاب «المزيد»',k:'المزيد more زياده',
+     a:'زرار «المزيد» في الشريط اللي فوق على الشمال. جواه: أضف رسمة، رسوماتي، ليسب، الترقيم، السطح والمناسيب، النقط، التخصصات، التصدير، اسأل AI التطبيق، المحادثة القديمة، إعدادات المساعد، مميزات الأبلكيشن، أحدث نسخة.',
+     e:'The «المزيد» button at the left of the top bar.',run:'more'},
+    {n:'تاب «طبقة»',k:'طبقه طبقات layer لاير',
+     a:'تاب «طبقة» في الشريط اللي تحت (آخر تاب). جواه: الطبقات، تنظيف الطبقات، إعادة تسمية طبقة، نسخ الخصائص، مقياس الخطوط، سماكة الخط.',e:'The «طبقة» tab, the last tab in the bottom bar.',run:'layer'},
+    {n:'تاب «قياس»',k:'قياس meas مسافه مساحه',
+     a:'تاب «قياس» في الشريط اللي تحت. جواه: قياس، إحداثي نقطة، حصر المساحات، حاسبة المناسيب، كميات الحفر والردم، محطات وإزاحات، توقيع النقاط، صورة على النقطة، الوحدات، بيانات العنصر.',
+     e:'The «قياس» tab in the bottom bar.',run:'meas'},
+    {n:'تاب «البعد»',k:'بعد ابعاد dim dimension',
+     a:'تاب «البعد» في الشريط اللي تحت. جواه: بعد، بعد زاوي، بعد إحداثي، أبعاد متتابعة، أبعاد من خط أساس، قائد، تعديل الأبعاد، نمط الأبعاد، تجاوز الأبعاد.',
+     e:'The «البعد» tab in the bottom bar.',run:'dim'},
+    {n:'تاب «اللون»',k:'لون color الوان',
+     a:'تاب «اللون» في الشريط اللي تحت: بالِت الألوان، تغيير الخصائص، نسخ الخصائص.',e:'The «اللون» tab in the bottom bar.',run:'color'},
+    {n:'تاب «Civil 3D»',k:'civil سيفل سيفيل ثري دي 3d civil3d',
+     a:'تاب «Civil 3D» في الشريط اللي تحت، جنب «اوتوكاد». فيه ١٠ تابات: Home (النقط، السطح، Feature Line، Grading، Traverse)، Create Design، Profile & Section Views، Analyze، Survey، Rail، Transit.',
+     e:'The «Civil 3D» tab in the bottom bar, next to «اوتوكاد».',run:'civil'},
+    {n:'تاب «أدوات»',k:'ادوات tools',
+     a:'تاب «أدوات» في الشريط اللي تحت، بعد «قياس» و«البعد». جواه: مثال، أضف رسمة، نقاط، سطح، التقاط، طبقات، تجميع، ليسب، طباعة، رسمة، ملاءمة.',
+     e:'The «أدوات» tab in the bottom bar, after «قياس» and «البعد».',run:'tools'},
+    {n:'تاب «اوتوكاد»',k:'اوتوكاد autocad رسم تحرير تعديل تحريك نسخ تدوير مرايا قص تمديد فيليه شطف دمج تقسيم ازاحه خط دايره مستطيل مضلع بولي',
+     a:'تاب «اوتوكاد» — أول تاب في الشريط اللي تحت. جواه شريطين: «أدوات الرسم» (خط، بولي لاين، دائرة، قوس، مستطيل، مضلع) و«أدوات التعديل» (تحريك، نسخ، تدوير، مرآة، مقايس، قص، تمديد، فيليه، شطف، دمج، إزاحة).',
+     e:'The «اوتوكاد» tab, the first tab in the bottom bar, with a Draw strip and a Modify strip.',run:'cad'}
+  ];
+  function areaFind(q){
+    var best=null, bs=0;
+    for(var i=0;i<AREAS.length;i++){
+      var A=AREAS[i], ws=norm(A.k).split(' '), sc=0;
+      for(var j=0;j<ws.length;j++){ var w=ws[j]; if(!w||w.length<2) continue; if(q.indexOf(w)>=0) sc+=(w.length>=4?3:2); }
+      if(sc>bs){ bs=sc; best=A; }
+    }
+    return bs>=2?best:null;
+  }
+  function tabsHint(EN){
+    return '<div class="small ar" style="margin-top:8px;color:#8fb2cf">'+(EN
+      ?'The tabs: اوتوكاد • Civil 3D • اللون • البعد • قياس • أدوات • طبقة, and «المزيد» at the top.'
+      :'التابات اللي تحت: اوتوكاد • Civil 3D • اللون • البعد • قياس • أدوات • طبقة، و«المزيد» فوق.')+'</div>';
+  }
   var LOCEN={'اللون':'Color','طبقة':'Layers','تحرير':'Edit','رسم':'Draw','قياس':'Measure','البعد':'Dimension'};
   function locOfEn(name){
     var n=String(name||'');
@@ -20507,6 +20810,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     {k:'تصدير صيغه بصيغه csv gsi dxf png pdf landxml بتصدير بصدّر بصدر بتستخرج بيستخرجها استخراج ملفات ملف',a:'اللي التطبيق بيصدّره: CSV للنقط والمساحات وجدول الحديد والقطاعات والمحطات والحفر والردم والترافرس، وملف GSI لأجهزة لايكا، ولوحة DXF، وXML (LandXML) للسطح والبروفايل، وTXT لملاحظات الموقع، وتقرير كميات HTML، وصورة PNG، وPDF للطباعة. كل تصدير من تاب «التصدير» أو من «المزيد».'},
     {k:'سحب الملفات تنزيل تحميل اسحب بسحب نزل نزّل احمل بحمل حمّل وين بيروح فين بيتحفظ ملف من البرنامج استخراج اخراج بخرج اخرج اخرجه اطلع طلع هطلع',a:'سحب الملف من البرنامج: ١. افتح الأداة اللي فيها البيانات اللي عايزها (نقط، حصر، قطاع، تقرير). ٢. دوس زرار «تصدير» جواها — أو من «المزيد» ← التصدير. ٣. اختار الصيغة (CSV أو GSI أو DXF أو LandXML أو PDF أو صورة). ٤. الملف بينزل على الموبايل: في الأندرويد تلاقيه في مجلد Download، وفي الآيفون من تطبيق «الملفات» ← التنزيلات. ٥. من هناك تقدر تبعته واتساب أو إيميل أو ترفعه على الأوتوكاد.'},
     {k:'حفظ الشغل المشروع الرسمه تلقائي autosave حفظ',a:'حفظ الشغل: دوس «حفظ» في الشريط اللي فوق أو «حفظ» من «المزيد»، وفيه «حفظ تلقائي» جنبه بيحفظ نسخة أول ما تعدّل. لو قفلت التطبيق، افتح «رسوماتي» وهتلاقي آخر نسخة. خد بالك: الحفظ مش تصدير — التصدير بيطلع ملف برة البرنامج (CSV/DXF/PDF وغيرها).'},
+    {k:'علامة اكس على النقط × نقط مرفوعه ملف نقط شكل النقطه pdmode',a:'لما ترفع ملف نقط في تاب الأوتوكاد، كل نقطة بيظهر عليها دايرة صغيرة وفيها علامة ×، وتقاطع الـ × هو مكان النقطة بالظبط — زي الأوتوكاد على اللاب. العلامة دي مؤقتة: أول ما تدوس «حفظ» على الرسمة، الـ × بيتشال من النقط كلها. عايز ترجّعها؟ إعدادات كاد ← «علامة × على النقط: إظهار / إخفاء». ولو رفعت ملف نقط جديد، العلامة ترجع تظهر لوحدها.'},
     {k:'اسم التطبيق اسم البرنامج Dsoky Surveyor دسوكي سيرفيور PEGCAD بيج كاد',a:'اسم التطبيق اللي بيظهر للمستخدم Dsoky Surveyor. الاسم القديم PEGCAD (بيتقال «بيج كاد») — peg يعني الوتد اللي بيتحط في الأرض + CAD. قبل كده اتسمى Dsoky وDsoky Cad، وباقي اسم الباكدج على أندرويد com.dsoky.dxf، وممكن تلاقي اسم الملفات والريبو Dsoky. الموقع: ahmeddsoky891-bot.github.io/Dsoky.'},
     {k:'المقطع الطولي بروفايل profile معنى يعني مقطع طولي قطاع طولي',a:'المقطع الطولي (البروفايل): رسم بياني للمنسوب على طول خط — الأفقي مسافات (محطات) والرأسي مناسيب. بيفيدك في: تعرف ميول الأرض والتصميم، وتحسب الحفر والردم، وتحدد أماكن القطع. في التطبيق: «Civil 3D» ← «المقطع الطولي»، حدد المحور أو البولي لاين، والبرنامج يرسم المقطع بجدول مسافات ومناسيب وتقدر تصدّره CSV. وفي Civil 3D: Profile ← Create Surface Profile على الـ Alignment، وبعدها Design Profile.'},
     {k:'تصميم مقابل الموقع مقارنة التصميم بالموقع design vs site desvcmp',a:'«مقارنة التصميم بالموقع»: بتقارن نقط التصميم (من الرسمة) بنقط الرفع (من التوتال) وتطلع الفرق لكل نقطة بالمليمتر — أخضر لو في التولرانس وأحمر لو برة، مع جدول تقدر تصدّره CSV. في التطبيق: «Civil 3D» ← «مقارنة التصميم بالموقع»، حدد نقط التصميم وملف نقط التوتال. وفي Civil 3D على الكمبيوتر: بتعمل سطحين (سطح التصميم وسطح الرفع) وبعدها Surface ← Utilities ← Volumes أو Cut/Fill Map. ولو عايز تعملها في التطبيق: Civil 3D ← «مقارنة التصميم بالموقع»، حدد نقط التصميم من الرسمة، وبعدها ملف نقط التوتال، والبرنامج يطلع الفروق وجدول CSV.'},
@@ -20916,7 +21220,22 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     var gl=(window.__glossFind?window.__glossFind(txt):[]);
     var glT=gl.map(function(x){ return x.target; });
     glT.forEach(function(g){ qt=qt.concat(toks(g)); });
-    if(/ميزان|ليفل|level|BS|FS/i.test(txt) && /BS/i.test(txt) && /FS/i.test(txt)){
+    /* ===== w63: أي سؤال «فين / وين / مكان / ازاي أوصل» ← مكان الأداة جوه التطبيق ===== */
+    if(!out && WHEREQ.test(qn)){
+      var _ar=areaFind(qn);
+      if(_ar){
+        out+='<div class="ar" style="font-size:13px;line-height:1.9"><b>'+esc2(_ar.n)+'</b><br>'
+          +'<b>'+(EN?'Where:':'الموقع:')+'</b> '+esc2(EN?(_ar.e||_ar.a):_ar.a)+'</div>';
+        if(_ar.run){ RUNS.push(function(){ areaRun(_ar.run); }); out+='<div class="row" style="margin-top:8px"><button class="primary" data-act="aiRun" data-val="0">'+(EN?'Open it':'افتحها')+'</button></div>'; }
+        try{ window.__askAiLast=null; }catch(_){}
+      } else {
+        try{ window.aiLogMiss(txt); }catch(e){}
+        out+='<div class="ar" style="font-size:13px;line-height:1.9">'+(EN
+          ?'I am not sure where that is — I could not find it in the app.'
+          :'مش متأكد من المكان ده — مش لاقيه في التطبيق.')+'</div>'+tabsHint(EN);
+      }
+    }
+    if(!out && /ميزان|ليفل|level|BS|FS/i.test(txt) && /BS/i.test(txt) && /FS/i.test(txt)){
       var mBS=txt.match(/BS\s*=?\s*([0-9]+(?:[.,][0-9]+)?)/i);
       var mFS=txt.match(/FS\s*=?\s*([0-9]+(?:[.,][0-9]+)?)/i);
       var mH=txt.match(/(?:منسوب|ارتفاع)[^0-9]{0,40}([0-9]+(?:[.,][0-9]+)?)/);
@@ -20942,7 +21261,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     var FUW={ايه:1,فايدتها:1,فايدته:1,فايده:1,وظيفتها:1,وظيفته:1,بتعمل:1,بيتعمل:1,تعمل:1,يعمل:1,بتشتغل:1,بتتعمل:1,تشتغل:1,استخدمها:1,استخدمه:1,منها:1,طيب:1,كمان:1,اختصار:1,الاختصار:1};
     var restQ=qt.filter(function(w){ return !EXPLW[w] && !FUW[w]; });
     var FUINT=/^(ايه|طيب|ازاي|فايدتها|فايدته|بتعمل|بيتعمل|وظيفتها)/.test(qn);
-    if((EXPLRE.test(qn)||FUINT) && restQ.length===0){
+    if(!out && (EXPLRE.test(qn)||FUINT) && restQ.length===0){
       var lastT=window.__askAiLast;
       if(lastT && !lastT.na){
         RUNS.push(lastT.run);
@@ -20967,7 +21286,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     }
     /* سؤال عن معنى كلمة */
     var glossToolHit=(window.__DSOKY_TOOLS||[]).some(function(t){var nn=norm(t.ar);return nn.length>=6 && qn.indexOf(nn)>=0;});
-    if(/(يعني|معني|معنى|تعريف|ايه معناها|ايه معني)/.test(qn) && gl.length && !glossToolHit){
+    if(!out && /(يعني|معني|معنى|تعريف|ايه معناها|ايه معني)/.test(qn) && gl.length && !glossToolHit){
       var gx=gl[0];
       if(EN){
         out+='<div class="ar" style="font-size:13px;line-height:1.9"><b>'+esc2(gx.term)+'</b>: '+esc2(gx.desc)
@@ -20989,7 +21308,10 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
         if(acTool){ RUNS.push(acTool.run); out+='<div class="row" style="margin-top:8px"><button class="primary" data-act="aiRun" data-val="0">افتحها</button></div>'; }
       } else {
         var rf=refFind(txt);
-        if(rf && (rf.__bs||0)>=2 && !TASKHIT) out='<div class="ar" style="font-size:13px;line-height:1.9">'+esc2(rf.a)+'</div>';
+        /* w63: لو السؤال عن التطبيق نفسه والمرجع مش عن التطبيق — منجاوبش بمرجع غريب */
+        var APPCON=/(تطبيق|برنامج|ابلكيشن|تاب|زرار|شاشه|اداه|ادوات|قايمه|app|tab|button|screen|menu)/.test(qn);
+        var RFAPP=rf?/(تطبيق|برنامج|تاب|زرار|شاشه|اداه|ادوات|app|tab|button)/.test(norm(rf.k||'')):false;
+        if(rf && (rf.__bs||0)>=2 && !TASKHIT && !(APPCON && !RFAPP)) out='<div class="ar" style="font-size:13px;line-height:1.9">'+esc2(rf.a)+'</div>';
       }
     }
     if(!out){
@@ -21072,8 +21394,8 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     } else {
       try{ window.aiLogMiss(txt); }catch(e){}
       out+='<div class="ar" style="font-size:13px;line-height:1.9">'+(EN
-        ?'Nothing matched that name. Try a shorter word, or ask me about: printing, LISP, numbering, measuring, surface, profile, points, units.'
-        :'مش لاقي حاجة بالاسم ده. جرّب كلمة أقصر، أو اسألني عن: الطباعة، الليسب، الترقيم، القياس، السطح، البروفايل، النقط، الوحدات.')+'</div>';
+        ?'I am not sure about that one — no tool in the app has that name. Try a shorter word, or ask me where a tool is.'
+        :'مش متأكد من الإجابة دي — مفيش أداة في التطبيق اسمها كده. جرّب كلمة أقصر، أو اسألني «الأداة دي فين» وأنا أقولك التاب والزرار.')+'</div>'+tabsHint(EN);
       var near=hits.slice(0,4);
       if(near.length){
         out+='<div class="small ar" style="margin-top:8px;color:#8fb2cf">'+(EN?'Did you mean:':'يمكن تقصد:')+'</div>';
