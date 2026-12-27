@@ -6335,8 +6335,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=468;
-var APP_TAG='w85';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=469;
+var APP_TAG='w86';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -25927,10 +25927,35 @@ body.cadmode{overflow:hidden!important;overscroll-behavior:none}
       }
     },120);
   }
+  /* v469: ملف نقط وأنا جوّه الأوتوكاد (أو جاي من دايلوج «فيه لوحة مفتوحة» ← اختيار لوحة جديدة)
+     لازم يدخلني الأوتوكاد باللوحة المفتوحة + النقط عليها، من غير أي دايلوج تاني */
+  function enterCadNow(){
+    try{ if(!document.body.classList.contains('cadmode') && typeof enterCadTab==='function') enterCadTab(true); }catch(e){}
+  }
+  function afterPtsImport(){
+    enterCadNow();
+    setTimeout(function(){
+      try{ layout(); }catch(e){}
+      setTimeout(function(){ if(!fitToPoints()){ try{ fit(); }catch(e){} } },90);
+    },150);
+  }
+  var ctxCad=false, ctxDlg=false;
+  try{
+    if(typeof importPointsText==='function'){
+      var _ipt=importPointsText;
+      importPointsText=function(){
+        var r=_ipt.apply(this,arguments);
+        try{ if(r && points && points.length && (ctxCad||ctxDlg) && boardIsOpen()) afterPtsImport(); }catch(e){}
+        ctxCad=false; ctxDlg=false;
+        return r;
+      };
+    }
+  }catch(e){}
   ['fileDxf','filePts'].forEach(function(id){
     var el=document.getElementById(id); if(!el) return;
     el.addEventListener('change',function(){
       var inCad=document.body.classList.contains('cadmode');
+      ctxCad=inCad; ctxDlg=pick;     /* جاي من الأوتوكاد أو من دايلوج «فيه لوحة مفتوحة»؟ */
       if(!pick && !inCad) return;      /* فتح عادي من الشاشة الرئيسية: ماندخلش الأوتوكاد غصب */
       pick=false;
       var bs=0,bp=0;
