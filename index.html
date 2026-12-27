@@ -6326,8 +6326,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=464;
-var APP_TAG='w81';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=465;
+var APP_TAG='w82';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -25732,6 +25732,50 @@ body.cadmode{overflow:hidden!important;overscroll-behavior:none}
     cadLayout();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+})();
+</script>
+<style id="iosGateCSS">
+#gateIosHelp{display:none;margin-top:10px;text-align:right;background:#101a24;border:1px solid #24384a;border-radius:12px;padding:10px 12px;max-width:320px;width:100%}
+#gateIosHelp.on{display:block}
+#gateIosHelp b{display:block;color:#e8b84b;font-size:13px;margin-bottom:6px}
+#gateIosHelp ol{margin:0;padding-right:18px;color:#dbe6f1;font-size:12.5px;line-height:1.9}
+#gateIosHelp .sh{display:inline-block;width:15px;height:15px;vertical-align:-3px;stroke:#8fd0ff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#overlay{z-index:400!important}
+</style>
+<script>
+/* v465: زر التثبيت على الآيفون بيفتح الخطوات جوه نفس الكارت (سفاري مابيسمحش للصفحة تثبّت نفسها) */
+(function(){
+  function isIOS(){var ua=navigator.userAgent||'';return /iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+  function inApp(){var ua=navigator.userAgent||'';return /(FBAN|FBAV|Instagram|Line\/|Twitter|Telegram|MicroMessenger|Snapchat|Pinterest|musical_ly)/i.test(ua);}
+  function standalone(){try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}catch(e){return false;}}
+  var SHARE='<svg class="sh" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="M8 8l4-4 4 4"/><path d="M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>';
+  function helpHTML(){
+    if(inApp()){
+      return '<b>افتح الرابط في سفاري الأول</b><div style="color:#dbe6f1;font-size:12.5px;line-height:1.85">أنت فاتح الصفحة جوه تطبيق تاني. دوس زرار المشاركة '+SHARE+' واختار «فتح في Safari»، وبعدها ثبّت من هناك.</div>';
+    }
+    return '<b>تثبيت على الآيفون — ٣ خطوات</b><ol>'
+      +'<li>دوس زرار المشاركة '+SHARE+' اللي تحت في سفاري.</li>'
+      +'<li>اختار «إضافة إلى الشاشة الرئيسية».</li>'
+      +'<li>دوس «إضافة» فوق على اليمين.</li></ol>';
+  }
+  function showHelp(){
+    var g=document.getElementById('installGate');
+    if(g && getComputedStyle(g).display==='none') g.style.display='flex';
+    if(!g) return;
+    var b=document.getElementById('gateIosHelp');
+    if(!b){ b=document.createElement('div'); b.id='gateIosHelp'; g.appendChild(b); }
+    b.innerHTML=helpHTML(); b.className='on';
+    try{ b.scrollIntoView({block:'nearest'}); }catch(e){}
+  }
+  document.addEventListener('click',function(ev){
+    if(!isIOS()||standalone()) return;
+    var t=ev.target&&ev.target.closest?ev.target.closest('#gateInstall,#installBtn'):null;
+    if(!t) return;
+    ev.preventDefault(); ev.stopPropagation();
+    if(ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+    showHelp();
+  },true);
+  window.dsokyIosInstallHelp=showHelp;
 })();
 </script>
 </body>
