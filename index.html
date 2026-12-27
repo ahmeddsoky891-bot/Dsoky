@@ -25648,6 +25648,92 @@ html.bw #cr a{color:#1b64a8!important}
   window.__qbInCad=inCad;
 })();
 </script>
+<style id="cadSafeCSS">
+#cadExitFloat{display:none;position:fixed;left:50%;transform:translateX(-50%);z-index:2147483000;
+ width:30px;height:30px;border-radius:50%;background:#8e2436;border:1px solid #c2405a;color:#fff;
+ font:800 15px system-ui,Tahoma,sans-serif;line-height:28px;text-align:center;padding:0;opacity:.92;
+ box-shadow:0 2px 8px #0008;pointer-events:auto}
+body.cadmode #cadExitFloat{display:block}
+body.cadmode{overflow:hidden!important;overscroll-behavior:none}
+</style>
+<script>
+/* v462 hotfix: مفيش قفل تاني في صفحة الأوتوكاد — أعلى مساحة آمنة مضمونة + زرار خروج عايم + زر الرجوع */
+(function(){
+  var FLOOR=44;
+  function envSat(){
+    var d=document.createElement('div');
+    d.style.cssText='position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);pointer-events:none;opacity:0';
+    document.body.appendChild(d); var v=d.getBoundingClientRect().height; d.remove(); return v||0;
+  }
+  function nativeSat(){
+    try{
+      var f=null;
+      if(window.Android){
+        if(typeof Android.statusBarHeight==='function') f=Android.statusBarHeight;
+        else if(typeof Android.getStatusBarHeight==='function') f=Android.getStatusBarHeight;
+      }
+      if(!f) return 0;
+      var h=+f()||0;
+      if(h>90) h=h/(window.devicePixelRatio||1);
+      return h>0?h:0;
+    }catch(e){ return 0; }
+  }
+  function shell(){
+    try{
+      return !!window.Android
+        || window.matchMedia('(display-mode:standalone)').matches
+        || window.matchMedia('(display-mode:fullscreen)').matches
+        || navigator.standalone===true
+        || /;\s*wv\)/i.test(navigator.userAgent||'');
+    }catch(e){ return false; }
+  }
+  function applySat(){
+    var e=envSat(), n=nativeSat(), sat=Math.max(e,n);
+    if(sat<1 && shell()) sat=FLOOR;
+    if(sat>0) document.documentElement.style.setProperty('--sat', Math.round(sat)+'px');
+    return sat;
+  }
+  function cadLayout(){
+    if(!document.body.classList.contains('cadmode')) return;
+    var top=document.getElementById('cadpgTop'), tools=document.getElementById('cadpgTools'), f=document.getElementById('cadExitFloat');
+    var h=(top?top.getBoundingClientRect().height:0)+(tools?tools.getBoundingClientRect().height:0);
+    if(f) f.style.top=Math.round(h+6)+'px';
+    try{ if(typeof layout==='function') layout(); }catch(e){}
+  }
+  function doExit(){
+    try{
+      var x=document.getElementById('cadpgExit');
+      if(x){ x.click(); if(!document.body.classList.contains('cadmode')) return; }
+    }catch(e){}
+    try{ if(typeof exitCad==='function'){ exitCad(); if(!document.body.classList.contains('cadmode')) return; } }catch(e){}
+    try{ document.body.classList.remove('cadmode'); if(typeof layout==='function') layout(); }catch(e){}
+  }
+  function boot(){
+    applySat();
+    if(!document.getElementById('cadExitFloat')){
+      var b=document.createElement('button');
+      b.id='cadExitFloat'; b.type='button'; b.title='خروج'; b.setAttribute('aria-label','خروج من صفحة الأوتوكاد');
+      b.textContent='✕';
+      b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); doExit(); });
+      (document.getElementById('cadpg')||document.body).appendChild(b);
+    }
+    var mo=new MutationObserver(function(){
+      if(document.body.classList.contains('cadmode')){
+        try{ if(!(history.state&&history.state.dsokyCad)) history.pushState({dsokyCad:1},''); }catch(e){}
+      }
+      applySat(); setTimeout(cadLayout,30);
+    });
+    mo.observe(document.body,{attributes:true,attributeFilter:['class']});
+    window.addEventListener('popstate',function(){
+      if(document.body.classList.contains('cadmode')) doExit();
+    });
+    window.addEventListener('resize',function(){ applySat(); cadLayout(); });
+    window.addEventListener('orientationchange',function(){ setTimeout(function(){ applySat(); cadLayout(); },250); });
+    cadLayout();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+})();
+</script>
 </body>
 
 
