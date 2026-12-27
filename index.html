@@ -2745,6 +2745,21 @@ window.__fitAll=function(){
     draw();
   }catch(e){}
 };
+function showBoardNow(){
+  /* ملف DXF فيه نقط بس: نعرضها كنقط مساحية من غير زرار «نقاط» */
+  try{
+    if(!points.length && shapes.some(function(s){return s.kind==='point'&&s.p;}) && shapes.every(function(s){return s.kind==='point'||s.kind==='text';})){
+      points=shapes.filter(function(s){return s.kind==='point'&&s.p;}).map(function(s,i){ return {x:s.p[0],y:s.p[1],z:null,name:i+1,desc:null,layer:s.layer}; });
+      shapes=shapes.filter(function(s){return s.kind!=='point';});
+      window.__ptXOn=true; buckets=null; snapIdx=null;
+      points.forEach(function(p){ layers.set(ptLayerOf(p),true); });
+      info.textContent=points.length+' نقطة';
+      if(window.cadpgLayers) window.cadpgLayers();
+    }
+  }catch(e){}
+  var go=function(){ try{ layout(); }catch(e){} try{ fit(); }catch(e){} try{ draw(); }catch(e){} };
+  go(); setTimeout(go,150); setTimeout(go,500);
+}
 function fit(){
   computeBounds();
   if(!bounds) return;
@@ -6335,8 +6350,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=469;
-var APP_TAG='w86';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=471;
+var APP_TAG='w88';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -8270,6 +8285,9 @@ function enterCadTab(keepView){
   setDrawToolSafe('line');
   setTimeout(function(){ layout(); try{ if(!keepView || !view || !view.scale) fit(); else draw(); }catch(e){ } },60);
 }
+document.addEventListener('click',function(ev){
+  var t=ev.target; if(t && t.id!=='fileDxf' && !(t.closest&&t.closest('#bdNew'))) window.__replaceBoard=false;
+},true);
 function boardIsOpen(){ try{ return !!((shapes&&shapes.length)||(points&&points.length)||(drawn&&drawn.length)); }catch(e){ return false; } }
 /* w65: دوس «اوتوكاد» وفيه لوحة مفتوحة ← يكمل في اللوحة دي / يختار لوحة جديدة / يقفل اللوحة (شاشة فاضية) */
 function askBoardAction(){
@@ -8288,7 +8306,8 @@ function askBoardAction(){
   function shut(){ if(d.parentNode) d.parentNode.removeChild(d); }
   d.addEventListener('click',function(ev){ if(ev.target===d) shut(); });     /* دوسة برّه = رجوع زي ما هو */
   document.getElementById('bdKeep').addEventListener('click',function(){ shut(); enterCadTab(true); });
-  document.getElementById('bdNew').addEventListener('click',function(){ shut(); try{ document.getElementById('fileDxf').click(); }catch(e){} });
+  document.getElementById('bdNew').addEventListener('click',function(){ shut(); try{ var f=document.getElementById('fileDxf'); f.value=''; f.click(); window.__replaceBoard=true; }catch(e){} });
+
   document.getElementById('bdClose').addEventListener('click',function(){
     shut();
     try{ history=[]; clearBoard(); drawn=[]; try{ saveDrawn(); }catch(e2){} }catch(e){}
@@ -8613,7 +8632,7 @@ document.getElementById('fileDxf').addEventListener('change',ev=>{
         } else {
           toast((asDwg?'اتحوّل من DWG — ':'')+"اتحمّلت "+shapes.length+" عنصر");
         }
-        try{ window.__fitAll(); }catch(eF){} try{ if(!view.scale||!isFinite(view.scale)) fit(); }catch(eF2){} draw();
+        showBoardNow();
         window.appErrHide&&appErrHide();
         var _cap = _gzOk()? 40000000 : 8000000;
         if(txt.length < _cap){
@@ -8661,6 +8680,9 @@ function importPointsText(txt,fname){
   snap();
   window.__ptXOn=true;   /* w62: ملف نقط جديد = علامة × ترجع تظهر */
   points=parsePoints(txt); surface=null; contours=null; profLine=null; snapIdx=null;
+  /* v471: ملف النقط مش لوحة — «اختيار لوحة جديدة» وبعدها ملف نقط = النقط بتتحط على اللوحة المفتوحة
+     (المسح بيحصل بس لما اللي بيتحمّل يكون رسمة DXF/DWG) */
+  window.__replaceBoard=false;
   try{ if(!layers || !layers.set) layers=new Map(); }catch(e){}
   /* ملف جديد = كل طبقات النقط ظاهرة */
   try{ for(var _lk=0;_lk<points.length;_lk++){ layers.set(ptLayerOf(points[_lk]), true); } }catch(e){}
@@ -8675,7 +8697,7 @@ function importPointsText(txt,fname){
   }catch(e){}
   try{ draw(); }catch(e){}
   try{ if(window.cadpgLayers) window.cadpgLayers(); }catch(e){}   /* w66: لوحة الطبقات تعرض طبقات النقط على طول */
-  try{ window.__fitAll(); }catch(e){ try{ fit(); }catch(_e){} }
+  showBoardNow();
   return true;
 }
 document.getElementById('filePts').addEventListener('change',ev=>{
@@ -8764,7 +8786,7 @@ function applyDxfText(text,done){
         drawn=[]; loadDrawn();
         points=[]; surface=null; contours=null; profLine=null; window.__ptInfo=null;   /* v468: لوحة جديدة = من غير نقط اللوحة القديمة */
         window.__prevDraw=null; try{ sampleExitShow(false); }catch(e){}
-        refreshInfo(); try{ window.__fitAll(); }catch(eF){} try{ if(!view.scale||!isFinite(view.scale)) fit(); }catch(eF2){} draw();
+        refreshInfo(); showBoardNow();
         busyHide();
         try{ localStorage.removeItem('dsoky_opening'); }catch(e){}
         if(typeof done==='function') done();
@@ -25912,8 +25934,8 @@ body.cadmode{overflow:hidden!important;overscroll-behavior:none}
     var n=0;
     var iv=setInterval(function(){
       n++;
-      var grew = (kind==='pts') ? (points.length>basePts) : (shapes.length>baseShapes);
-      if(grew || n>70){
+      var grew = (points!==basePts && points.length>0) || (shapes!==baseShapes && shapes.length>0);
+      if(grew || n>1000){
         clearInterval(iv);
         if(!grew) return;
         try{ if(!document.body.classList.contains('cadmode') && typeof enterCadTab==='function') enterCadTab(true); }catch(e){}
@@ -25958,9 +25980,9 @@ body.cadmode{overflow:hidden!important;overscroll-behavior:none}
       ctxCad=inCad; ctxDlg=pick;     /* جاي من الأوتوكاد أو من دايلوج «فيه لوحة مفتوحة»؟ */
       if(!pick && !inCad) return;      /* فتح عادي من الشاشة الرئيسية: ماندخلش الأوتوكاد غصب */
       pick=false;
-      var bs=0,bp=0;
-      try{ bs=shapes.length; }catch(e){}
-      try{ bp=points.length; }catch(e){}
+      var bs=null,bp=null;
+      try{ bs=shapes; }catch(e){}
+      try{ bp=points; }catch(e){}
       watch(id==='filePts'?'pts':'dxf', bs, bp);
     });
   });
@@ -26032,7 +26054,7 @@ body.cadmode{overflow:hidden!important;overscroll-behavior:none}
   var saved=null, split=false, pendingPick=false, rendering=false, paneB=null, tags=null;
   function cvEl(){ return document.getElementById('cv'); }
   function grab(){
-    return {shapes:shapes,fills:fills,inserts:inserts,drawn:drawn,points:points,view:view,history:history,
+    return {shapes:shapes,fills:fills,inserts:inserts,drawn:drawn,points:points,view:Object.assign({},view),history:history,
             currentName:currentName,collected:collected,measurePts:measurePts,bounds:bounds,
             ptLayerCol:window.__ptLayerCol,layers:new Map(layers)};
   }
@@ -26040,6 +26062,8 @@ body.cadmode{overflow:hidden!important;overscroll-behavior:none}
     shapes=o.shapes; fills=o.fills; inserts=o.inserts; drawn=o.drawn; points=o.points; view=o.view;
     history=o.history; currentName=o.currentName; collected=o.collected; measurePts=o.measurePts;
     bounds=o.bounds; window.__ptLayerCol=o.ptLayerCol; layers=new Map(o.layers);
+    /* v470: فهارس الرسم (buckets) بتتبني للوحة اللي على الشاشة — لازم تتبني تاني للوحة اللي رجعناها */
+    try{ buckets=null; snapIdx=null; }catch(e){}
   }
   function ensureB(){
     if(paneB) return paneB;
@@ -26077,9 +26101,9 @@ body.cadmode{overflow:hidden!important;overscroll-behavior:none}
     var x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
     function add(x,y){ if(isFinite(x)&&isFinite(y)){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } }
     try{ (shapes||[]).forEach(function(sh){ if(!sh) return; var q=sh.pts;
-      if(q){ for(var i=0;i+1<q.length;i+=2) add(q[i],q[i+1]); } else if(sh.p){ add(sh.p[0],sh.p[1]); } }); }catch(e){}
+      if(q){ for(var i=0;i<q.length;i++) add(q[i][0],q[i][1]); } else if(sh.c){ add(sh.c[0]-(sh.r||0),sh.c[1]-(sh.r||0)); add(sh.c[0]+(sh.r||0),sh.c[1]+(sh.r||0)); } else if(sh.p){ add(sh.p[0],sh.p[1]); } }); }catch(e){}
     try{ (points||[]).forEach(function(q){ if(q) add(q.x,q.y); }); }catch(e){}
-    try{ (drawn||[]).forEach(function(d){ if(d&&d.pts){ for(var i=0;i+1<d.pts.length;i+=2) add(d.pts[i],d.pts[i+1]); } }); }catch(e){}
+    try{ (drawn||[]).forEach(function(d){ if(d&&d.pts){ for(var i=0;i<d.pts.length;i++) add(d.pts[i][0],d.pts[i][1]); } }); }catch(e){}
     if(!(x1>x0)||!(y1>y0)) return false;
     var el=cvEl(); if(!el) return false;
     var w=el.clientWidth||el.width, h=el.clientHeight||el.height;
@@ -26090,33 +26114,33 @@ body.cadmode{overflow:hidden!important;overscroll-behavior:none}
     return true;
   }
   function paintB(){
-    if(!split||!saved||!paneB) return;
-    var c=cvEl(); if(!c) return;
-    layoutSplit();
-    var live=grab();
-    try{
-      put(saved);
-      try{ if(typeof resize==='function') resize(); }catch(e){}
-      try{ if(!fullFit() && typeof fit==='function') fit(); }catch(e){}
-      try{ draw(); }catch(e){}
-      var g=paneB.getContext('2d');
-      g.clearRect(0,0,paneB.width,paneB.height);
-      try{ g.drawImage(c,0,0,c.width,c.height,0,0,paneB.width,paneB.height); }catch(e){}
-    }finally{
-      put(live);
-      try{ if(typeof resize==='function') resize(); }catch(e){}
-      try{ if(typeof fit==='function') fit(); }catch(e){}
-      try{ draw(); }catch(e){}
-    }
-  }
-  function swap(){
+  if(!split||!saved||!paneB||rendering) return;
+  var c=cvEl(); if(!c) return;
+  rendering=true;
+  layoutSplit();
+  var live=grab();
+  try{
+    put(saved);
+    if(!fullFit()) fit();
+    draw();
+    var g=paneB.getContext('2d');
+    g.clearRect(0,0,paneB.width,paneB.height);
+    g.drawImage(c,0,0,c.width,c.height,0,0,paneB.width,paneB.height);
+  }catch(e){}
+  finally{ put(live); try{ draw(); }catch(e){} rendering=false; }
+}
+var paintT=null;
+function refresh(){
+  clearTimeout(paintT);
+  paintT=setTimeout(function(){ if(!split) return; layoutSplit(); try{ resize(); }catch(e){} paintB(); },120);
+}
+function swap(){
     if(!split||!saved) return;
     var live=grab();
     put(saved);
-    saved=live;
-    try{ if(typeof layout==='function') layout(); }catch(e){}
-    try{ draw(); }catch(e){}
-    paintB();
+  saved=live;
+  try{ draw(); }catch(e){}
+  refresh();
     try{ toast('بقيت على '+(currentName||'اللوحة')); }catch(e){}
   }
   function enterSplit(){
@@ -26124,8 +26148,9 @@ body.cadmode{overflow:hidden!important;overscroll-behavior:none}
     split=true;
     ensureB();
     layoutSplit();
-    paintB();
-    var b=document.getElementById('cadSplitBtn'); if(b){ b.classList.add('on'); var sp=b.querySelector('span'); if(sp) sp.textContent='لوحة واحدة'; }
+  try{ resize(); fit(); }catch(e){}
+  paintB();
+  var b=document.getElementById('cadSplitBtn'); if(b){ b.classList.add('on'); var sp=b.querySelector('span'); if(sp) sp.textContent='لوحة واحدة'; }
   }
   function exitSplit(){
     if(!split) return;
@@ -26145,23 +26170,22 @@ body.cadmode{overflow:hidden!important;overscroll-behavior:none}
       var has=false; try{ has=(shapes&&shapes.length)||(points&&points.length)||(drawn&&drawn.length); }catch(e){}
       if(!has){ try{ toast('افتح لوحة الأول وبعدين اختار اللوحة التانية'); }catch(e){} return; }
       saved=grab(); pendingPick=true;
-      try{ var f=document.getElementById('fileDxf'); if(f){ f.value=''; f.click(); } }catch(e){}
+      try{ var f=document.getElementById('fileDxf'); if(f){ f.value=''; f.click(); window.__replaceBoard=true; } }catch(e){}
     });
     var f=document.getElementById('fileDxf');
     if(f) f.addEventListener('change',function(){
-      if(!pendingPick) return;
-      var n=0, base=0; try{ base=shapes.length; }catch(e){}
-      var iv=setInterval(function(){
-        n++;
-        var grew=false; try{ grew=shapes.length!==base; }catch(e){}
-        if(grew||n>60){ clearInterval(iv); pendingPick=false; if(grew){ enterSplit(); } else { saved=null; } }
-      },120);
-    });
-    var _d=draw;
-    draw=function(){ var r=_d.apply(this,arguments); if(split&&!rendering){ rendering=true; try{ paintB(); }catch(e){} finally{ rendering=false; } } return r; };
-    window.addEventListener('resize',function(){ if(split) setTimeout(layoutSplit,120); });
+    if(!pendingPick) return;
+    var n=0, bs=shapes, bp=points;
+    var iv=setInterval(function(){
+      n++;
+      var grew=(shapes!==bs&&shapes.length>0)||(points!==bp&&points.length>0);
+      if(grew||n>1000){ clearInterval(iv); pendingPick=false; if(grew){ enterSplit(); } else { saved=null; } }
+    },120);
+  });
+  if(f) f.addEventListener('cancel',function(){ pendingPick=false; });
+  window.addEventListener('resize',function(){ refresh(); });
     var _l=layout;
-    layout=function(){ var r=_l.apply(this,arguments); if(split) setTimeout(layoutSplit,60); return r; };
+    layout=function(){ var r=_l.apply(this,arguments); if(split&&!rendering) refresh(); return r; };
     window.__dsokySplit={on:enterSplit,off:exitSplit,isOn:function(){return split;},__saved:function(){return saved;},__paint:function(){paintB();}};
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
