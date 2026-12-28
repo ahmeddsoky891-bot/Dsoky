@@ -6593,8 +6593,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=496;
-var APP_TAG='w116';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=497;
+var APP_TAG='w117';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -11621,7 +11621,7 @@ window.__civAr={
  'Layer Properties':'خصائص الطبقات','Layer Off':'إطفاء طبقة','Freeze':'تجميد','Lock':'قفل',
  'Paste':'لصق','Match Properties':'نسخ الخصائص',
  'Text':'نص','Dimension':'بعد','Numbering':'ترقيم','Table':'جدول',
- 'Level Book':'جدول الميزان','Traverse Adjustment':'تصحيح الترافيرس',
+ 'Level Book':'جدول الميزان','Traverse Adjustment':'تصحيح الترافيرس','Traverse from Points':'ترافيس من النقط','Points from Drawing':'نقط من الرسمة',
  'Station Labels':'تسمية المحطات','Segment Labels':'تسمية الأضلاع',
  'Quantity Report':'تقرير كميات','QTO Table':'جدول كميات','Cut & Fill':'حفر وردم',
  'Full Report':'تقرير كامل','Cross Sections':'مقاطع عرضية','Design vs Site':'تصميم مقابل موقع',
@@ -11667,7 +11667,7 @@ function civilPanel(){
   h+='</div>';
   if(cur==='home'){
     h+=grp('Palettes','#8fd0ff',[['Toolspace','more'],['Project Explorer','pe'],['لوحة جديدة','sheetnew'],['رسوماتي','sheetlib']]);
-    h+=grp('Create Ground Data','#7ee0a2',[['Points','pts'],['Surfaces','surf'],['Surface Analysis','surfanal'],['Feature Line','fl'],['Grading','grade'],['Traverse','traverse'],['Traverse Adjustment','travadj'],['Level Book','lvlbook'],['Breaklines','brk']]);
+    h+=grp('Create Ground Data','#7ee0a2',[['Points','pts'],['Points from Drawing','ptfromdwg'],['Surfaces','surf'],['Surface Analysis','surfanal'],['Feature Line','fl'],['Grading','grade'],['Traverse','traverse'],['Traverse from Points','travpts'],['Traverse Adjustment','travadj'],['Level Book','lvlbook'],['Breaklines','brk']]);
     h+=grp('Create Design','#8fe0e8',[['Parcel','parcel'],['Alignment','so'],['Curve','curve'],['Profile','prof'],['Profile from Polyline','profpoly'],['Assembly','assembly'],['Corridor','corridor'],['Pipe Network','pipes'],['Grading','grade'],['Intersections','int']]);
     h+=grp('Profile & Section Views','#8fe0e8',[['Profile View','prof'],['Profile from Polyline','profpoly'],['Sample Lines','xsec'],['Section Views','xsec']]);
     h+=grp('Draw','#ffd166',[['Line','tool:خط'],['Line by Bearing','cogo'],['Polyline','tool:بولي لاين'],['Circle','tool:دائرة'],['Arc','tool:قوس'],['Rectangle','tool:مستطيل']]);
@@ -11690,7 +11690,7 @@ function civilPanel(){
     h+=grp('View','#8fd0ff',[['3D View','tool:منظور'],['Zoom Fit','tool:ملاءمة'],['Zoom In','tool:تكبير'],['Zoom Out','tool:تصغير'],['Pan','tool:تحريك العرض']]);
     h+=grp('Palettes','#c4a7ff',[['Project Explorer','pe'],['Layers','tool:طبقات']]);
   } else if(cur==='survey'){
-    h+=grp('نقط وقياسات','#7ee0a2',[['Points CSV/GSI','pts'],['Point Table','pttable'],['Stakeout','tool:توقيع النقاط'],['Station / Offset','so'],['Line by Bearing','cogo']]);
+    h+=grp('نقط وقياسات','#7ee0a2',[['Points CSV/GSI','pts'],['Points from Drawing','ptfromdwg'],['Point Table','pttable'],['Traverse from Points','travpts'],['Stakeout','tool:توقيع النقاط'],['Station / Offset','so'],['Line by Bearing','cogo']]);
     h+=grp('حسابات مساحية','#8fd0ff',[['Traverse','traverse'],['Traverse Adjustment','travadj'],['Level Book','lvlbook'],['Grid Levelling','gridlev'],['Global Point','globalpoint'],['Levels','tool:حاسبة المناسيب'],['Area Takeoff','tool:حصر المساحات'],['Design vs Site','cmp']]);
     h+=grp('سطح ومقاطع','#8fe0e8',[['Surfaces','surf'],['Feature Line','fl'],['Sections','xsec'],['Profile','prof']]);
   } else if(cur==='rail'){
@@ -11751,6 +11751,8 @@ document.addEventListener('click',function(ev){
   if(k==='int'){ try{ closePanel(); }catch(e){} intRun(); return; }
   if(k==='grade'){ try{ closePanel(); }catch(e){} gradeRun(); return; }
   if(k==='traverse'){ try{ closePanel(); }catch(e){} travPanel(); return; }
+  if(k==='travpts'){ try{ closePanel(); }catch(e){} travPtsPanel(); return; }
+  if(k==='ptfromdwg'){ try{ closePanel(); }catch(e){} ptsFromDwgRun(); return; }
   if(k==='pipes'){ try{ closePanel(); }catch(e){} pipeRun(); return; }
   if(k==='assembly'){ try{ closePanel(); }catch(e){} asmPanel(); return; }
   if(k==='corridor'){ try{ closePanel(); }catch(e){} corrRun(); return; }
@@ -15384,6 +15386,8 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
     T('مستكشف الرسمة','Project Explorer',['PE','PROJECTEXPLORER','مستكشف'],function(){ if(typeof pePanel==='function') pePanel(); },'مستكشف الرسمة project explorer عناصر'),
     T('تصحيح الترافيرس','Traverse Adjustment',['TADJ','BOWDITCH','تصحيح ترافيرس','ترافيرس','ترافريس','تصحيح الترافريس'],function(){ if(typeof tadjPanel==='function') tadjPanel(); },'تصحيح الترافيرس بولدتش bowditch توزيع الخطا الزاويه','١. اكتب E و N لنقطة البداية. ٢. لو عندك إحداثيات النهاية المعروفة اكتبها (اختياري) عشان تشوف خطأ القفل. ٣. في المربع الكبير اكتب كل ضلع في سطر: الزاوية من الشمال ثم المسافة. ٤. دوس «احسب وصحّح» — هيطلعلك تصحيح بولدتش لكل نقطة، وتقدر تصدّره CSV.'),
     T('الترافرس','Traverse',['TRAVERSE','ترافيرس','ترافرس','ترافريس'],function(){ if(typeof travPanel==='function') travPanel(); },'ترافرس traverse مضلع مساحي اطوال وزوايا','١. اكتب إحداثيات نقطة البداية. ٢. اكتب كل ضلع: الزاوية من الشمال والمسافة. ٣. دوس «احسب» — يطلعلك إحداثيات كل نقطة وخطأ القفل. ٤. «ارسم» يرسم الترافرس، و«CSV» يصدّره.'),
+    T('ترافيس من النقط','Traverse from Points',['TRAPTS','ترافيس','ترافيس من النقط','قفل ترافيس','تقفيل ترافيس','ريبورت ترافيس','traverse report'],function(){ if(typeof travPtsPanel==='function') travPtsPanel(); },'ترافيس من نقط الرسمة قفل تقفيل ريبورت زوايا اطوال مساحة','١. حمّل ملف النقط أو حوّل نقط الرسمة لنقط مساحية. ٢. «Civil 3D» ← Home ← Traverse from Points (أو تاب «قياس»). ٣. دوس على نقط الثوابت بالترتيب حوالين الموقع، أو اختارها من الرسمة. ٤. «احسب وقفل الترافيس» — الأطوال والاتجاهات والزوايا وخطأ الإغلاق والمساحة. ٥. «ارسم الترافيس على الرسمة» و«الريبورت» (TXT) و«CSV».'),
+    T('نقط من الرسمة','Points from Drawing',['PTFROMDWG','نقط من الرسمة','تحويل النقط','نقط مساحية','POINT','cogo points'],function(){ if(typeof ptsFromDwgRun==='function') ptsFromDwgRun(); },'تحويل نقط الرسمة لنقط مساحية point cogo ضغطة','١. افتح رسمة فيها نقط (POINT) من الأوتوكاد. ٢. «Civil 3D» ← Home ← Points from Drawing (أو تاب «قياس» ← «نقط من الرسمة»). ٣. كل نقطة بتتحول لنقطة مساحية برقم في جدول النقط، من غير تكرار، وتتصدّر CSV.'),
     T('تحليل السطح','Surface Analysis',['SURFANAL','ANALYSIS'],function(){ if(typeof surfAnalyzePanel==='function') surfAnalyzePanel(); },'تحليل السطح مناسيب ميل اتجاه arrows'),
     T('Breaklines','Breaklines',['BREAK','BREAKLINES'],function(){ if(typeof breakPanel==='function') breakPanel(); },'breaklines حدود السطح كسر المثلثات'),
     T('جدول النقط','Point Table',['PTTABLE','POINTS'],function(){ if(typeof ptTablePanel==='function') ptTablePanel(); },'جدول النقط نقط احداثيات منسوب'),
@@ -15685,6 +15689,13 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
         return;
       case 'spline':
         f.pts.push(w); note('نقطة '+(f.pts.length)+' — كمّل أو دوس «تم»',1800);
+        return;
+      case 'travpt':
+        /* v497: نقط الترافيس — بنسنبها لأقرب نقطة مساحية قبل ما تتضاف */
+        var qw=w;
+        try{ var sq=window.__travSnap?window.__travSnap(w[0],w[1]):null; if(sq&&isFinite(sq[0])&&isFinite(sq[1])) qw=[sq[0],sq[1]]; }catch(e){}
+        f.pts.push(qw);
+        try{ if(window.__travPickAdd) window.__travPickAdd(qw); }catch(e){}
         return;
       case 'array':
         if(f.step===0){
@@ -16120,6 +16131,7 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
       done(); note('اتعملت مجموعة من '+f.list.length+' عنصر',2200); endFlow(); return;
     }
     if(f.id==='dimbase'||f.id==='dimcont'){ note('خلصت الأبعاد',1600); endFlow(); return; }
+    if(f.id==='travpt'){ var tp=f.pts.slice(); endFlow(); try{ if(window.__travPickDone) window.__travPickDone(tp); }catch(e){} return; }
     endFlow();
   }
 
@@ -16604,6 +16616,12 @@ function dxfText(){
   try{ window.__pickWith=pickWith; window.__pickPoints=pickPoints; }catch(e){}
   function pickPoints(n,msg,cb){ beginFlow('pickpt',msg); FLOW.need=n; FLOW.cb=cb; }
   function pickMany(n,msg,cb){ beginFlow('pick2',msg); FLOW.need=n; FLOW.cb=cb; }
+  /* v497: اختيار نقط الترافيس من الرسمة — دوسة بدون «تأكيد النقطة»، و«تم» يخلص */
+  function travPickStart(msg){
+    beginFlow('travpt', msg||'دوس على نقط الترافيس بالترتيب');
+    try{ FLOW.now=true; FLOW.pts=[]; }catch(e){}
+  }
+  try{ window.__travPickStart=travPickStart; }catch(e){}
 
   /* ---------- أدوات بتنتقي عنصر ---------- */
   var PAL=['#ff3b30','#ff9500','#ffcc00','#34c759','#00c7be','#32ade6','#007aff','#5856d6','#af52de','#ff2d95','#a2845e','#ffffff','#c7ccd4','#8e8e93','#1c1c1e','#00ff00'];
@@ -17572,6 +17590,8 @@ window.__dwgConv=function(ab){
     ['صورة على النقطة','صورة على النقطة'],
     ['صور الموقع','صور الموقع'],
     ['نقطة التعريف','إحداثيات نقطة'],
+    ['ترافيس من النقط','ترافيس من النقط'],
+    ['نقط من الرسمة','نقط من الرسمة'],
     ['المسافة','قياس'],
     ['مستمر','قياس'],
     ['الزاوية','@angle'],
@@ -21266,6 +21286,10 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
      a:'زرار «القمر الصناعي» في الشريط اللي فوق، جنب زرار أبيض وأسود. بيعرض الرسمة على الصورة الجوية في مكانها الحقيقي.',e:'The «القمر الصناعي» button in the top bar, next to the black-and-white button.',run:'sat'},
     {n:'مجسم 3D والحصر',k:'3d مجسم مبنى حصر واجهات mass',
      a:'زرار «مجسم 3D» في آخر الشريط اللي تحت (جنبه الحصر). فيه تابات: المجسم 3D، الرفع، الحصر، التصدير.',e:'The «مجسم 3D» button at the end of the bottom bar.',run:'3d'},
+    {n:'ترافيس من النقط',k:'ترافيس traverse ترافرس تقفيل قفل ريبورت زوايا اطوال مساحة control points',
+     a:'«Civil 3D» ← Home ← «Traverse from Points» (أو تاب «قياس» ← «ترافيس من النقط»). تختار نقط الثوابت بالترتيب من اللستة أو من الرسمة، وتدوس «احسب وقفل الترافيس»، ويطلعلك الأطوال والاتجاهات والزوايا وخطأ الإغلاق والمساحة، وتقدر ترسمه على الرسمة وتصدّر ريبورت TXT وCSV.',e:'«Civil 3D» ← Home ← Traverse from Points, or the «قياس» tab ← «ترافيس من النقط».',run:'civil'},
+    {n:'نقط من الرسمة',k:'نقط من الرسمة تحويل نقط مساحية point cogo',
+     a:'«Civil 3D» ← Home ← «Points from Drawing» (أو تاب «قياس» ← «نقط من الرسمة»). كل عناصر POINT في الرسمة بتتحول لنقط مساحية بأرقام في جدول النقط مرة واحدة.',e:'«Civil 3D» ← Home ← Points from Drawing.',run:'civil'},
     {n:'تصحيح الترافيرس',k:'ترافيرس traverse تصحيح ترافرس',
      a:'تاب «Civil 3D» تحت ← Home ← Traverse، وكمان تاب «قياس» ← «تصحيح الترافيرس» (بولدتش / ترانزيت / توزيع متساوي).',e:'«Civil 3D» tab ← Home ← Traverse, or the «قياس» tab ← «تصحيح الترافيرس».',run:'civil'},
     {n:'جدول الميزان (حاسبة المناسيب)',k:'ميزان ليفل level ميزانيه مناسيب حاسبه',
@@ -32481,6 +32505,712 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
     }catch(e){ try{ toast('مش قادر أسأل عن المسافة'); }catch(e2){} }
     return {count:lines.length, shapes:sel.length};
   };
+})();
+
+</script>
+<script>
+/* ===== v497: نقط من الرسمة + ترافيس من النقط (تقفيل + ريبورت) ===== */
+(function(){
+  var U=function(){ try{ return (typeof unitM==='number'&&unitM>0)?unitM:0.001; }catch(e){ return 0.001; } };
+  function PTS(){ try{ return (typeof points!=='undefined'&&points)?points:[]; }catch(e){ return []; } }
+  function f3(v,n){ return (isFinite(v)?v:0).toFixed(n==null?3:n); }
+  function azn(v){ v=v%360; if(v<0) v+=360; return v; }
+  function dms(v){ try{ return dmsStr(azn(v)); }catch(e){ return f3(v,4)+'\u00b0'; } }
+  /* زوايا من غير لف: مجموع زوايا ٦ نقط = 720\u00b0 */
+  function dmsA(v){
+    var sg=(v<0)?-1:1, x=Math.abs(v);
+    var d=Math.floor(x), mf=(x-d)*60, m=Math.floor(mf), s=(mf-m)*60;
+    if(s>=59.995){ s=0; m++; }
+    if(m>=60){ m=0; d++; }
+    return (sg<0?'-':'')+d+'\u00b0'+String(m).padStart(2,'0')+"'"+String(s.toFixed(0)).padStart(2,'0')+'"';
+  }
+  function dmsPlain(v){ return dmsA(v); }
+  function scr(){ try{ return (typeof view!=='undefined'&&view&&view.scale>0)?view.scale:1; }catch(e){ return 1; } }
+
+  /* ============ ١) نقط من الرسمة: كل عناصر POINT تتحول لنقط مساحية ============ */
+  function ptsFromDwg(){
+    var list=PTS(), src=[], i, j;
+    try{
+      for(i=0;i<shapes.length;i++){
+        var s=shapes[i];
+        if(s&&s.kind==='point'&&s.p&&isFinite(s.p[0])&&isFinite(s.p[1])) src.push(s);
+      }
+    }catch(e){}
+    if(!src.length){ toast('مفيش نقط (POINT) في الرسمة — النقط بتيجي من ملف DXF فيه POINT، أو ارسمها بأداة «نقطة»'); return; }
+    var maxN=0;
+    for(i=0;i<list.length;i++){ var nm=parseFloat(list[i].name); if(isFinite(nm)&&nm>maxN) maxN=Math.floor(nm); }
+    var added=0, dup=0;
+    for(i=0;i<src.length;i++){
+      var p=src[i].p, isDup=false;
+      for(j=0;j<list.length;j++){
+        if(Math.abs(list[j].x-p[0])<1e-7 && Math.abs(list[j].y-p[1])<1e-7){ isDup=true; break; }
+      }
+      if(isDup){ dup++; continue; }
+      maxN++;
+      list.push({x:p[0], y:p[1], z:null, name:String(maxN), desc:(src[i].layer||null), layer:(src[i].layer||null)});
+      added++;
+    }
+    try{ snapIdx=null; buckets=null; }catch(e){}
+    try{ window.__ptXOn=true; }catch(e){}
+    try{ if(typeof updateCadMsg==='function') updateCadMsg(); }catch(e){}
+    try{ draw(); }catch(e){}
+    if(!added) toast('كل النقط اللي في الرسمة موجودة في جدول النقط خلاص ('+dup+' نقطة)');
+    else toast('اتحوّل '+added+' نقطة مساحية'+(dup?(' · '+dup+' كانت موجودة قبل كده'):''));
+    try{ if(typeof ptTablePanel==='function') ptTablePanel(); }catch(e){}
+  }
+  window.__ptsFromDwg=ptsFromDwg;
+  window.ptsFromDwgRun=ptsFromDwg;
+
+  /* ============ ٢) ترافيس من النقط ============ */
+  var TV={list:[], method:'bowditch', mode:'pts', meas:[], res:null};
+  try{ var sv=JSON.parse(localStorage.getItem('dsoky_trav_opts')||'null'); if(sv&&sv.method) TV.method=sv.method; }catch(e){}
+  function tvSave(){ try{ localStorage.setItem('dsoky_trav_opts', JSON.stringify({method:TV.method})); }catch(e){} }
+
+  /* السناب وقت الاختيار من الرسمة: أقرب نقطة مساحية الأول، وبعدها رأس أي عنصر */
+  window.__travSnap=function(wx,wy){
+    var list=PTS(), best=null, bd=1e18;
+    var tolW=26/scr();
+    for(var i=0;i<list.length;i++){
+      var d=Math.hypot(list[i].x-wx, list[i].y-wy);
+      if(d<bd){ bd=d; best=list[i]; }
+    }
+    if(best && bd<=tolW) return [best.x,best.y];
+    try{
+      if(typeof nearestSnap==='function'){
+        var s=nearestSnap(wx,wy, 16/scr(), null);
+        if(s && isFinite(s[0])) return [s[0],s[1]];
+      }
+    }catch(e){}
+    return [wx,wy];
+  };
+
+  function tvStationName(q){
+    var list=PTS(), best=null, bd=1e18;
+    for(var i=0;i<list.length;i++){
+      var d=Math.hypot(list[i].x-q[0], list[i].y-q[1]);
+      if(d<bd){ bd=d; best=list[i]; }
+    }
+    if(best && bd<=1e-6) return (best.name==null?String(i+1):String(best.name));
+    return 'P'+(TV.list.length+1);
+  }
+
+  function tvAdd(q, nm){
+    if(!q||!isFinite(q[0])||!isFinite(q[1])) return false;
+    var last=TV.list[TV.list.length-1];
+    if(last && Math.abs(last.x-q[0])<1e-9 && Math.abs(last.y-q[1])<1e-9){ toast('النقطة دي متضافة قبل كده'); return false; }
+    if(TV.list.length>=80){ toast('٨٠ نقطة كفاية'); return false; }
+    var z=null, name=nm;
+    var list=PTS();
+    for(var i=0;i<list.length;i++){
+      if(Math.abs(list[i].x-q[0])<1e-7 && Math.abs(list[i].y-q[1])<1e-7){ if(name==null) name=String(list[i].name==null?(i+1):list[i].name); z=(isFinite(list[i].z)?list[i].z:null); break; }
+    }
+    if(name==null) name='P'+(TV.list.length+1);
+    TV.list.push({x:q[0], y:q[1], z:z, name:name});
+    TV.res=null;
+    return true;
+  }
+
+  window.__travPickAdd=function(q){
+    var nm=tvStationName(q);
+    var ok=tvAdd(q,nm);
+    try{
+      var t=document.getElementById('cadpgFlowTxt');
+      if(t) t.textContent='ترافيس: '+TV.list.length+' نقطة — كمّل بالترتيب أو دوس «تم»';
+    }catch(e){}
+    if(TV.live) liveRedraw();
+    return ok;
+  };
+  window.__travPickDone=function(){
+    if(TV.live){ return; }   /* liveDone بيقفل بنفسه */
+    tvPanel();
+    if(TV.list.length>=3) toast('تم اختيار '+TV.list.length+' نقطة — دوس «احسب وقفل الترافيس»');
+    else toast('اختارت '+TV.list.length+' نقطة — محتاج ٣ على الأقل');
+  };
+
+  /* ---------- شاشة الترافيس ---------- */
+  function mbtn(k,label){
+    var on=(TV.method===k);
+    return '<button data-tvp="m:'+k+'" style="flex:1;padding:7px 4px;border-radius:9px;border:1px solid '+(on?'#2f6fd0':'#2a3644')+';background:'+(on?'#2f6fd0':'#18202a')+';color:#e8eef5;font:600 11.5px system-ui">'+label+'</button>';
+  }
+  function tvPanel(){
+    var u=U(), list=PTS();
+    var h='<div class="card"><div class="ar" style="font-size:12.5px;color:#9fc6ea;line-height:1.85">'
+      +'اختار نقط الثوابت بالترتيب حوالين الموقع (عكس عقارب الساعة). آخر نقطة تقفل على أول نقطة، والبرنامج يحسب الأطوال والزوايا وخطأ الإغلاق والمساحة، ويطلعلك ريبورت زي الأوتوكاد.'
+      +'</div>'
+      +'<button class="primary" data-tvp="live" style="width:100%;margin-top:8px">اختار النقط على الرسمة (نقطة ورا نقطة)</button>'
+      +'<button data-tvp="list" style="width:100%;margin-top:6px">أو اختار من لستة النقط</button>';
+    if(!list.length){
+      h+='<div class="ar" style="font-size:11.5px;color:#ffd166;margin-top:8px;line-height:1.7">مفيش نقط في الرسمة. حمّل ملف نقط (نقاط CSV/GSI)، أو حوّل نقط الرسمة لنقط مساحية الأول.</div>'
+       +'<button data-tvp="conv" style="margin-top:6px;width:100%">حوّل نقط الرسمة لنقط مساحية</button>';
+    }
+    h+='</div>';
+
+    /* النقط المختارة */
+    h+='<div class="card" style="margin-top:7px"><div class="ar" style="font-size:12px;font-weight:700;color:#7ee0a2;margin-bottom:4px">'
+      +(TV.list.length?('النقط بالترتيب — '+TV.list.length+' نقطة'):'مفيش نقط مختارة')+'</div>';
+    if(TV.list.length){
+      h+='<div style="max-height:34vh;overflow-y:auto">';
+      for(var i=0;i<TV.list.length;i++){
+        var p=TV.list[i];
+        h+='<div style="display:flex;align-items:center;gap:6px;border-top:1px solid #1d2b38;padding:5px 2px">'
+          +'<span style="flex:0 0 22px;color:#7fd1ff;font-weight:700;font-size:11.5px;text-align:center">'+(i+1)+'</span>'
+          +'<span style="flex:0 0 52px;color:#ffd166;font-size:11.5px;font-weight:700">'+esc(String(p.name))+'</span>'
+          +'<span style="flex:1;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#cfe3f7">E '+f3(p.x*u)+'<br>N '+f3(p.y*u)+'</span>'
+          +'<button data-tvp="del:'+i+'" style="flex:0 0 auto;background:#3a1f24;border:1px solid #6b2b33;color:#ff9aa2;border-radius:8px;padding:5px 9px;font-size:12px">✕</button>'
+          +'</div>';
+      }
+      h+='</div>';
+      h+='<div style="display:flex;gap:6px;margin-top:8px">'
+        +'<button data-tvp="undo" style="flex:1">شيل آخر نقطة</button>'
+        +'<button data-tvp="clear" style="flex:1">امسح الكل</button></div>';
+    }
+    h+='</div>';
+
+    /* مصدر الترافيس + طريقة التصحيح */
+    var modes=[['pts','إحداثيات النقط'],['meas','أطوال مقاسة'],['reobs','آخر نقطة رصد تاني']];
+    h+='<div class="card" style="margin-top:7px"><div class="ar" style="font-size:11.5px;color:#8fa6bb;margin-bottom:6px">الترافيس من إيه</div>'
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap">'
+      +modes.map(function(m){ var on=((TV.mode||'pts')===m[0]);
+        return '<button data-tvp="md:'+m[0]+'" style="flex:1 1 30%;padding:7px 4px;border-radius:9px;border:1px solid '+(on?'#2f6fd0':'#2a3644')+';background:'+(on?'#2f6fd0':'#18202a')+';color:#e8eef5;font:600 11px system-ui">'+m[1]+'</button>'; }).join('')
+      +'</div>'
+      +'<div class="ar" style="font-size:10.5px;color:#8fa6bb;margin-top:5px;line-height:1.6">'
+      +((TV.mode||'pts')==='meas'
+        ?'الأطوال اللي قستها في الموقع — والاتجاه من إحداثيات النقط. الفرق بين نهاية المسار والنقطة الأولى هو خطأ الإغلاق.'
+        :((TV.mode||'pts')==='reobs'
+          ?'آخر نقطة في اللستة بتتعتبر رصد تاني للنقطة الأولى، والفرق بينهم هو خطأ الإغلاق.'
+          :'الترافيس من إحداثيات النقط نفسها — بيقفل على النقطة الأولى بالظبط (خطأ الإغلاق 0). لو عندك أطوال مقاسة اختار «أطوال مقاسة».'))
+      +'</div>'
+      +'<div class="ar" style="font-size:11.5px;color:#8fa6bb;margin:8px 0 6px">طريقة توزيع خطأ الإغلاق</div>'
+      +'<div style="display:flex;gap:6px">'+mbtn('bowditch','بولدتش')+mbtn('transit','ترانسيت')+mbtn('equal','توزيع متساوي')+'</div>'
+      +'</div>';
+
+    /* أطوال الأضلاع لو اختار «أطوال مقاسة» */
+    if((TV.mode||'pts')==='meas' && TV.list.length>=3){
+      h+='<div class="card" style="margin-top:7px"><div class="ar" style="font-size:12px;font-weight:700;color:#7ee0a2;margin-bottom:4px">الأطوال المقاسة (م)</div>'
+        +'<div class="ar" style="font-size:10.5px;color:#8fa6bb;margin-bottom:6px">سيبها فاضية لو عايز الطول من الإحداثيات.</div>';
+      for(var gi=0;gi<TV.list.length;gi++){
+        var gn=TV.list[gi].name, gt=(gi===TV.list.length-1?TV.list[0].name:TV.list[gi+1].name);
+        var gv=(TV.meas[gi]==null?'':TV.meas[gi]);
+        h+='<div style="display:flex;align-items:center;gap:6px;border-top:1px solid #1d2b38;padding:4px 2px">'
+          +'<span style="flex:0 0 auto;font-size:11px;color:#9fc6ea">'+esc(String(gn))+' ← '+esc(String(gt))+'</span>'
+          +'<input data-tvm="'+gi+'" inputmode="decimal" value="'+esc(String(gv))+'" placeholder="من الإحداثيات" style="flex:1;min-width:0;padding:6px;direction:ltr;text-align:left;font-size:12px;background:#101922;border:1px solid #22303c;border-radius:8px;color:#e8eef5">'
+          +'</div>';
+      }
+      h+='</div>';
+    }
+
+    h+='<div class="card" style="margin-top:7px">'
+      +'<div style="display:flex;gap:6px;align-items:center">'
+      +'<span style="flex:0 0 auto;font-size:11px;color:#8fa6bb">وحدة الرسمة</span>'
+      +['mm','cm','m'].map(function(un){ var on=(Math.abs(U()-({mm:0.001,cm:0.01,m:1})[un])<1e-12); return '<button data-tvp="u:'+un+'" style="flex:1;padding:6px 4px;border-radius:8px;border:1px solid '+(on?'#2f6fd0':'#2a3644')+';background:'+(on?'#2f6fd0':'#18202a')+';color:#e8eef5;font:600 11px system-ui">'+un+'</button>'; }).join('')
+      +'</div>'
+      +'<div class="ar" style="font-size:10.5px;color:#8fa6bb;margin-top:4px">لو الأطوال طلعت ألف مرة أكبر أو أصغر، غيّر الوحدة من هنا.</div>'
+      +'<button class="primary" data-tvp="calc" style="width:100%;margin-top:8px">احسب وقفل الترافيس</button>'
+      +(TV.res?'<div class="ar" style="font-size:11.5px;color:#7ee0a2;margin-top:6px">فيه نتيجة محسوبة — افتحها من تحت</div>':'')
+      +'</div>';
+    openPanel('ترافيس من النقط',h);
+    lvlKeepOpen();
+  }
+  window.travPtsPanel=tvPanel;
+
+  /* ---------- لستة النقط ---------- */
+  function tvListPanel(){
+    var list=PTS(), u=U();
+    if(!list.length){
+      openPanel('اختار النقط بالترتيب','<div class="card"><div class="ar" style="line-height:1.9">مفيش نقط في الرسمة.<br>حمّل ملف نقط من «نقاط CSV/GSI»، أو حوّل نقط الرسمة لنقط مساحية.</div>'
+        +'<button class="primary" data-tvp="conv" style="margin-top:8px;width:100%">حوّل نقط الرسمة لنقط مساحية</button>'
+        +'<button data-tvp="back" style="margin-top:6px;width:100%">رجوع</button></div>');
+      lvlKeepOpen(); return;
+    }
+    var h='<div class="card"><div class="ar" style="font-size:12px;color:#9fc6ea;margin-bottom:6px">دوس على النقط بالترتيب حوالين الموقع — اللي بتدوس عليه بيتضاف بالرقم اللي جنبه.</div>';
+    h+='<div style="max-height:52vh;overflow-y:auto">';
+    for(var i=0;i<Math.min(list.length,400);i++){
+      var p=list[i];
+      var idx=-1;
+      for(var k=0;k<TV.list.length;k++){ if(Math.abs(TV.list[k].x-p.x)<1e-9 && Math.abs(TV.list[k].y-p.y)<1e-9){ idx=k; break; } }
+      var on=(idx>=0);
+      h+='<button data-tvp="add:'+i+'" style="width:100%;display:flex;align-items:center;gap:6px;background:'+(on?'#14301f':'#141d26')+';border:1px solid '+(on?'#2f7a4a':'#22303c')+';border-radius:9px;padding:7px 8px;margin-bottom:5px;text-align:right">'
+        +'<span style="flex:0 0 26px;color:'+(on?'#7ee0a2':'#7fd1ff')+';font-weight:700;font-size:12px;text-align:center">'+(on?('#'+(idx+1)):'')+'</span>'
+        +'<span style="flex:0 0 54px;color:#ffd166;font-weight:700;font-size:12px">'+esc(String(p.name==null?(i+1):p.name))+'</span>'
+        +'<span style="flex:1;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#cfe3f7">E '+f3(p.x*u)+'  N '+f3(p.y*u)+(isFinite(p.z)?('  Z '+f3(p.z)):'')+'</span>'
+        +'<span style="flex:0 0 auto;font-size:10px;color:#8fa6bb">'+esc(String(p.desc||''))+'</span>'
+        +'</button>';
+    }
+    h+='</div>';
+    h+='<div style="display:flex;gap:6px;margin-top:8px"><button class="primary" data-tvp="back" style="flex:1">خلص ('+TV.list.length+')</button>'
+      +'<button data-tvp="clear" style="flex:0 0 auto">امسح الكل</button></div></div>';
+    openPanel('اختار النقط بالترتيب',h);
+    lvlKeepOpen();
+  }
+
+  /* ---------- الحساب ---------- */
+  function tvCompute(){
+    var u=U(), L=TV.list;
+    if(L.length<3){ toast('محتاج ٣ نقط على الأقل عشان يقفل الترافيس'); return null; }
+    var i, j, mode=TV.mode||'pts';
+    /* reobs: آخر نقطة رصد تاني للأولى مش محطة جديدة */
+    var reobs=(mode==='reobs' && L.length>=4);
+    var stations=[], closing=null;
+    if(reobs){ closing=L[L.length-1]; for(i=0;i<L.length-1;i++) stations.push(L[i]); }
+    else { for(i=0;i<L.length;i++) stations.push(L[i]); }
+    var n=stations.length;
+    if(n<3){ toast('محتاج ٣ محطات على الأقل'); return null; }
+    var P=[];
+    for(i=0;i<n;i++) P.push({name:String(stations[i].name), E:stations[i].x*u, N:stations[i].y*u, Z:(isFinite(stations[i].z)?stations[i].z:null), x:stations[i].x, y:stations[i].y});
+
+    /* سلسلة النقط المعروفة: المحطات (+ آخر رصد في reobs) */
+    var chain=[];
+    for(i=0;i<n;i++) chain.push({E:P[i].E, N:P[i].N});
+    if(reobs) chain.push({E:closing.x*u, N:closing.y*u});
+
+    /* الأضلاع: الطول من الإحداثيات، وفي وضع «أطوال مقاسة» الطول المكتوب هو المقاس */
+    var legs=[], per=0;
+    for(i=0;i<n;i++){
+      var A=chain[i], B=chain[(i+1)%chain.length];
+      var dE=B.E-A.E, dN=B.N-A.N, d=Math.hypot(dE,dN);
+      var a=azn(Math.atan2(dE,dN)*180/Math.PI);
+      legs.push({i:i, d:d, dCoord:d, az:a, dE:dE, dN:dN, from:P[i].name, to:(i===n-1?(reobs?String(closing.name):P[0].name):P[i+1].name)});
+    }
+    if(mode==='meas'){
+      for(i=0;i<legs.length;i++){
+        var mv=parseFloat(String(TV.meas[i]==null?'':TV.meas[i]).replace(',','.'));
+        if(isFinite(mv)&&mv>0) legs[i].d=mv;
+      }
+    }
+    for(i=0;i<legs.length;i++) per+=legs[i].d;
+
+    /* المسار المحسوب: من المحطة الأولى بالأطوال والاتجاهات */
+    var cmp=[{E:P[0].E, N:P[0].N}];
+    for(i=0;i<n;i++){
+      var ar=legs[i].az*Math.PI/180;
+      cmp.push({E:cmp[i].E+legs[i].d*Math.sin(ar), N:cmp[i].N+legs[i].d*Math.cos(ar)});
+    }
+    /* خطأ الإغلاق: الفرق بين نهاية المسار والنقطة الأولى المعروفة */
+    var dEc=P[0].E-cmp[n].E, dNc=P[0].N-cmp[n].N;
+    var mis=Math.hypot(dEc,dNc);
+
+    /* المساحة والزوايا من مضلع المحطات */
+    var A2=0;
+    for(i=0;i<n;i++){ j=(i+1)%n; A2+=P[i].E*P[j].N-P[j].E*P[i].N; }
+    var area=Math.abs(A2/2), ccw=(A2>0);
+    var angs=[];
+    for(i=0;i<n;i++){
+      var prev=P[(i-1+n)%n], nxt=P[(i+1)%n], cur=P[i];
+      var vA=[prev.E-cur.E, prev.N-cur.N], vB=[nxt.E-cur.E, nxt.N-cur.N];
+      var cr=vA[0]*vB[1]-vA[1]*vB[0], dt=vA[0]*vB[0]+vA[1]*vB[1];
+      var th=Math.atan2(cr,dt)*180/Math.PI;
+      angs.push(ccw?azn(-th):azn(th));
+    }
+    var sumAng=0; for(i=0;i<n;i++) sumAng+=angs[i];
+    var theo=(n-2)*180, angDiff=sumAng-theo;
+
+    /* توزيع الخطأ — تراكمي زي تصحيح الترافيرس */
+    var sumAbsE=0, sumAbsN=0;
+    for(i=0;i<legs.length;i++){ sumAbsE+=Math.abs(legs[i].dE); sumAbsN+=Math.abs(legs[i].dN); }
+    var accE=0, accN=0, corr=[];
+    for(i=0;i<n;i++){
+      var shE, shN;
+      if(TV.method==='transit'){
+        shE=(sumAbsE>0)?(Math.abs(legs[i].dE)/sumAbsE):(1/n);
+        shN=(sumAbsN>0)?(Math.abs(legs[i].dN)/sumAbsN):(1/n);
+      } else if(TV.method==='equal'){ shE=1/n; shN=1/n; }
+      else { shE=(per>0)?(legs[i].d/per):(1/n); shN=shE; }
+      accE+=dEc*shE; accN+=dNc*shN;
+      corr.push({cE:accE, cN:accN});
+    }
+    var adj=[];
+    for(i=0;i<n;i++){
+      var cE=(i===0)?0:corr[i-1].cE, cN=(i===0)?0:corr[i-1].cN;
+      adj.push({name:P[i].name, E:P[i].E, N:P[i].N, Z:P[i].Z, aE:cmp[i].E+cE, aN:cmp[i].N+cN, cE:cE, cN:cN, x:P[i].x, y:P[i].y});
+    }
+    var res={n:n, legs:legs, P:P, adj:adj, cmp:cmp, angs:angs, sumAng:sumAng, theo:theo, angDiff:angDiff,
+      area:area, per:per, dE:dEc, dN:dNc, mis:mis, meas:(mode==='meas'), reobs:reobs, ccw:ccw, corr:corr, mode:mode,
+      closing:(closing?{name:String(closing.name), E:closing.x*u, N:closing.y*u}:null),
+      method:TV.method};
+    TV.res=res;
+    return res;
+  }
+
+  function mName(m){ return (m==='transit')?'ترانسيت':(m==='equal'?'توزيع متساوي':'قاعدة البوصلة (بولدتش)'); }
+  function prec(res){ return (res.mis>0.0005 && res.per>0)?Math.round(res.per/res.mis):0; }
+
+  /* ---------- شاشة النتيجة ---------- */
+  function tvResult(){
+    var res=TV.res;
+    if(!res){ toast('احسب الأول'); return; }
+    var u=U(), h='';
+    h+='<div class="card"><div class="ar" style="font-size:12.5px;line-height:1.9">'
+      +'<b style="color:#7ee0a2">الترافيس اتقفل</b> — '+res.n+' نقطة · المحيط '+f3(res.per,2)+' م · المساحة '+f3(res.area,2)+' م²<br>'
+      +'الطريقة: '+mName(res.method)+'<br>';
+    if(res.mis>0.0005){
+      h+='خطأ الإغلاق: ΔE '+f3(res.dE,4)+' م · ΔN '+f3(res.dN,4)+' م · الخطي <b style="color:'+(res.mis<0.02?'#7ee0a2':'#ff9aa2')+'">'+f3(res.mis,4)+' م</b><br>'
+       +'الدقة: '+(prec(res)?('1 : '+prec(res)):'—')
+       +(res.reobs?(' · آخر رصد '+esc(res.closing.name)):'')+'<br>';
+    } else {
+      h+='خطأ الإغلاق: <b style="color:#7ee0a2">0.000 م</b> (قافل على النقطة الأولى بالظبط)<br>';
+    }
+    if(res.mis>0.0005 && res.per>0 && (res.mis/res.per)>0.02){
+      h+='<div style="margin:4px 0;padding:6px 8px;border-radius:8px;background:#3a1f24;border:1px solid #6b2b33;color:#ffb3b8;font-size:11px;line-height:1.6">خطأ الإغلاق كبير جدًا ('+f3(res.mis,2)+' م في '+f3(res.per,2)+' م) — غالبًا الترافيس مش مقفول أو الترتيب غلط. راجع النقط أو اختار «إحداثيات النقط» لو الترافيس بيقفل على النقطة الأولى بالظبط.</div>';
+    }
+    h+='مجموع الزوايا: '+dmsA(res.sumAng)+' · النظري '+dmsA(res.theo)
+      +(Math.abs(res.angDiff)<0.02?(' <span style="color:#7ee0a2">✓</span>'):(' <span style="color:#ff9aa2">فرق '+f3(res.angDiff,2)+'°</span>'))+'<br>'
+      +'اتجاه الدوران: '+(res.ccw?'عكس عقارب الساعة':'مع عقارب الساعة')
+      +'</div></div>';
+    /* الجدول */
+    h+='<div class="card" style="margin-top:7px"><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:10.5px;direction:ltr">'
+      +'<tr style="color:#8fa6bb"><td>Pt</td><td>E</td><td>N</td><td>Dist</td><td>Azimuth</td><td>Angle</td><td>Adj E</td><td>Adj N</td></tr>';
+    for(var i=0;i<res.adj.length;i++){
+      var r=res.adj[i], lg=res.legs[i];
+      h+='<tr>'
+        +'<td style="text-align:center;border-top:1px solid #1d2b38;color:#ffd166;font-weight:700">'+esc(r.name)+'</td>'
+        +'<td style="text-align:center;border-top:1px solid #1d2b38">'+f3(r.E)+'</td>'
+        +'<td style="text-align:center;border-top:1px solid #1d2b38">'+f3(r.N)+'</td>'
+        +'<td style="text-align:center;border-top:1px solid #1d2b38;color:#9fc6ea">'+f3(lg.d,2)+'</td>'
+        +'<td style="text-align:center;border-top:1px solid #1d2b38;color:#9fc6ea">'+dms(lg.az)+'</td>'
+        +'<td style="text-align:center;border-top:1px solid #1d2b38;color:#cfe0ee">'+dmsA(res.angs[i])+'</td>'
+        +'<td style="text-align:center;border-top:1px solid #1d2b38;color:#7ee0a2">'+f3(r.aE)+'</td>'
+        +'<td style="text-align:center;border-top:1px solid #1d2b38;color:#7ee0a2">'+f3(r.aN)+'</td>'
+        +'</tr>';
+    }
+    h+='</table></div></div>';
+    if(res.mis>0.0005){
+      h+='<div class="card" style="margin-top:7px"><div class="ar" style="font-size:11.5px;line-height:1.8;color:#9fc6ea">'
+        +'آخر رصد: <b style="color:#ffd166">'+esc(res.reobs?res.closing.name:res.legs[res.n-1].to)+'</b> — بيرجع على <b style="color:#ffd166">'+esc(res.P[0].name)+'</b><br>'
+        +'الفرق: ΔE '+f3(res.dE,4)+' · ΔN '+f3(res.dN,4)+' · الخطي <b style="color:'+(res.mis<0.02?'#7ee0a2':'#ff9aa2')+'">'+f3(res.mis,4)+' م</b><br>'
+        +'الفرق ده اتوزّع على الأضلاع ('+mName(res.method)+') فآخر نقطة بقت على '+esc(res.P[0].name)+' بالظبط'
+        +'</div></div>';
+    }
+    h+='<div class="card" style="margin-top:7px">'
+      +'<button class="primary" data-tvp="draw" style="width:100%">ارسم الترافيس على الرسمة</button>'
+      +'<div style="display:flex;gap:6px;margin-top:6px">'
+      +'<button data-tvp="report" style="flex:1">الريبورت</button>'
+      +'<button data-tvp="csv" style="flex:1">CSV</button>'
+      +'<button data-tvp="mkpts" style="flex:1">نقط مصححة</button></div>'
+      +'<button data-tvp="back" style="margin-top:6px;width:100%">رجوع للترافيس</button></div>';
+    openPanel('تقرير الترافيس',h);
+    lvlKeepOpen();
+  }
+
+  /* ---------- نص الريبورت ---------- */
+  function pad(s,n){ s=String(s); while(s.length<n) s+=' '; return s; }
+  function padL(s,n){ s=String(s); while(s.length<n) s=' '+s; return s; }
+  function reportText(){
+    var res=TV.res; if(!res) return '';
+    var d=new Date();
+    var dt=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    var L=[];
+    L.push('PEGCAD — TRAVERSE REPORT');
+    L.push('تقرير الترافيس');
+    L.push('');
+    L.push('Date            : '+dt);
+    L.push('Method          : '+mName(res.method));
+    L.push('Angular balance : not applied (الزوايا محسوبة من الإحداثيات)');
+    L.push('Sides           : '+res.n);
+    L.push('Measured length : '+f3(res.per,3)+' m');
+    L.push('Error E         : '+f3(res.dE,4)+' m');
+    L.push('Error N         : '+f3(res.dN,4)+' m');
+    L.push('Linear misclose : '+f3(res.mis,4)+' m');
+    L.push('Precision       : '+(prec(res)?('1 in '+prec(res)):'closed'));
+    L.push('Area            : '+f3(res.area,4)+' m2');
+    L.push('Sum of angles   : '+dmsA(res.sumAng)+'   (theory '+dmsA(res.theo)+')');
+    if(res.reobs) L.push('Closing shot    : '+res.closing.name+' -> '+res.P[0].name);
+    if(res.meas) L.push('Leg lengths     : measured in the field (angles from coordinates)');
+    L.push('');
+    L.push('Point   Easting        Northing       Distance   Azimuth      Angle        Adj.Easting    Adj.Northing');
+    L.push('-----   -------------  -------------  ---------  -----------  -----------  -------------  -------------');
+    for(var i=0;i<res.adj.length;i++){
+      var r=res.adj[i], lg=res.legs[i];
+      L.push(pad(r.name,7)+' '+padL(f3(r.E),13)+'  '+padL(f3(r.N),13)+'  '+padL(f3(lg.d,3),9)+'  '+padL(dms(lg.az),11)+'  '+padL(dmsA(res.angs[i]),11)+'  '+padL(f3(r.aE),13)+'  '+padL(f3(r.aN),13));
+    }
+    L.push('');
+    L.push('Total perimeter : '+f3(res.per,3)+' m');
+    L.push('Area            : '+f3(res.area,3)+' m2');
+    L.push('Made by PEGCAD');
+    return L.join('\n');
+  }
+
+  function tvReport(){
+    if(!TV.res){ toast('احسب الأول'); return; }
+    var txt=reportText();
+    var h='<div class="card"><div style="max-height:56vh;overflow:auto;background:#0d151d;border:1px solid #22303c;border-radius:9px;padding:8px">'
+      +'<pre style="margin:0;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:10px;line-height:1.5;color:#cfe3f7;white-space:pre">'+esc(txt)+'</pre></div>'
+      +'<button class="primary" data-tvp="dlrep" style="margin-top:8px;width:100%">حفظ الريبورت (TXT)</button>'
+      +'<button data-tvp="res" style="margin-top:6px;width:100%">رجوع للنتيجة</button></div>';
+    openPanel('الريبورت',h);
+    lvlKeepOpen();
+  }
+
+  function tvCsv(){
+    var res=TV.res; if(!res){ toast('احسب الأول'); return; }
+    var out='Point,Easting,Northing,Elevation,Distance,Azimuth,Angle,CorrE,CorrN,AdjE,AdjN\n';
+    for(var i=0;i<res.adj.length;i++){
+      var r=res.adj[i], lg=res.legs[i];
+      out+=r.name+', '+f3(r.E)+', '+f3(r.N)+', '+(r.Z==null?'':f3(r.Z))+', '+f3(lg.d,3)+', '+f3(lg.az,4)+', '+f3(res.angs[i],4)+', '+f3(r.cE,4)+', '+f3(r.cN,4)+', '+f3(r.aE)+', '+f3(r.aN)+'\n';
+    }
+    out+='\nMethod, '+mName(res.method)+'\nSides, '+res.n+'\nPerimeter, '+f3(res.per,3)+'\nError E, '+f3(res.dE,4)+'\nError N, '+f3(res.dN,4)+'\nLinear misclosure, '+f3(res.mis,4)+'\nPrecision, '+(prec(res)?('1:'+prec(res)):'closed')+'\nArea, '+f3(res.area,3)+'\nSum of angles, '+dmsPlain(res.sumAng)+'\n';
+    download('dsoky-traverse-report.csv', out, 'text/csv;charset=utf-8', {excel:true});
+    lvlKeepOpen();
+  }
+
+  function zoomToPts(pts, padFrac){
+    if(!pts||!pts.length) return;
+    var minx=1e18,miny=1e18,maxx=-1e18,maxy=-1e18,i;
+    for(i=0;i<pts.length;i++){ var p=pts[i]; if(!isFinite(p[0])||!isFinite(p[1])) continue;
+      if(p[0]<minx)minx=p[0]; if(p[0]>maxx)maxx=p[0]; if(p[1]<miny)miny=p[1]; if(p[1]>maxy)maxy=p[1]; }
+    if(!isFinite(minx)) return;
+    var pad=Math.max(maxx-minx, maxy-miny)*(padFrac==null?0.25:padFrac)+1;
+    minx-=pad; maxx+=pad; miny-=pad; maxy+=pad;
+    var w=0,h=0;
+    try{ var cv=document.getElementById('cv'); w=cv.clientWidth; h=cv.clientHeight; }catch(e){}
+    if(!w||!h) return;
+    var dw=Math.max(maxx-minx,1e-9), dh=Math.max(maxy-miny,1e-9);
+    var sc=Math.min(w/dw, h/dh)*0.88;
+    try{
+      view.scale=sc; view.fitScale=sc;
+      view.ox=w/2-((minx+maxx)/2)*sc;
+      view.oy=h/2+((miny+maxy)/2)*sc;
+    }catch(e){}
+  }
+
+  function tvDraw(){
+    var res=TV.res; if(!res){ toast('احسب الأول'); return; }
+    var u=U();
+    var pts=res.adj.map(function(r){ return [r.aE/u, r.aN/u]; });
+    var bb=null;
+    try{ bb=bboxOf(pts); }catch(e){ bb=[0,0,1,1]; }
+    var hh=Math.max(0.4,(bb[3]-bb[1])*0.03);
+    try{
+      mutateShapes(function(){
+        /* قبل التصحيح (المسار المحسوب) برتقالي، وبعده بأخضر */
+        if(res.mis>0.0005 && res.cmp && res.cmp.length>1){
+          var raw=[];
+          for(var q=0;q<res.cmp.length;q++) raw.push([res.cmp[q].E/u, res.cmp[q].N/u]);
+          var lr={kind:'poly',pts:raw,layer:'ترافيس',col:'#ff9f43',dr:true,b:bboxOf(raw)};
+          shapes.push(lr); drawn.push(lr);
+          /* خط الإغلاق بالأحمر: من نهاية المسار للنقطة الأولى */
+          var endp=raw[raw.length-1], p0=pts[0];
+          var lc={kind:'line',pts:[endp,p0],layer:'ترافيس',col:'#ff5d6c',dr:true,b:bboxOf([endp,p0])};
+          shapes.push(lc); drawn.push(lc);
+          var lmx=Math.max(0.4,(bb[3]-bb[1])*0.03);
+          var tg={kind:'text',p:[(endp[0]+p0[0])/2,(endp[1]+p0[1])/2+lmx*2.2],t:'خطأ الإغلاق '+f3(res.mis,3)+' م',h:lmx*0.8,col:'#ff9aa2',fixed:true,fs:10,dr:true,b:[(endp[0]+p0[0])/2,(endp[1]+p0[1])/2,(endp[0]+p0[0])/2,(endp[1]+p0[1])/2]};
+          shapes.push(tg); drawn.push(tg);
+          var lg={kind:'text',p:[raw[0][0],raw[0][1]],t:'قبل التصحيح',h:lmx,col:'#ff9f43',fixed:true,fs:11,dr:true,b:[raw[0][0],raw[0][1],raw[0][0],raw[0][1]]};
+          shapes.push(lg); drawn.push(lg);
+        }
+        var ln={kind:'poly',pts:pts.concat([pts[0]]),layer:'ترافيس',col:'#7ee0a2',dr:true,b:bboxOf(pts)};
+        shapes.push(ln); drawn.push(ln);
+        for(var i=0;i<pts.length;i++){
+          var p=pts[i];
+          var mk={kind:'point',p:[p[0],p[1]],layer:'ترافيس',col:'#ffd166',dr:true,b:[p[0],p[1],p[0],p[1]],drn:0};
+          shapes.push(mk); drawn.push(mk);
+          var tx={kind:'text',p:[p[0],p[1]],t:String(res.adj[i].name),h:hh,fixed:true,fs:12,noclash:true,drn:22,layer:'ترافيس',col:'#ffd166',dr:true,b:[p[0],p[1],p[0],p[1]]};
+          shapes.push(tx); drawn.push(tx);
+        }
+        /* طول واتجاه كل ضلع على منتصفه */
+        for(var k=0;k<res.legs.length;k++){
+          var a=pts[k], b2=pts[(k+1)%pts.length];
+          var mid=[(a[0]+b2[0])/2,(a[1]+b2[1])/2];
+          var lb={kind:'text',p:mid,t:f3(res.legs[k].d,2)+'m  AZ '+res.legs[k].az.toFixed(2),h:hh*0.8,fixed:true,fs:10,noclash:true,drn:18,layer:'ترافيس',col:'#9fc6ea',dr:true,b:[mid[0],mid[1],mid[0],mid[1]]};
+          shapes.push(lb); drawn.push(lb);
+        }
+        var x=(bb[0]+bb[2])/2, y=bb[3]+hh*2.6;
+        var t1={kind:'text',p:[x,y],t:'ترافيس '+res.n+' نقطة — محيط '+f3(res.per,2)+' م',h:hh*1.1,col:'#7ee0a2',fixed:true,fs:12,dr:true,b:[x,y,x,y]};
+        var t2={kind:'text',p:[x,y+hh*1.6],t:'مساحة '+f3(res.area,1)+' م²'+(res.mis>0.0005?(' · خطأ الإغلاق '+f3(res.mis,3)+' م'):'')+(prec(res)?(' · دقة 1:'+prec(res)):''),h:hh,col:'#cfe0ee',fixed:true,fs:11,dr:true,b:[x,y+hh*1.6,x,y+hh*1.6]};
+        shapes.push(t1); drawn.push(t1); shapes.push(t2); drawn.push(t2);
+      });
+    }catch(e){ toast('مش قادر يرسم الترافيس'); return; }
+    try{ saveDrawn(); }catch(e){}
+    try{ zoomToPts(pts,0.30); }catch(e){}
+    try{ draw(); }catch(e){}
+    toast('الترافيس اترسم على الرسمة');
+    lvlKeepOpen();
+  }
+
+  function tvMakePts(){
+    var res=TV.res; if(!res){ toast('احسب الأول'); return; }
+    var u=U(), list=PTS(), added=0;
+    for(var i=0;i<res.adj.length;i++){
+      var r=res.adj[i];
+      var x=r.aE/u, y=r.aN/u, dup=false;
+      for(var j=0;j<list.length;j++){ if(Math.abs(list[j].x-x)<1e-7 && Math.abs(list[j].y-y)<1e-7){ dup=true; break; } }
+      if(dup) continue;
+      list.push({x:x, y:y, z:(r.Z==null?null:r.Z), name:String(r.name)+'-M', desc:'ترافيس', layer:'ترافيس'});
+      added++;
+    }
+    try{ snapIdx=null; buckets=null; }catch(e){}
+    try{ window.__ptXOn=true; }catch(e){}
+    try{ if(typeof updateCadMsg==='function') updateCadMsg(); }catch(e){}
+    try{ draw(); }catch(e){}
+    toast(added?('اتضاف '+added+' نقطة مصححة في جدول النقط (اسمها -M)'):'النقط المصححة موجودة قبل كده');
+    lvlKeepOpen();
+  }
+
+
+  /* ---------- وضع الرسمة: النقط بتتاخد واحدة واحدة على الرسمة نفسها ---------- */
+  var LIVE={shapes:[], bar:null};
+  function liveClear(){
+    try{
+      for(var i=0;i<LIVE.shapes.length;i++){
+        var s=LIVE.shapes[i];
+        var a=shapes.indexOf(s); if(a>=0) shapes.splice(a,1);
+        var b=drawn.indexOf(s); if(b>=0) drawn.splice(b,1);
+      }
+    }catch(e){}
+    LIVE.shapes=[];
+  }
+  function livePush(sh){ try{ shapes.push(sh); drawn.push(sh); LIVE.shapes.push(sh); }catch(e){} }
+  function liveStats(){
+    var u=U(), L=TV.list, i, per=0, last=null;
+    for(i=1;i<L.length;i++){
+      var dE=(L[i].x-L[i-1].x)*u, dN=(L[i].y-L[i-1].y)*u, d=Math.hypot(dE,dN);
+      per+=d;
+      last={d:d, az:azn(Math.atan2(dE,dN)*180/Math.PI)};
+    }
+    return {per:per, last:last};
+  }
+  function liveRedraw(){
+    liveClear();
+    var u=U(), L=TV.list, n=L.length, i;
+    if(!n){ try{ draw(); }catch(e){} liveBarUpdate(); return; }
+    for(i=0;i<n;i++){
+      var p=[L[i].x, L[i].y];
+      livePush({kind:'point',p:[p[0],p[1]],layer:'ترافيس',col:'#ffd166',dr:true,b:[p[0],p[1],p[0],p[1]],drn:0});
+      livePush({kind:'text',p:[p[0],p[1]],t:String(i+1),h:0.1,fixed:true,fs:13,noclash:true,drn:22,layer:'ترافيس',col:'#ffd166',dr:true,b:[p[0],p[1],p[0],p[1]]});
+    }
+    if(n>1){
+      var pts=[]; for(i=0;i<n;i++) pts.push([L[i].x,L[i].y]);
+      livePush({kind:'poly',pts:pts,layer:'ترافيس',col:'#7ee0a2',dr:true,b:bboxOf(pts)});
+      for(i=1;i<n;i++){
+        var a=L[i-1], b2=L[i];
+        var dE=(b2.x-a.x)*u, dN=(b2.y-a.y)*u, d=Math.hypot(dE,dN);
+        var az=azn(Math.atan2(dE,dN)*180/Math.PI);
+        var mid=[(a.x+b2.x)/2,(a.y+b2.y)/2];
+        livePush({kind:'text',p:mid,t:f3(d,2)+'m  AZ '+az.toFixed(2),h:0.1,fixed:true,fs:10,noclash:true,drn:18,layer:'ترافيس',col:'#9fc6ea',dr:true,b:[mid[0],mid[1],mid[0],mid[1]]});
+      }
+    }
+    try{ draw(); }catch(e){}
+    liveBarUpdate();
+  }
+  function liveBarUpdate(){
+    var d=liveBarEl();
+    if(!d) return;
+    if(!TV.live){ d.style.display='none'; return; }
+    d.style.display='flex';
+    var st=liveStats(), n=TV.list.length;
+    var txt=(n?(n+' نقطة'):'دوس على أول نقطة على الرسمة');
+    if(st.last) txt=''+n+' نقطة · آخر ضلع '+f3(st.last.d,2)+' م · AZ '+f3(st.last.az,2)+' · المحيط '+f3(st.per,2)+' م';
+    var t=d.querySelector('#travLiveTxt'); if(t) t.textContent=txt;
+  }
+  function liveBarEl(){
+    if(LIVE.bar) return LIVE.bar;
+    var d=document.createElement('div');
+    d.id='travLiveBar';
+    d.style.cssText='position:fixed;left:8px;right:8px;bottom:104px;z-index:92;display:none;gap:6px;align-items:center;background:#0f1a24f2;border:1px solid #22303c;border-radius:12px;padding:7px 8px;direction:rtl;box-shadow:0 6px 18px #0007';
+    d.innerHTML='<span id="travLiveTxt" style="flex:1;min-width:0;font:600 10.5px system-ui;color:#cfe3f7;text-align:right;line-height:1.5"></span>'
+      +'<button id="travLiveUndo" style="flex:0 0 auto;background:#22303c;border:0;color:#ffd166;border-radius:8px;padding:7px 9px;font:700 11px system-ui">↶ شيل آخر نقطة</button>'
+      +'<button id="travLiveZoom" style="flex:0 0 auto;background:#22303c;border:0;color:#9fc6ea;border-radius:8px;padding:7px 9px;font:700 11px system-ui">تكبير</button>'
+      +'<button id="travLiveDone" style="flex:0 0 auto;background:#1f7a3f;border:0;color:#eafff0;border-radius:8px;padding:7px 11px;font:700 11px system-ui">خلاص</button>';
+    document.body.appendChild(d);
+    d.querySelector('#travLiveUndo').addEventListener('click',function(ev){ ev.stopPropagation(); ev.preventDefault(); liveUndo(); });
+    d.querySelector('#travLiveZoom').addEventListener('click',function(ev){ ev.stopPropagation(); ev.preventDefault(); liveZoom(); });
+    d.querySelector('#travLiveDone').addEventListener('click',function(ev){ ev.stopPropagation(); ev.preventDefault(); liveDone(); });
+    LIVE.bar=d;
+    return d;
+  }
+  function liveUndo(){
+    if(!TV.list.length) return;
+    TV.list.pop(); TV.res=null;
+    liveRedraw();
+    try{ var t=document.getElementById('cadpgFlowTxt'); if(t) t.textContent='ترافيس: '+TV.list.length+' نقطة — كمّل أو دوس «تم»'; }catch(e){}
+    toast('اتشالت آخر نقطة');
+  }
+  function liveZoom(){
+    var L=TV.list, pts=[];
+    for(var i=0;i<L.length;i++) pts.push([L[i].x,L[i].y]);
+    zoomToPts(pts,0.35);
+    try{ draw(); }catch(e){}
+  }
+  function liveDone(){
+    TV.live=false;
+    liveClear();
+    liveBarUpdate();
+    try{ var ok=document.getElementById('cadpgFlowOk'); if(ok) ok.click(); }catch(e){}
+    try{
+      var res=tvCompute();
+      if(res){ tvDraw(); tvResult(); }
+    }catch(e){ toast('مش قادر يقفل الترافيس'); }
+  }
+  function travLiveStart(){
+    try{ closePanel(); }catch(e){}
+    TV.list=[]; TV.res=null; TV.live=true;
+    liveBarEl();
+    liveRedraw();
+    if(typeof window.__travPickStart!=='function'){ toast('اختيار الرسمة مش جاهز'); TV.live=false; liveBarUpdate(); tvPanel(); return; }
+    try{ window.__travPickStart('ترافيس: دوس على نقط الثوابت بالترتيب — و«تم» لما تخلص'); }catch(e){}
+    /* العرض يتظبط على الرسمة عشان النقط تبان من أول لمسة */
+    try{ if(window.__fitAll) window.__fitAll(); else fit(); }catch(e){}
+    toast('دوس على النقطة الأولى');
+  }
+  window.travLiveStart=travLiveStart;
+
+  /* ---------- الأزرار ---------- */
+  document.addEventListener('input',function(ev){
+    var t=ev.target;
+    if(!t||!t.getAttribute) return;
+    var gi=t.getAttribute('data-tvm');
+    if(gi==null) return;
+    TV.meas[parseInt(gi,10)]=t.value;
+    TV.res=null;
+  },true);
+  document.addEventListener('click',function(ev){
+    var b=ev.target&&ev.target.closest?ev.target.closest('[data-tvp]'):null;
+    if(!b) return;
+    ev.stopPropagation(); ev.preventDefault();
+    var k=b.getAttribute('data-tvp');
+    if(k.indexOf('md:')===0){ TV.mode=k.slice(3); TV.res=null; tvPanel(); return; }
+    if(k.indexOf('m:')===0){ TV.method=k.slice(2); tvSave(); tvPanel(); return; }
+    if(k.indexOf('u:')===0){
+      var un2=k.slice(2), umap={mm:0.001,cm:0.01,m:1};
+      if(umap[un2]){
+        try{ unitM=umap[un2]; }catch(e){}
+        try{ var sel=document.getElementById('unitSel'); if(sel){ sel.value=String(umap[un2]); } }catch(e){}
+        try{ if(typeof updateMeasure==='function') updateMeasure(); }catch(e){}
+        TV.res=null; tvPanel();
+      }
+      return;
+    }
+    if(k.indexOf('del:')===0){ TV.list.splice(parseInt(k.slice(4),10),1); TV.res=null; tvPanel(); return; }
+    if(k.indexOf('add:')===0){
+      var i=parseInt(k.slice(4),10), list=PTS(), p=list[i];
+      if(p && tvAdd([p.x,p.y], String(p.name==null?(i+1):p.name))) toast('اتضافت '+p.name+' — ترتيبها '+(TV.list.length));
+      tvListPanel(); return;
+    }
+    if(k==='list'){ tvListPanel(); return; }
+    if(k==='live'){ travLiveStart(); return; }
+    if(k==='back'){ tvPanel(); return; }
+    if(k==='pick'){
+      try{ closePanel(); }catch(e){}
+      if(typeof window.__travPickStart!=='function'){ toast('اختيار الرسمة مش جاهز — استخدم لستة النقط'); tvPanel(); return; }
+      try{ window.__travPickStart('ترافيس: دوس على نقط الثوابت بالترتيب — و«تم» لما تخلص'); }catch(e){ toast('مش قادر أبدأ الاختيار'); }
+      return;
+    }
+    if(k==='undo'){ TV.list.pop(); TV.res=null; tvPanel(); return; }
+    if(k==='clear'){ TV.list=[]; TV.res=null; tvPanel(); return; }
+    if(k==='measgo'){ TV.mode='meas'; TV.res=null; tvPanel(); return; }
+    if(k==='conv'){ ptsFromDwg(); return; }
+    if(k==='calc'){ if(tvCompute()) tvResult(); return; }
+    if(k==='res'){ tvResult(); return; }
+    if(k==='draw'){ tvDraw(); return; }
+    if(k==='report'){ tvReport(); return; }
+    if(k==='dlrep'){ download('dsoky-traverse-report.txt', reportText(), 'text/plain;charset=utf-8', {raw:true}); lvlKeepOpen(); return; }
+    if(k==='csv'){ tvCsv(); return; }
+    if(k==='mkpts'){ tvMakePts(); return; }
+  },true);
+
+  /* هوكس للتجربة والتصحيح */
+  window.__tv={state:TV, compute:tvCompute, report:reportText, result:tvResult, draw:tvDraw,
+    csv:function(){ return TV.res; }, add:tvAdd, panel:tvPanel, list:tvListPanel, reset:function(){ TV.list=[]; TV.res=null; }};
+  window.__tvReset=function(){ TV.list=[]; TV.res=null; };
 })();
 
 </script>
