@@ -6593,8 +6593,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=491;
-var APP_TAG='w111';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=492;
+var APP_TAG='w112';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -12895,12 +12895,15 @@ window.__dsBlockAt=function(px,py,tol){
   }catch(e){ return null; }
 };
 function hitShape(px,py,tol){
-  var best=null,bd=tol;
+  var best=null,bd=tol,bestPt=null,bdPt=tol;
   for(var i=0;i<shapes.length;i++){
     if(shapes[i]&&shapes[i].layer&&(window.__locked&&window.__locked[shapes[i].layer])) continue;
     var d=shapeDist(shapes[i],px,py);
     if(d<bd){ bd=d; best=shapes[i]; }
+    /* v492: النقطة اللي على الخط بتتكسب لو الدوسة عليها بالظبط — عشان تقدر تختارها وتنسخها */
+    if(shapes[i]&&shapes[i].kind==='point'&&d<bdPt){ bdPt=d; bestPt=shapes[i]; }
   }
+  if(bestPt && (bd-bdPt)*((typeof view!=='undefined'&&view&&view.scale)?view.scale:1)<=4) return bestPt;
   return best;
 }
 /* وضع التحديد: الخط بيكسب على النص اللي جنبه، عشان تدوس على الخط وتحدده وتمسحه */
@@ -15290,7 +15293,7 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
     T('تجاوز الأبعاد','Dimension Override',['DOV','DIMOVERRIDE'],function(){ try{ if(typeof openDimStyle==='function') openDimStyle(); else if(window.__openDimStyle) window.__openDimStyle(); else toast('مش لاقي الأداة'); }catch(e){ try{ if(window.__openDimStyle) window.__openDimStyle(); }catch(e2){} } },'أبعاد override'),
     T('نصف قطر','Radius Dimension',['DRA','DIMRADIUS'],function(){ startT('dimrad','نصف قطر: دوس على الدائرة') },'نصف قطر radius'),
     T('نمط الأبعاد','Dimension Style',['D','DST','DSTYLE','DIMSTYLE'],function(){ try{ if(typeof openDimStyle==='function') openDimStyle(); else if(window.__openDimStyle) window.__openDimStyle(); else toast('مش لاقي الأداة'); }catch(e){ try{ if(window.__openDimStyle) window.__openDimStyle(); }catch(e2){} } },'أبعاد style'),
-    T('تقسيم','Divide',['DIV','DIVIDE'],function(){ startT('divide','تقسيم: دوس على الخط') },'تقسيم divide أجزاء'),
+    T('تقسيم','Divide',['DIV','DIVIDE'],function(){ if(window.__divideRun) return window.__divideRun(); startT('divide','تقسيم: دوس على الخط'); },'تقسيم divide أجزاء متساوية توزيع نقط'),
     T('حلقة','Donut',['DO','DONUT'],function(){ startT('donut','حلقة: دوس على المركز') },'حلقة donut دواير'),
     T('ترتيب الرسم','Draw Order',['DR','DRAWORDER'],function(){ drawOrderPick(); },'ترتيب draworder'),
     T('إعدادات الرسم','Drawing Settings',['DS','SE','DSETTINGS'],function(){ openDrawModes(); },'إعدادات settings'),
@@ -21137,6 +21140,9 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     {h:1,k:'ازاي اقارن التصميم بالموقع فرق المناسيب ازاحه افقيه desvcmp مقارنه الموقع بالتصميم',
      a:'تاب Civil 3D ← «مقارنة التصميم بالموقع» (أو اكتب desvcmp). نقط التصميم: بلوكات أو نقط أو دوائر من الرسمة أو ملف، ونقط الموقع من ملف التوتال ستاشن أو لصق. حدد التولرانس بالمليمتر ومسافة البحث، ولو عايز الإزاحة على/على العمود اكتب نقطتين لمحور الواجهة. «قارن» وبعدها «حفظ CSV» بيطلعلك فرق كل نقطة dE و dN و dZ.',
      ek:'Civil 3D tab > «مقارنة التصميم بالموقع» (DESVCMP). Design points come from blocks/points/circles in the drawing or a file; site points from a total-station file or paste. Set the tolerance in mm and the search distance; for along/across offsets enter two points of the facade axis. Press «قارن» then «حفظ CSV» to get dE, dN and dZ per point.'},
+    {h:1,k:'ازاي اوزع نقط على خط تقسيم خط اجزاء متساويه divide مسافات متساويه توزيع نقط',
+     a:'في الأوتوكاد على اللاب: تفتح الرسمة، تكتب DIVIDE، تختار الخط، وتكتب عدد الأجزاء — وبس. في التطبيق نفس الحاجة على التليفون: صفحة الأوتوكاد ← من بحث الأدوات اكتب divide أو «توزيع نقط» ← «توزيع نقط على خط» ← دوس على الخط أو البولي لاين ← اكتب عدد الأجزاء المتساوية ← البرنامج يحط نقطة على كل قسم بالظبط. النقط بتطلع على نفس طبقة الخط، وبتتصدّر في DXF كـ POINT، والكل خطوة تراجع واحدة.',
+     ek:'AutoCAD DIVIDE in the app: open the drawing, then in the AutoCAD page search tools for divide or «توزيع نقط» and pick «توزيع نقط على خط», tap the line or polyline, type how many equal parts, and the app places a point at every division. The points go on the same layer as the line, export to DXF as POINT, and the whole thing is one undo step.'},
     {h:1,k:'ازاي استورد نقط ترتيب الاعمده الشمال والشرق gsi e n ملف نقط',
      a:'لما تستورد ملف نقط (زرار استيراد النقط) التطبيق بيحدد ترتيب الأعمدة لوحده ومش بيسألك: (١) لو الملف فيه عناوين يبقى هي اللي تتحكم، (٢) لو أكواد GSI يبقى 81 و82 و83، (٣) لو الأرقام تشبه إحداثيات الرسمة المفتوحة يستخدمها، (٤) لو الأرقام جوه مدى نظام الإحداثيات المختار يستخدمه، (٥) غير كده الترتيب القياسي E ثم N. وفي كل حالة بيقولك في سطر واحد القاعدة اللي اشتغلت. لو الأعمدة مقلوبة دوس «اقلب E/N».',
      ek:'When you import a point file the app decides the column order itself and never asks: (1) a header row wins, (2) GSI word codes 81/82/83, (3) if the numbers look like the open drawing coordinates it uses that, (4) if they fall inside the selected CRS range it uses that, (5) otherwise the standard E then N. One line tells you which rule fired. If the columns are swapped tap «اقلب E/N».'},
@@ -21170,6 +21176,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     '«البعد» tab > «نمط الأبعاد» (DIMSTYLE). The panel opens with your current values: text height, arrow size, extension-line offset, distance from the dimension line, decimal places, displayed unit and overall dimension scale. Change what you need, then "apply to existing + new" redraws the dimensions already in the drawing, or "new only" for future ones. The style is saved with the drawing and in the DXF file.',
     'Civil 3D tab > «مقارنة التصميم بالموقع» (DESVCMP). Design points come from blocks/points/circles in the drawing or a file; site points from a total-station file or paste. Set the tolerance in mm and the search distance; for along/across offsets enter two points of the facade axis. Press «قارن» then «حفظ CSV» to get dE, dN and dZ per point.',
     'When you import a point file the app decides the column order itself and never asks: (1) a header row wins, (2) GSI word codes 81/82/83, (3) if the numbers look like the open drawing coordinates it uses that, (4) if they fall inside the selected CRS range it uses that, (5) otherwise the standard E then N. One line tells you which rule fired. If the columns are swapped tap «اقلب E/N».',
+    'AutoCAD DIVIDE in the app: open the drawing, then in the AutoCAD page search tools for divide or «توزيع نقط» and pick «توزيع نقط على خط», tap the line or polyline, type how many equal parts, and the app places a point at every division. The points go on the same layer as the line, export to DXF as POINT, and the whole thing is one undo step.',
   ];
   /* ===== w63: خريطة أماكن كل تاب وأداة — أي سؤال «فين» يترد عليه بالتاب والصف والزرار ===== */
   var WHEREQ=/(^| )(فين|فينه|فينها|فينو|وين|وينه|مكان|مكانه|مكانها|الاقي|الاقيه|الاقيها|اوصل|اروح|دور علي)( |$)|where|how do i (open|find|get)|how to (open|find)/;
@@ -31935,6 +31942,140 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   apply();
   setTimeout(apply,1200);
   setTimeout(apply,4000);
+})();
+
+</script>
+<script>
+/* v492: DIVIDE — يقسّم خط أو بولي لاين لعدد أجزاء متساوية ويحط نقطة على كل قسم (زي أمر DIVIDE في الأوتوكاد) */
+(function(){
+  function S(){ try{ return window.__getShapes?window.__getShapes():[]; }catch(e){ return []; } }
+  function ptsOf(sh){
+    if(!sh) return null;
+    if(sh.kind==='line'||sh.kind==='poly'||sh.kind==='xline') return sh.pts||null;
+    return null;
+  }
+  /* نقاط التقسيم الداخلية (بدون طرفي الخط) بمسافات متساوية على طول المسار */
+  function divideGeom(pts,n){
+    if(!pts||pts.length<2) return [];
+    n=Math.round(n);
+    if(!(n>1)) return [];
+    var segs=[], total=0, i;
+    for(i=1;i<pts.length;i++){
+      var d=Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+      segs.push(d); total+=d;
+    }
+    if(!(total>1e-12)) return [];
+    var step=total/n, out=[];
+    for(var k=1;k<n;k++){
+      var target=k*step, run=0;
+      for(var j=0;j<segs.length;j++){
+        if(run+segs[j]>=target-1e-9){
+          var t=segs[j]>1e-12?((target-run)/segs[j]):0;
+          out.push([pts[j][0]+(pts[j+1][0]-pts[j][0])*t, pts[j][1]+(pts[j+1][1]-pts[j][1])*t]);
+          break;
+        }
+        run+=segs[j];
+      }
+    }
+    return out;
+  }
+  window.__divideGeom=divideGeom;
+  function totalLen(pts){ var t=0; for(var i=1;i<pts.length;i++){ t+=Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]); } return t; }
+  window.__divideLen=totalLen;
+
+  function build(sh,n,opt){
+    opt=opt||{};
+    var pts=ptsOf(sh);
+    if(!pts||pts.length<2) return {ok:false,why:'مش خط'};
+    n=Math.round(n);
+    if(!(n>1)) return {ok:false,why:'عدد الأجزاء لازم ٢ أو أكتر'};
+    var qs=divideGeom(pts,n);
+    if(!qs.length) return {ok:false,why:'الطول صفر'};
+    var lay=opt.layer||sh.layer||'0';
+    var col=opt.col||sh.col||'#ffd166';
+    var made=[];
+    function pushAll(){
+      for(var i=0;i<qs.length;i++){
+        var p=qs[i];
+        var s2={kind:'point',p:[p[0],p[1]],layer:lay,col:col,dr:true,b:[p[0],p[1],p[0],p[1]]};
+        if(opt.runId) s2.dvr=opt.runId;
+        shapes.push(s2); drawn.push(s2); made.push(s2);
+      }
+    }
+    try{ snap(); }catch(e){}
+    try{ mutateShapes(pushAll); }catch(e){ try{ pushAll(); }catch(e2){ return {ok:false,why:'مش قادر يضيف'} } }
+    try{ if(typeof layers!=='undefined' && layers && !layers.has(lay)) layers.set(lay,true); }catch(e){}
+    try{ saveDrawn(); draw(); }catch(e){}
+    return {ok:true,points:qs,n:n,layer:lay,shapes:made.length,total:totalLen(pts),step:totalLen(pts)/n};
+  }
+  window.__divideBuild=build;
+
+  function segDist(p,a,b){
+    var dx=b[0]-a[0], dy=b[1]-a[1], L2=dx*dx+dy*dy;
+    if(L2<1e-18) return Math.hypot(p[0]-a[0],p[1]-a[1]);
+    var t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2; t=Math.max(0,Math.min(1,t));
+    return Math.hypot(p[0]-(a[0]+dx*t), p[1]-(a[1]+dy*t));
+  }
+  /* لمسة واحدة على الرسمة تختار أقرب خط/بولي لاين */
+  function pickLine(msg,cb){
+    var cv=document.getElementById('cv');
+    if(!cv){ try{ toast('افتح الرسمة الأول'); }catch(e){} return; }
+    try{ toast(msg); }catch(e){}
+    try{ note(msg,4000); }catch(e){}
+    if(window.__divTap){ try{ cv.removeEventListener('pointerdown', window.__divTap, true); }catch(e){} }
+    var h=function(ev){
+      try{ ev.preventDefault(); if(ev.stopPropagation) ev.stopPropagation(); }catch(e){}
+      try{ cv.removeEventListener('pointerdown', h, true); }catch(e){}
+      window.__divTap=null;
+      var r=cv.getBoundingClientRect();
+      var w=[0,0];
+      try{ w=toWorld(ev.clientX-r.left, ev.clientY-r.top); }catch(e){}
+      var sc=(window.view&&window.view.scale)?window.view.scale:1;
+      var tol=14/sc;
+      var S=window.__getShapes?window.__getShapes():[];
+      var best=null, bd=1e18, i, j;
+      for(i=0;i<S.length;i++){
+        var pts=ptsOf(S[i]); if(!pts) continue;
+        for(j=1;j<pts.length;j++){
+          var d=segDist(w, pts[j-1], pts[j]);
+          if(d<bd){ bd=d; best=S[i]; }
+        }
+      }
+      if(!best || bd>tol){ try{ toast('مفيش خط هنا — دوس على الخط نفسه'); }catch(e){} pickLine(msg,cb); return; }
+      cb(best,w);
+    };
+    window.__divTap=h;
+    cv.addEventListener('pointerdown', h, true);
+  }
+  window.__dividePick=pickLine;
+
+  function run(){
+    pickLine('توزيع نقط (DIVIDE): دوس على الخط أو البولي لاين', function(sh){
+      var pts=ptsOf(sh);
+      if(!pts||pts.length<2){ try{ toast('الأداة دي بتشتغل على الخط والبولي لاين'); }catch(e){} return; }
+      var L=totalLen(pts);
+      try{
+        window.askText('عدد الأجزاء المتساوية — الطول '+L.toFixed(3),'2',function(v){
+          var n=window.dsNumN?window.dsNumN(v):parseFloat(v);
+          if(!isFinite(n)||n<2||n>2000){ try{ toast('اكتب عدد أجزاء من ٢ لـ ٢٠٠٠'); }catch(e){} return; }
+          var r=build(sh,n,{});
+          if(!r.ok){ try{ toast(r.why||'مش قادر'); }catch(e){} return; }
+          try{ toast('اتوزّع '+r.points.length+' نقطة على '+r.n+' جزء — كل جزء '+r.step.toFixed(3)); }catch(e){}
+          try{ note('اتوزّع '+r.points.length+' نقطة على '+r.n+' جزء',3000); }catch(e){}
+        },true);
+      }catch(e){ try{ toast('مش قادر أسأل عن العدد'); }catch(e2){} }
+    });
+  }
+  window.__divideRun=run;
+
+  try{
+    var T=window.__DSOKY_TOOLS||[];
+    var has=T.some(function(t){ return (t.al||[]).indexOf('DIVIDE')>=0 || t.ar==='توزيع نقط على خط'; });
+    if(!has && T.push){
+      T.push({ar:'توزيع نقط على خط',en:'Divide',al:['DIVIDE','DIV'],run:run,
+              kw:'divide div تقسيم توزيع نقط أجزاء متساوية مسافات متساوية'});
+    }
+  }catch(e){}
 })();
 
 </script>
