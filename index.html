@@ -159,7 +159,7 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
   #shift input{width:70px;background:#101418;border:1px solid #2a3644;color:#7fd1ff;border-radius:8px;
          padding:8px;font-size:14px;text-align:center;direction:ltr}
   #toast{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);background:#2f6fd0;color:#fff;
-         padding:8px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .2s;z-index:30;pointer-events:none}
+         padding:8px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .2s;z-index:120;pointer-events:none;max-width:88vw;text-align:center;line-height:1.35}
   #toast.show{opacity:1}
   #numpanel{position:fixed;bottom:60px;left:0;right:0;background:#18202aee;border-top:1px solid #2a3644;
        padding:8px 10px;display:none;z-index:23}
@@ -902,7 +902,8 @@ body.cadmode #cadpgZoom button{border-radius:3px!important;background:#303942eF!
   var st=document.createElement('style');
   st.textContent='.ribBtn .ar{font-size:6.5px;line-height:1.05;color:#8fa6bb;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;margin-top:-1px}'
    +'#panelBody button .ar,.card button .ar{display:block;font-size:9px;line-height:1.15;color:#9fb6cc;margin-top:2px;font-weight:400}'
-   +'body.cadmode #installBtn{display:none!important}';
+   +'body.cadmode #installBtn{display:none!important}'
+   +'#ptStyleDlg button:disabled,body.cadmode button:disabled{opacity:.42;filter:grayscale(.35);cursor:not-allowed}';
   (document.head||document.documentElement).appendChild(st);
 })();
 </script>
@@ -3148,8 +3149,10 @@ function drawUnderlays(){
           var c0=toScreen(u.clip[0],u.clip[1]), c1=toScreen(u.clip[2],u.clip[3]);
           ctx.beginPath(); ctx.rect(Math.min(c0[0],c1[0]),Math.min(c0[1],c1[1]),Math.abs(c1[0]-c0[0]),Math.abs(c1[1]-c0[1])); ctx.clip();
         }
-        ctx.globalAlpha=0.55;
+        ctx.globalAlpha=(u.fade==null?0.55:u.fade);
+        if(u.bright!=null){ try{ ctx.filter='brightness('+u.bright+')'; }catch(e){} }
         ctx.drawImage(u.img, p0[0], p1[1], p1[0]-p0[0], p0[1]-p1[1]);
+        try{ ctx.filter='none'; }catch(e){}
         ctx.globalAlpha=1;
         ctx.restore();
       }catch(e){}
@@ -6483,8 +6486,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=481;
-var APP_TAG='w101';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=485;
+var APP_TAG='w105';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -8207,6 +8210,7 @@ function makeDim(p1,p2,offPx,tag){
     arrow(q1, ux, uy); arrow(q2,-ux,-uy);           /* الأسهم */
     var lx=mid[0], ly=mid[1];
     var tx={kind:'text',p:[lx,ly],t:L.toFixed(3),h:hh,layer:'رسم',col:'#ffffff',dr:true,nx:nx,ny:ny,nd:hh*0.85,drn:tag?1:0,
+            dim:{a:[p1[0],p1[1]],b:[p2[0],p2[1]],off:off},   /* v484: البعد بيسجّل النقطتين اللي بيقيسهم */
             b:[lx,ly,lx,ly]};
     shapes.push(tx); drawn.push(tx);
   });
@@ -10813,6 +10817,14 @@ function lvlCompute(){
     } else {
       var read=(fs!=null)?fs:((is!=null)?is:null);
       if(read==null && bs==null){ out.push({name:r.name,bs:bs,is:is,fs:fs,hi:null,rl:null,rf:null,cum:cumDist}); continue; }
+      if(read==null && bs!=null && hi!=null){
+        var lastRL=null;
+        for(var q=out.length-1;q>=0;q--){ if(out[q].rl!=null){ lastRL=out[q].rl; break; } }
+        if(lastRL==null) lastRL=startRL;
+        hi=lastRL+bs; prevRead=bs;
+        out.push({name:r.name,bs:bs,is:is,fs:fs,hi:hi,rl:lastRL,rf:null,cum:cumDist});
+        continue;
+      }
       if(read!=null && hi!=null){
         rl=hi-read; used=read;
         if(prevRead!=null) rf=prevRead-read;
@@ -13695,6 +13707,7 @@ catch(e){ var el=document.getElementById('info'); if(el) el.textContent='ERR boo
 
   function note(msg,ms){
     var n=$('cadpgNote'); if(!n||!msg) return;
+    try{ var pn=document.getElementById('panel'); if(pn&&pn.classList.contains('open')&&typeof toast==='function') toast(msg); }catch(e){}
     n.textContent=msg; n.classList.add('show');
     clearTimeout(noteT);
     noteT=setTimeout(function(){ n.classList.remove('show'); }, ms||2000);
@@ -27844,18 +27857,47 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
     'PARAMETERS':'مدير البارامترات بيحفظ قيم مسمّاة مع الرسمة.'
   };
   window.__acadWhy=WHY;
+  /* v483: أزرار اللوحات كانت بتتنسخ كـ HTML قبل ما تتحط في الشاشة، فالـ onclick كان بيضيع
+     وكل زرار في كل لوحة يبقى ميت. الحل: كل زرار بياخد معرّف في data-attribute (الـ attributes
+     بتفضل موجودة بعد النسخ)، والدالة نفسها بتتحفظ في خريطة على window، وضغطة واحدة على
+     #panelBody بتقرأ المعرّف وتنفّذ الدالة — حتى بعد ما اللوحة تتعاد رسمها أو تتفتح لوحة تانية فوقها. */
+  var __acadSeq=0, __acadMap=window.__acadHandlers=window.__acadHandlers||{};
   function btn(label,cmd,ok,why){
     var b=document.createElement('button');
     var arS=''; try{ arS=window.__arFor?window.__arFor(label,cmd):''; }catch(e){}
     if(arS && arS!==label){ b.innerHTML='<span>'+label+'</span><span class="ar">'+arS+'</span>'; }
     else b.textContent=label;
     b.style.cssText='padding:9px 6px;font-size:11px;border-radius:8px;border:1px solid '+(ok?'#2b6f9e':'#3a4552')+';background:'+(ok?'#1d3a52':'#1a222b')+';color:'+(ok?'#dff0ff':'#8b97a4')+';text-align:center;line-height:1.25';
-    b.onclick=function(){
-      if(ok){ try{ ok(); }catch(e){ toast('مقدرتش أشغل '+label); } return; }
-      toast(label+': '+(why||'الأداة دي مش متاحة على الموبايل'));
-    };
+    var bid='ab'+(++__acadSeq);
+    b.setAttribute('data-acadbtn',bid);
+    b.setAttribute('data-acadlabel',label);
+    b.setAttribute('data-acadcmd',cmd||'');
+    if(typeof ok==='function'){ __acadMap[bid]=ok; }
+    else { b.setAttribute('data-acadwhy',why||('الأداة «'+label+'» مش متاحة على الموبايل')); }
+    b.onclick=function(ev){ if(ev&&ev.stopPropagation) ev.stopPropagation(); window.__acadFire(bid); };
     return b;
   }
+  /* المشغّل الوحيد: بينفّذ الأداة لو ليها دالة، ولو ملهاش بيقول كلمة صريحة فوق اللوحة بدل السكوت */
+  window.__acadFire=function(bid){
+    var fn=__acadMap[bid];
+    if(typeof fn==='function'){
+      try{ fn(); }
+      catch(e){ try{ toast((window.__acadLabels&&window.__acadLabels[bid]||'الأداة')+': مقدرتش تشتغل — '+((e&&e.message)||'خطأ')); }catch(e2){} }
+      return true;
+    }
+    var b=document.querySelector('#panelBody [data-acadbtn="'+bid+'"]');
+    var lb=b?(b.getAttribute('data-acadlabel')||''):'';
+    var wy=b?(b.getAttribute('data-acadwhy')||''):'';
+    try{ toast(lb+' — '+(wy||'الأداة دي مش متاحة على الموبايل')); }catch(e){}
+    return false;
+  };
+  /* تفويض واحد على مستوى الصفحة: أي زرار لوحة، بعد أي إعادة رسم */
+  document.addEventListener('click',function(ev){
+    var t=ev.target; if(!t||!t.closest) return;
+    var b=t.closest('#panelBody [data-acadbtn]'); if(!b) return;
+    ev.preventDefault(); if(ev.stopPropagation) ev.stopPropagation();
+    window.__acadFire(b.getAttribute('data-acadbtn'));
+  },true);
   window.__acadExpand=function(p){
     var P=window.__acadPanels||{}, tabs=window.__acadTabs2||window.__acadTabs||[];
     var tabEl=document.querySelector('#ribTabs .ribTab.on');
@@ -27870,16 +27912,32 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
     host.className='card';
     host.innerHTML='<div class="ar" style="font-size:12px;color:#9fc6ea;margin-bottom:2px">'+title+'</div><div style="font-size:10px;color:#7f97ad;margin-bottom:8px">'+entries.length+' أداة</div>';
     var grid=document.createElement('div'); grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px';
-    var okN=0;
+    var okN=0, exN=0;
+    /* v483: الأداة اللي دالتها مجرد رسالة مش «شغالة» — بتتعد لوحدها في «بتشرح بس» */
+    function onlyMsg(fn){ try{ var q=String(fn).replace(/\s+/g,' ');
+      return /^function ?\([^)]*\) ?\{ ?(try ?\{ ?)?(return )?(msg|toast|note|toastMsg|alert) ?\(/.test(q); }catch(e){ return false; } }
+    /* v483: الأداة الحقيقية أولاً. لو أمر الأداة مجرد رسالة وليه دالة حقيقية في __feat، بنستخدم الدالة. */
+    var PREF={'BLOCK':1,'BEDIT':1};
     entries.forEach(function(e){ var sp=e.split('|'), label=sp[0], cmd=sp[1];
       var t=resolve(cmd);
-      var fn=(t && typeof t.run==='function')? function(){ try{ t.run(); }catch(err){} } : (window.__feat&&window.__feat[cmd]);
-      if(fn) okN++;
+      var tf=(t && typeof t.run==='function')? t.run : null;
+      var ff=(window.__feat&&window.__feat[cmd])||null;
+      var raw=null;
+      if(PREF[cmd] && typeof ff==='function') raw=ff;
+      else if(typeof tf==='function' && !onlyMsg(tf)) raw=tf;
+      else if(typeof ff==='function' && !onlyMsg(ff)) raw=ff;
+      else if(typeof tf==='function') raw=tf;
+      else if(typeof ff==='function') raw=ff;
+      var fn=null;
+      if(typeof raw==='function'){
+        if(onlyMsg(raw)) exN++; else okN++;
+        fn=function(){ try{ raw.call(t||window); }catch(err){ toast(label+': مقدرتش تشتغل — '+((err&&err.message)||'خطأ')); } };
+      }
       grid.appendChild(btn(label,cmd,fn,WHY[cmd]));
     });
     host.appendChild(grid);
     var f=document.createElement('div'); f.style.cssText='margin-top:8px;font-size:10px;color:#7f97ad;text-align:center';
-    f.textContent='شغالة: '+okN+' من '+entries.length;
+    f.textContent='شغالة: '+okN+' من '+entries.length+(exN?(' · بتشرح بس: '+exN):'');
     host.appendChild(f);
     try{ openPanel(title,host.outerHTML); }catch(e){ try{ openPanel(title,host.innerHTML); }catch(e2){} }
   };
@@ -28215,9 +28273,20 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   F.WEBTOOLS=function(){ try{ window.open('https://help.autodesk.com/view/ACD/2027/ENU/','_blank'); }catch(e){ msg('مش قادر يفتح المتصفح'); } };
   F.RTZOOM=function(){ var t0=view.scale, k=1.4, i=0; (function step(){ i++; view.scale=t0*(1+(k-1)*i/10); try{ draw(); }catch(e){} if(i<10) requestAnimationFrame(step); })(); msg('زوم لحظي'); };
   F.GRADIENT=function(){ try{ window.__ribbonRun('HATCH'); }catch(e){ msg('التدرّج بيستخدم التهشير'); } };
-  F.ATTDEF=function(){ try{ window.__ribbonRun('ATTDEF'); }catch(e){} };
+  F.ATTDEF=function(){ try{ if(typeof attdefPick==='function'){ attdefPick(); return; } }catch(e){}
+    var tag=null,dv=''; try{ tag=window.prompt('اسم الخاصية (Tag)','TAG1'); }catch(e){} if(!tag) return;
+    try{ dv=window.prompt('القيمة الافتراضية','')||''; }catch(e){}
+    try{ var vc=window.__vc(), t={kind:'text',p:[vc[0],vc[1]],t:(dv?(tag+' = '+dv):tag),h:11/view.scale,layer:'خصائص',dr:true,b:[vc[0],vc[1],vc[0],vc[1]],drn:0,attr:tag};
+      try{ if(typeof snap==='function') snap(); }catch(e){}
+      shapes.push(t); try{ drawn.push(t); }catch(e){}
+      try{ if(typeof saveDrawn==='function') saveDrawn(); }catch(e){}
+      try{ if(typeof draw==='function') draw(); }catch(e){}
+      msg('اتحطت خاصية «'+tag+'» على الرسمة — بتتحفظ جوه البلوك لما تعمله'); }catch(e){ msg('مقدرتش أحط الخاصية'); } };
   F.BATTMAN=function(){ var t=shapes.filter(function(s){ return String(s.kind)==='text'; }); msg('خصائص البلوك: '+t.length+' نص/خاصية'); };
-  F.XREFMANAGER=function(){ var r=window.__refs||[]; msg(r.length? ('المراجع: '+r.join(', ')) : 'مفيش مراجع مرفقة — استخدم إرفاق'); };
+  F.XREFMANAGER=function(){ var r=(window.__underList&&window.__underList())||window.__refs||[];
+    if(!r.length){ msg('مفيش مراجع مرفقة — اللوحة هتفتح على «مرجع DXF» و«صورة»'); }
+    try{ if(typeof underMenu==='function'){ underMenu(); if(r.length) msg('المراجع: '+r.length+' — من اللوحة تقدر تخفي أو تفك'); return; } }catch(e){}
+    msg(r.length? ('المراجع: '+r.join(' · ')) : 'مفيش مراجع مرفقة — استخدم إرفاق'); };
 })();
 
 </script>
@@ -28641,7 +28710,8 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   F.IMAGEFRAME=function(){ toggle('إطار الصور',function(on){ window.__frameOn=on; }); };
   F.IMAGEQUALITY=function(){ toggle('جودة الصور العالية',function(on){ window.__imgHQ=on; }); };
   F.XCLIPFRAME=function(){ toggle('إطار القص',function(on){ window.__xclipFrame=on; }); };
-  F.XBIND=function(){ var r=window.__refs||[]; msg(r.length? ('المراجع اتربطت: '+r.join(', ')) : 'مفيش مراجع'); };
+  F.XBIND=function(){ try{ if(typeof xbind==='function'){ xbind(); return; } }catch(e){}
+    var r=window.__refs||[]; msg(r.length? ('المراجع: '+r.join(' · ')+' — «ربط» بيحوّل المرجع لعناصر من لوحة المراجع') : 'مفيش مراجع تربطها'); };
   function solid(kind){ tap('دوس مركز المجسم',function(c){ var s=px(22), l=[];
     if(kind==='box'){ l=[LN([c[0]-s,c[1]-s],[c[0]+s,c[1]-s]),LN([c[0]+s,c[1]-s],[c[0]+s,c[1]+s]),LN([c[0]+s,c[1]+s],[c[0]-s,c[1]+s]),LN([c[0]-s,c[1]+s],[c[0]-s,c[1]-s]),
       LN([c[0]-s,c[1]-s],[c[0]-s+px(8),c[1]-s+px(8)]),LN([c[0]+s,c[1]-s],[c[0]+s+px(8),c[1]-s+px(8)]),LN([c[0]+s,c[1]+s],[c[0]+s+px(8),c[1]+s+px(8)]),
@@ -29168,6 +29238,408 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   window.addEventListener('resize',function(){ setTimeout(sync,150); });
   window.__cadRibRestore=restore;
   setTimeout(sync,900);
+})();
+</script>
+
+<script>
+/* v484: الأدوات اللي كانت بتشرح بس — بقت بتنفّذ فعلًا.
+   كل أداة هنا بتغيّر حاجة في الرسمة أو في إعدادات البرنامج، والتغيير بيتحفظ مع الرسمة. */
+(function(){
+  var F=window.__feat=window.__feat||{};
+  function msg(m){ try{ toast(m); }catch(e){} }
+  function px(n){ return n/view.scale; }
+  function S(){ return (typeof shapes!=='undefined'&&shapes)?shapes:[]; }
+  function save(){ try{ saveDrawn(); }catch(e){} try{ draw(); }catch(e){} }
+  function mut(fn){ try{ snap(); }catch(e){} try{ mutateShapes(fn); }catch(e){ try{ fn(); }catch(e2){} } }
+  function texts(){ return S().filter(function(x){ return x&&x.kind==='text'; }); }
+  function attrs(){ return texts().filter(function(x){ return x&&x.attr; }); }
+  function defs(){ try{ return JSON.parse(localStorage.getItem('dsoky_attrs')||'{}'); }catch(e){ return {}; } }
+  function setDefs(o){ try{ localStorage.setItem('dsoky_attrs',JSON.stringify(o)); }catch(e){} }
+  function pick(m,cb){ msg(m); var cv=document.getElementById('cv'); if(!cv){ return; }
+    function h(ev){ ev.preventDefault(); ev.stopPropagation(); cv.removeEventListener('pointerdown',h,true);
+      var r=cv.getBoundingClientRect(); cb(toWorld(ev.clientX-r.left, ev.clientY-r.top)); }
+    cv.addEventListener('pointerdown',h,true); }
+  function near(p){ var best=null,bd=1e9; S().forEach(function(x){ if(!x||!x.b) return;
+      var b=x.b, dx=Math.max(b[0]-p[0],0,p[0]-b[2]), dy=Math.max(b[1]-p[1],0,p[1]-b[3]), d=Math.hypot(dx,dy);
+      if(d<bd){ bd=d; best=x; } }); return bd<px(26)?best:null; }
+  function ask(q,d){ var v=null; try{ v=window.prompt(q,d||''); }catch(e){} return v; }
+  function paper(){ try{ return JSON.parse(localStorage.getItem('dsoky_paper')||'{}'); }catch(e){ return {}; } }
+  function setPaper(o){ try{ localStorage.setItem('dsoky_paper',JSON.stringify(o)); }catch(e){} }
+  function bounds(){ try{ var b=null; S().forEach(function(x){ if(!x||!x.b||x.light) return;
+      if(!b) b=[x.b[0],x.b[1],x.b[2],x.b[3]];
+      else b=[Math.min(b[0],x.b[0]),Math.min(b[1],x.b[1]),Math.max(b[2],x.b[2]),Math.max(b[3],x.b[3])]; }); return b; }catch(e){ return null; } }
+  function TX(p,t,h,col,extra){ var o={kind:'text',p:[p[0],p[1]],t:t,h:h,layer:(window.__curLayer||'رسم'),dr:true,b:[p[0],p[1],p[0],p[1]],drn:0};
+    if(col) o.col=col; if(extra) for(var k in extra) o[k]=extra[k]; return o; }
+
+  /* 1) مزامنة الخصائص — كل خاصية على الرسمة بترجع لقيمة تعريفها */
+  F.ATTSYNC=function(){
+    var list=attrs(), d=defs(), keys=Object.keys(d), n=0;
+    if(!list.length){ msg('مفيش خصائص على الرسمة — استخدم «تعريف خاصية» الأول'); return; }
+    if(!keys.length){ msg('فيه '+list.length+' خاصية على الرسمة بس مفيش تعريف محفوظ — اعمل «تعريف خاصية» الأول'); return; }
+    mut(function(){ list.forEach(function(t){ var v=d[t.attr];
+      if(v===undefined) return;
+      var want=(v===''? t.attr : (t.attr+' = '+v));
+      if(t.t!==want){ t.t=want; n++; } }); });
+    save();
+    msg(n? ('اتزامنت '+n+' خاصية من '+list.length+' مع تعريفها') : ('الـ'+list.length+' خاصية مطابقة لتعريفها — مفيش حاجة اتغيرت'));
+  };
+
+  /* 2) تعريف الخصائص — تعريف جديد بيتحفظ وبيتطبق على الموجود */
+  F.ATTREDEF=function(){
+    var tag=ask('اسم الخاصية (Tag)','TAG1'); if(!tag) return;
+    var val=ask('القيمة الافتراضية لـ«'+tag+'»','')||'';
+    var d=defs(); d[tag]=val; setDefs(d);
+    var n=0, list=attrs();
+    mut(function(){ list.forEach(function(t){ if(t.attr===tag){ t.t=(val===''? tag : (tag+' = '+val)); n++; } }); });
+    save();
+    msg('اتعرّفت الخاصية «'+tag+'»'+(val===''?'':' = '+val)+(n? (' واتطبقّت على '+n+' نص على الرسمة') : ' — مفيش نص بالاسم ده على الرسمة لسه'));
+  };
+
+  /* 3) تحديث الأبعاد — كل بُعد بيعيد حساب قياسه من النقطتين اللي اتقاسوا */
+  F.DIMUPDATE=function(){
+    var dims=texts().filter(function(t){ return t&&t.dim&&t.dim.a&&t.dim.b; });
+    if(!dims.length){ msg('مفيش أبعاد مسجّلة على الرسمة — الأبعاد اللي اترسمت قبل v484 مش مسجّلة، ارسمها تاني وهتتحدث لوحدها'); return; }
+    var n=0, linked=0;
+    mut(function(){ dims.forEach(function(t){
+      var a=t.dim.a, b=t.dim.b;
+      S().forEach(function(x){ if(!x||x.kind!=='line'||!x.pts||x.pts.length<2) return;
+        var p0=x.pts[0], p1=x.pts[x.pts.length-1];
+        function same(q,r){ return Math.abs(q[0]-r[0])<0.001 && Math.abs(q[1]-r[1])<0.001; }
+        if((same(p0,a)&&same(p1,b))||(same(p0,b)&&same(p1,a))){ a=[p0[0],p0[1]]; b=[p1[0],p1[1]]; linked++; } });
+      if(!linked){
+        var best=null, bd=1e9, mid0=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+        S().forEach(function(x){ if(!x||x.kind!=='line'||!x.pts||x.pts.length<2) return;
+          var q0=x.pts[0], q1=x.pts[x.pts.length-1];
+          var m=[(q0[0]+q1[0])/2,(q0[1]+q1[1])/2], d=Math.hypot(m[0]-mid0[0], m[1]-mid0[1]);
+          if(d<bd){ bd=d; best=x; } });
+        if(best && bd<px(80)){ var q0=best.pts[0], q1=best.pts[best.pts.length-1];
+          a=[q0[0],q0[1]]; b=[q1[0],q1[1]]; linked++; }
+      }
+      t.dim.a=[a[0],a[1]]; t.dim.b=[b[0],b[1]];
+      var L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      var want=L.toFixed(3);
+      if(t.t!==want){ t.t=want; n++; }
+      var dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy)||1;
+      var nx=-dy/l, ny=dx/l, off=(t.dim.off||0);
+      var mid=[(a[0]+b[0])/2+nx*off,(a[1]+b[1])/2+ny*off];
+      t.p=[mid[0],mid[1]]; t.b=[mid[0],mid[1],mid[0],mid[1]]; t.nx=nx; t.ny=ny; }); });
+    save();
+    msg('اتحدّث '+dims.length+' بُعد'+(linked? (' ('+linked+' منهم متوصّل بخط)') : '')+(n? (' — '+n+' كان قياسه قديم واتصحح') : ' — كلهم كانوا مطابقين'));
+  };
+
+  /* 4) تثبيت — قفل العنصر في مكانه وعلامة تثبيت بتتحفظ مع الرسمة */
+  F.GCFIX=function(){
+    pick('دوس على العنصر اللي عايز تثبّته',function(p){
+      var s0=near(p); if(!s0){ msg('مفيش عنصر هنا، قرّب منه'); return; }
+      var on=!s0.fixed;
+      mut(function(){ s0.fixed=on;
+        /* شيل العلامة القديمة لو موجودة */
+        for(var i=S().length-1;i>=0;i--){ var x=S()[i]; if(x&&x.lockFor===s0){ S().splice(i,1); } }
+        if(on){ var b=s0.b; var mk=TX([b[0],b[3]],'🔒 مثبّت',px(9),'#ffb300',{fixed:true,noclash:true,fs:10,drn:4,lockFor:s0});
+          S().push(mk); try{ drawn.push(mk); }catch(e){} } });
+      save();
+      msg(on? 'اتثبّت العنصر — العلامة ظاهرة عليه وبتتحفظ مع الرسمة' : 'اتفك تثبيت العنصر');
+    });
+  };
+
+  /* 5) دمج منافذ العرض — إطار الورقة بيتوسّع يضم الرسمة كلها */
+  F.VPJOIN=function(){
+    var pp=paper(), b=bounds();
+    if(!b){ msg('الرسمة فاضية — مفيش حاجة يتعملها إطار'); return; }
+    var old=pp.rect, rect=b.slice();
+    if(old){ rect=[Math.min(old[0],b[0]),Math.min(old[1],b[1]),Math.max(old[2],b[2]),Math.max(old[3],b[3])]; }
+    pp.rect=rect; pp.on=true; setPaper(pp);
+    try{ draw(); }catch(e){}
+    var grew=old? ('اتوسّع '+((Math.abs(rect[2]-rect[0])-Math.abs(old[2]-old[0])).toFixed(2))+' وحدة') : 'اتعمل من الأول';
+    msg('إطار الورقة بقى واحد وبيضم الرسمة كلها — '+grew+' (التطبيق بيرسم في منفذ واحد، فده الدمج الممكن على الموبايل)');
+  };
+
+  /* 6) محاذاة القوائد — كل النصوص على نفس الطبقة بتتحاذي على سطر النص اللي تختاره */
+  F.MLEADERALIGN=function(){
+    pick('دوس على النص اللي عايز تحاذي عليه',function(p){
+      var t0=near(p); if(!t0||t0.kind!=='text'){ msg('دوس على نص'); return; }
+      var y=t0.p[1], lay=t0.layer||'رسم', n=0;
+      mut(function(){ texts().forEach(function(t){ if(t===t0) return; if((t.layer||'رسم')!==lay) return;
+        if(t.dim||t.attr||t.lockFor||t.light) return;
+        if(Math.abs(t.p[1]-y)>1e-9){ t.p=[t.p[0],y]; t.b=[t.p[0],y,t.p[0],y]; n++; } }); });
+      save();
+      msg(n? ('اتحاذى '+n+' نص على سطر «'+(t0.t||'').slice(0,12)+'»') : 'مفيش نصوص تانية على نفس الطبقة عايزة محاذاة');
+    });
+  };
+
+  /* 7) مزامنة المقاييس — كل ارتفاع نص بيتظبط على مقياس واحد */
+  F.ANNOSCALE=function(){
+    var v=ask('المقياس 1: كم؟ (مثال 100 لمقياس 1:100، والنص يبقى 2.5 مم ورق)','100');
+    var n1=parseFloat(v); if(!isFinite(n1)||n1<=0){ msg('مقياس غير صحيح'); return; }
+    var h=2.5/n1, cnt=0;
+    if(!texts().length){ msg('مفيش نصوص على الرسمة'); return; }
+    mut(function(){ texts().forEach(function(t){ if(t.dim) return; if(Math.abs((t.h||0)-h)>1e-9){ t.h=h; cnt++; } }); });
+    save();
+    msg('اتظبط '+cnt+' نص على مقياس 1:'+n1+' (ارتفاع '+h.toFixed(4)+' وحدة)');
+  };
+
+  /* 8) مراقب التعليقات — بيدوّر على النصوص اللي ارتفاعها مش متظبط وبيعلّمها */
+  F.ANNOMONITOR=function(){
+    var t=texts(); if(!t.length){ msg('مفيش نصوص على الرسمة'); return; }
+    var counts={}; t.forEach(function(x){ if(x.dim) return; var k=(x.h||0).toFixed(4); counts[k]=(counts[k]||0)+1; });
+    var keys=Object.keys(counts).sort(function(a,b){ return counts[b]-counts[a]; });
+    var main=parseFloat(keys[0]||'0'), bad=[];
+    t.forEach(function(x){ if(x.dim) return; if(Math.abs((x.h||0)-main)>Math.max(main*0.2,1e-9)) bad.push(x); });
+    if(!bad.length){ msg('كل النصوص على ارتفاع واحد ('+main.toFixed(4)+') — مفيش حاجة معلّقة'); return; }
+    mut(function(){ bad.forEach(function(x){ x.col='#ff5252'; x.mon=1; }); });
+    save();
+    msg('فيه '+bad.length+' نص ارتفاعه مختلف عن '+main.toFixed(4)+' — اتعلّموا بالأحمر (شغّلها تاني بعد ما تظبطهم)');
+  };
+
+  /* 9) متغيرات النظام — القيم الحقيقية للبرنامج وبتتغير من هنا */
+  F.SYSVDLG=function(){
+    var sn=(typeof snapOn!=='undefined')?snapOn:'?';
+    var or=!!window.__ortho, po=!!window.__polar;
+    var pp=paper();
+    var h='<div class="card"><div class="ar" style="font-size:12px;color:#9fc6ea">قيم البرنامج دلوقتي — الزرار بيغيّرها فعلًا</div>'
+      +'<div class="item"><div class="nm">الالتقاط (OSNAP)</div><button data-v484="snap">'+(sn?'مفتوح':'مقفول')+'</button></div>'
+      +'<div class="item"><div class="nm">الرسم المتعامد (ORTHO)</div><button data-v484="ortho">'+(or?'مفتوح':'مقفول')+'</button></div>'
+      +'<div class="item"><div class="nm">التتبع القطبي (POLAR)</div><button data-v484="polar">'+(po?'مفتوح':'مقفول')+'</button></div>'
+      +'<div class="item"><div class="nm">إطار الورقة</div><button data-v484="paper">'+(pp.on?'ظاهر':'مخفي')+'</button></div>'
+      +'<div class="item"><div class="nm">عناصر الرسمة</div><div class="small">'+S().length+'</div></div>'
+      +'<div class="item"><div class="nm">الزوم</div><div class="small">'+(view? view.scale.toFixed(3):'?')+'</div></div>'
+      +'<div class="item"><div class="nm">الطبقة الحالية</div><div class="small">'+(window.__curLayer||'رسم')+'</div></div>'
+      +'</div>';
+    openPanel('متغيرات النظام',h);
+  };
+
+  /* 10) قائمة الإضاءة — إضافة/عرض/حذف أضواء على الرسمة */
+  F.LIGHTLIST=function(){
+    var lights=S().filter(function(x){ return x&&x.light; });
+    var h='<div class="card"><div class="small ar">الأضواء على الرسمة ('+lights.length+')</div>';
+    lights.forEach(function(l,i){ h+='<div class="item"><div class="nm">'+(l.t||('ضوء '+(i+1)))+'</div><button class="danger" data-v484="ldel:'+i+'">حذف</button></div>'; });
+    if(!lights.length) h+='<div class="small ar">مفيش أضواء. «إضافة ضوء» بيحط علامة ضوء في نص الشاشة.</div>';
+    h+='</div><div class="card"><button class="primary" data-v484="ladd">إضافة ضوء في نص الشاشة</button></div>';
+    openPanel('قائمة الإضاءة',h);
+  };
+
+  /* 11) أدوات إكسبريس — اللي بيشتغل فعلًا من اللوحة */
+  F.EXPRESSTOOLS=function(){
+    var tab=[...document.querySelectorAll('#ribTabs .ribTab')].find(function(b){ return b.textContent.trim()==='Express Tools'; });
+    var n=0, run=0, list=[];
+    if(tab){ var on=tab.classList.contains('on'); if(!on) tab.click();
+      [...document.querySelectorAll('#acadRibbon .ribTitle')].forEach(function(rt){
+        var t=(rt.getAttribute('data-ribpanel')||rt.textContent||'').replace(/[⌄▾▼\s]+/g,' ').trim();
+        list.push(t); n++; });
+      if(!on) tab.click(); }
+    var h='<div class="card"><div class="ar" style="font-size:12px;color:#9fc6ea">أدوات إكسبريس في التطبيق</div>'
+      +'<div class="small ar">'+n+' لوحة: '+(list.join(' · ')||'—')+'</div>'
+      +'<div class="small ar" style="margin-top:6px">كل أداة جواها بتشتغل باللي الموبايل يقدر عليه — الأدوات اللي محتاجة ملفات .atc أو سيرفر Autodesk بتقولك كده في سطر.</div></div>';
+    openPanel('أدوات إكسبريس',h);
+  };
+
+  /* أزرار اللوحات الجديدة (openPanel بيسقط onclick، فالربط بالتفويض) */
+  document.addEventListener('click',function(ev){
+    var b=ev.target&&ev.target.closest?ev.target.closest('#panelBody [data-v484]'):null; if(!b) return;
+    var k=b.getAttribute('data-v484'); ev.preventDefault(); if(ev.stopPropagation) ev.stopPropagation();
+    try{
+      if(k==='snap'){ var sb=document.getElementById('btnSnap'); if(sb) sb.click(); else { try{ snapOn=!snapOn; }catch(e){} } F.SYSVDLG(); return; }
+      if(k==='ortho'){ window.__ortho=!window.__ortho; F.SYSVDLG(); return; }
+      if(k==='polar'){ window.__polar=!window.__polar; F.SYSVDLG(); return; }
+      if(k==='paper'){ var pp=paper(); pp.on=!pp.on; setPaper(pp); try{ draw(); }catch(e){} F.SYSVDLG(); return; }
+      if(k==='ladd'){ var c=window.__vc(), l=TX([c[0],c[1]],'💡 ضوء '+(S().filter(function(x){return x&&x.light;}).length+1),px(11),'#ffe082',{light:1,fixed:true,noclash:true});
+        mut(function(){ S().push(l); try{ drawn.push(l); }catch(e){} }); save(); F.LIGHTLIST(); return; }
+      if(k.indexOf('ldel:')===0){ var i=Number(k.slice(5)); var ls=S().filter(function(x){ return x&&x.light; });
+        var tgt=ls[i]; mut(function(){ var j=S().indexOf(tgt); if(j>=0) S().splice(j,1); }); save(); F.LIGHTLIST(); return; }
+    }catch(e){ msg('مقدرتش أطبق التغيير'); }
+  },true);
+})();
+</script>
+
+<script>
+/* v485: الأدوات الستة اللي كانت بتعمل غلط — بقت بتعمل الصح */
+(function(){
+  var F=window.__feat=window.__feat||{};
+  function msg(m){ try{ toast(m); }catch(e){} }
+  function ask(q,d){ var v=null; try{ v=window.prompt(q,d||''); }catch(e){} return v; }
+  function S(){ return (typeof shapes!=='undefined'&&shapes)?shapes:[]; }
+  function save(){ try{ saveDrawn(); }catch(e){} try{ draw(); }catch(e){} }
+  function mut(fn){ try{ snap(); }catch(e){} try{ mutateShapes(fn); }catch(e){ try{ fn(); }catch(e2){} } }
+  function clone(x){ return JSON.parse(JSON.stringify(x)); }
+  function blocks(){ try{ return JSON.parse(localStorage.getItem('dsoky_blocks')||'{}'); }catch(e){ return {}; } }
+  function saveBlocks(o){ try{ localStorage.setItem('dsoky_blocks',JSON.stringify(o)); }catch(e){} }
+  function sel(){ try{ return (window.__sel||[]).filter(function(x){ return !!x; }); }catch(e){ return []; } }
+  function move(sh,dx,dy){ if(sh.p) sh.p=[sh.p[0]+dx,sh.p[1]+dy];
+    if(sh.pts) sh.pts=sh.pts.map(function(q){ return [q[0]+dx,q[1]+dy]; });
+    if(sh.c) sh.c=[sh.c[0]+dx,sh.c[1]+dy];
+    if(sh.b) sh.b=[sh.b[0]+dx,sh.b[1]+dy,sh.b[2]+dx,sh.b[3]+dy]; return sh; }
+  function pick(m,cb){ msg(m); var cv=document.getElementById('cv'); if(!cv) return;
+    function h(ev){ ev.preventDefault(); ev.stopPropagation(); cv.removeEventListener('pointerdown',h,true);
+      var r=cv.getBoundingClientRect(); cb(toWorld(ev.clientX-r.left, ev.clientY-r.top)); }
+    cv.addEventListener('pointerdown',h,true); }
+  function px(n){ return n/view.scale; }
+
+  /* 1) استخراج بيانات — إحداثيات حقيقية لكل عنصر، مش مركز إطار */
+  F.DATAEXTRACTION=function(){
+    var rows=['النوع,الطبقة,س,ص,س٢,ص٢,الطول,إيه اللي في السطر'];
+    var n=0;
+    function f(x){ return (Math.round(x*1000)/1000).toFixed(3); }
+    S().forEach(function(s){
+      if(!s) return; var k=String(s.kind||''); var lay=s.layer||'';
+      if(k==='line'&&s.pts&&s.pts.length>=2){
+        var a=s.pts[0], b=s.pts[s.pts.length-1];
+        rows.push(['خط',lay,f(a[0]),f(a[1]),f(b[0]),f(b[1]),f(Math.hypot(b[0]-a[0],b[1]-a[1])),'الطرفين'].join(',')); n++; return;
+      }
+      if((k==='poly'||k==='polyline')&&s.pts&&s.pts.length){
+        var prev=null;
+        s.pts.forEach(function(q,i){ var L=prev?Math.hypot(q[0]-prev[0],q[1]-prev[1]):0;
+          rows.push(['بولي لاين',lay,f(q[0]),f(q[1]),'','',f(L),'قمة '+(i+1)+' من '+s.pts.length].join(',')); prev=q; n++; });
+        return;
+      }
+      if(k==='circle'&&s.c){
+        rows.push(['دايرة',lay,f(s.c[0]),f(s.c[1]),'','',f(s.r||0),'المركز ونصف القطر'].join(',')); n++; return;
+      }
+      if(k==='point'&&s.p){
+        rows.push(['نقطة',lay,f(s.p[0]),f(s.p[1]),'','','','إحداثي النقطة'].join(',')); n++; return;
+      }
+      if(k==='text'&&s.p){
+        rows.push(['نص',lay,f(s.p[0]),f(s.p[1]),'','','','نقطة إدراج النص'].join(',')); n++; return;
+      }
+      if(s.pts&&s.pts.length){
+        rows.push(['شكل',lay,f(s.pts[0][0]),f(s.pts[0][1]),'','','','أول قمة في الشكل'].join(',')); n++; return;
+      }
+      if(s.b){
+        rows.push(['مش معروف',lay,f(s.b[0]),f(s.b[1]),'','','','ركن الإطار — مش إحداثي عنصر'].join(',')); n++;
+      }
+    });
+    if(!n){ msg('مفيش عناصر تستخرجها'); return; }
+    var csv='\ufeff'+rows.join('\n');
+    try{ downloadBlob('data-extraction.csv', new Blob([csv],{type:'text/csv;charset=utf-8'})); msg('اتصدّر '+n+' سطر بإحداثيات حقيقية'); }
+    catch(e){ try{ download('data-extraction.csv',csv,'text/csv'); msg('اتصدّر '+n+' سطر'); }catch(e2){ msg('مش قادر ينزّل الملف'); } }
+  };
+
+  /* 2) تعديل بلوك — مساحة تعديل منفصلة ورسمتك محفوظة، والرجوع ظاهر طول الوقت */
+  function bar(name){
+    try{ var old=document.getElementById('v485bedit'); if(old) old.remove(); }catch(e){}
+    var d=document.createElement('div'); d.id='v485bedit';
+    d.style.cssText='position:fixed;left:8px;right:8px;bottom:96px;z-index:130;background:#12202ceb;border:1px solid #2b6f9e;border-radius:12px;padding:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+    d.innerHTML='<div style="flex:1 1 100%;font-size:11px;color:#9fc6ea">بتعدّل البلوك «'+name+'» — رسمتك الأصلية محفوظة</div>'
+      +'<button data-v485="bsave" style="flex:1;padding:9px;border-radius:8px;border:1px solid #2b6f9e;background:#1d3a52;color:#dff0ff;font-size:12px">حفظ البلوك والرجوع</button>'
+      +'<button data-v485="bback" style="flex:1;padding:9px;border-radius:8px;border:1px solid #6a3a46;background:#2a1a22;color:#ffb3bd;font-size:12px">رجوع من غير حفظ</button>';
+    document.body.appendChild(d);
+  }
+  function barOff(){ try{ var d=document.getElementById('v485bedit'); if(d) d.remove(); }catch(e){} }
+  function restore(saveIt){
+    var raw=null; try{ raw=localStorage.getItem('dsoky_bedit_backup'); }catch(e){}
+    if(!raw){ msg('مفيش نسخة محفوظة من الرسمة'); barOff(); return; }
+    var bk=JSON.parse(raw);
+    if(saveIt){ var lib=blocks(); lib[bk.name]=S().map(clone); saveBlocks(lib); }
+    mut(function(){ S().length=0; (bk.shapes||[]).forEach(function(x){ S().push(x); }); });
+    try{ drawn.length=0; S().forEach(function(x){ drawn.push(x); }); }catch(e){}
+    save(); barOff();
+    msg(saveIt? ('اتحفظ البلوك «'+bk.name+'» ورجعت لرسمتك') : 'رجعت لرسمتك من غير ما أحفظ البلوك');
+  }
+  F.BEDIT=function(){
+    var lib=blocks(), ks=Object.keys(lib);
+    if(!ks.length){ msg('مفيش بلوكات محفوظة — اعمل بلوك الأول'); return; }
+    var v=ask('البلوكات: '+ks.join(' / '),ks[0]); if(!v||!lib[v]) return;
+    try{ localStorage.setItem('dsoky_bedit_backup', JSON.stringify({shapes:S().map(clone),name:v,at:Date.now()})); }
+    catch(e){ msg('مش قادر أحفظ نسخة من رسمتك — مش هفتح البلوك'); return; }
+    mut(function(){ S().length=0; lib[v].forEach(function(x){ S().push(clone(x)); }); });
+    try{ drawn.length=0; S().forEach(function(x){ drawn.push(x); }); }catch(e){}
+    save(); bar(v);
+    msg('فتحت البلوك «'+v+'» في مساحة تعديل — رسمتك محفوظة والشريط اللي تحت بيرجّعك');
+  };
+
+  /* 3) إنشاء بلوك — من التحديد بس */
+  F.BLOCK=function(){
+    var sl=sel();
+    if(!sl.length){ msg('مفيش تحديد — دوس «تحديد» في الشريط تحت وحدّد العناصر، وبعدها اعمل البلوك'); return; }
+    var v=ask('اسم البلوك','بلوك 1'); if(!v) return;
+    var lib=blocks(); lib[v]=sl.map(clone); saveBlocks(lib);
+    try{ localStorage.setItem('dsoky_blocks_'+v,JSON.stringify(lib[v])); }catch(e){}
+    msg('اتحفظ البلوك «'+v+'» من '+sl.length+' عنصر محدّد');
+  };
+
+  /* 4) استيراد PDF — عدد الصفحات بالعد الحقيقي، ولو مش معروف بيقول كده */
+  F.PDFIMPORT=function(){
+    var i=document.createElement('input'); i.type='file'; i.accept='.pdf,application/pdf';
+    i.onchange=function(){
+      var f=i.files&&i.files[0]; if(!f) return;
+      var r=new FileReader();
+      r.onload=function(){
+        var buf=new Uint8Array(r.result), s='';
+        for(var k=0;k<Math.min(buf.length,1200000);k++) s+=String.fromCharCode(buf[k]);
+        var pages=(s.match(/\/Type\s*\/Page[^s]/g)||[]).length;
+        var m=s.match(/\/Count\s+(\d+)/);
+        var cnt=m?parseInt(m[1],10):0;
+        var label;
+        if(cnt>0 && (pages===0 || Math.abs(cnt-pages)<=2)) label=cnt+' صفحة';
+        else if(pages>0) label=pages+' صفحة (اتعدّوا في الملف)';
+        else label='عدد الصفحات مش معروف (الملف مضغوط)';
+        var w=px(220), h=w*1.414, c=window.__vc(), x0=c[0]-w/2, y0=c[1]+h/2;
+        function LN(a,b){ return {kind:'line',pts:[a,b],layer:'رسم',dr:true,b:[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])],drn:0}; }
+        function TX(p,t,hh){ return {kind:'text',p:[p[0],p[1]],t:t,h:hh,layer:'رسم',dr:true,b:[p[0],p[1],p[0],p[1]],drn:0}; }
+        var list=[LN([x0,y0],[x0+w,y0]),LN([x0+w,y0],[x0+w,y0-h]),LN([x0+w,y0-h],[x0,y0-h]),LN([x0,y0-h],[x0,y0]),
+          TX([x0+px(6),y0-px(14)],(f.name||'PDF').slice(0,28),px(10)), TX([x0+px(6),y0-px(28)],label+' — إطار تحت الرسم',px(9))];
+        mut(function(){ list.forEach(function(x){ S().push(x); try{ drawn.push(x); }catch(e){} }); });
+        save();
+        msg('اتحط إطار PDF ('+label+') — تحويل الخطوط لرسم محتاج محرّك PDF كامل مش متاح على الموبايل');
+      };
+      r.readAsArrayBuffer(f);
+    };
+    i.click();
+  };
+
+  /* 5) نسخ متعدد — من التحديد بس */
+  F.MCOPY=function(){
+    var sl=sel();
+    if(!sl.length){ msg('مفيش تحديد — حدّد العناصر الأول من زرار «تحديد»'); return; }
+    pick('دوس نقطة الأساس',function(a){ pick('دوس مكان النسخة',function(b){
+      var dx=b[0]-a[0], dy=b[1]-a[1];
+      mut(function(){ sl.forEach(function(x){ var c=move(clone(x),dx,dy); S().push(c); try{ drawn.push(c); }catch(e){} }); });
+      save(); msg('اتنسخ '+sl.length+' عنصر محدّد');
+    });});
+  };
+
+  /* 6) ضبط الصورة — مقاس وسطوع وشفافية بمقاسات ظاهرة */
+  function nearestImage(p){
+    var list=(window.cadUnder||[]).filter(function(u){ return u&&u.type==='img'; });
+    var best=null,bd=1e9;
+    list.forEach(function(u){ var dx=Math.max(u.x-p[0],0,p[0]-(u.x+u.w)), dy=Math.max(u.y-p[1],0,p[1]-(u.y+u.h)), d=Math.hypot(dx,dy);
+      if(d<bd){ bd=d; best=u; } });
+    return bd<px(60)?best:null;
+  }
+  function imgPanel(u){
+    var w=u.w, br=(u.bright==null?1:u.bright), fd=(u.fade==null?0.55:u.fade);
+    var h='<div class="card"><div class="ar" style="font-size:12px;color:#9fc6ea">ضبط «'+(u.name||'صورة')+'»</div>'
+      +'<div class="small ar" style="margin:6px 0">العرض: '+w.toFixed(2)+' وحدة · السطوع: '+Math.round(br*100)+'% · الشفافية: '+Math.round((1-fd)*100)+'%</div>'
+      +'<div class="row"><button data-v485="iw+">أكبر ×1.1</button><button data-v485="iw-">أصغر ÷1.1</button></div>'
+      +'<div class="row"><button data-v485="ib+">سطوع +10%</button><button data-v485="ib-">سطوع -10%</button></div>'
+      +'<div class="row"><button data-v485="if+">أوضح</button><button data-v485="if-">أشف</button></div>'
+      +'<button data-v485="ir" style="margin-top:6px">إرجاع السطوع والشفافية</button></div>';
+    openPanel('ضبط الصورة',h);
+  }
+  F.IMAGEADJUST=function(){
+    pick('دوس على الصورة اللي عايز تضبطها',function(p){
+      var u=nearestImage(p); if(!u){ msg('مفيش صورة هنا — «صورة» بتضيف صورة تحت الرسم'); return; }
+      window.__v485img=u; imgPanel(u);
+    });
+  };
+
+  document.addEventListener('click',function(ev){
+    var b=ev.target&&ev.target.closest?ev.target.closest('[data-v485]'):null; if(!b) return;
+    var k=b.getAttribute('data-v485'); ev.preventDefault(); if(ev.stopPropagation) ev.stopPropagation();
+    var u=window.__v485img;
+    if(k==='bsave'){ restore(true); return; }
+    if(k==='bback'){ restore(false); return; }
+    if(!u) return;
+    if(k==='iw+'){ u.w=u.w*1.1; u.h=u.h*1.1; }
+    else if(k==='iw-'){ u.w=u.w/1.1; u.h=u.h/1.1; }
+    else if(k==='ib+'){ u.bright=Math.min(2,(u.bright==null?1:u.bright)+0.1); }
+    else if(k==='ib-'){ u.bright=Math.max(0.2,(u.bright==null?1:u.bright)-0.1); }
+    else if(k==='if+'){ u.fade=Math.min(1,(u.fade==null?0.55:u.fade)+0.1); }
+    else if(k==='if-'){ u.fade=Math.max(0.1,(u.fade==null?0.55:u.fade)-0.1); }
+    else if(k==='ir'){ u.bright=1; u.fade=0.55; }
+    try{ if(window.cadBuckets) window.cadBuckets=null; }catch(e){}
+    try{ draw(); }catch(e){}
+    imgPanel(u);
+  },true);
 })();
 </script>
 </body>
