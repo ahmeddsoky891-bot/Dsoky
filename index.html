@@ -8749,7 +8749,19 @@ document.getElementById('cadTools').addEventListener('click',function(ev){
     var a=b2.dataset.cad2;
     if(a==='pts'){ document.getElementById('cad').classList.toggle('open'); updateCadMsg(); return; }
     if(a==='fit'){ fit(); draw(); return; }
-    if(a==='layers'){ var lp=document.getElementById('layers'); showLayerPanel(); lp.classList.toggle('open'); return; }
+    if(a==='layers'){
+      /* v502b: الزرار العلوي بيفتح القائمة المختصرة (٣ طبقات + «المزيد · N طبقة») مش اللوحة الكاملة */
+      try{
+        var b=document.getElementById('cadpgLayBtn');
+        if(b){ b.click(); return; }
+      }catch(e0){}
+      try{
+        if(window.cadpgLayers) window.cadpgLayers();
+        var cp=document.getElementById('cadpgLay');
+        if(cp){ cp.classList.add('open'); cp.style.display='block'; return; }
+      }catch(e1){}
+      var lp=document.getElementById('layers'); showLayerPanel(); lp.classList.toggle('open'); return;
+    }
     if(a==='swapen'){ swapEN(); return; }
     return;
   }
