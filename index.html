@@ -6593,8 +6593,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=497;
-var APP_TAG='w117';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=498;
+var APP_TAG='w118';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -33259,6 +33259,143 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
       window.__colLift=lift;
     }
   })();
+
+
+  /* ================= v498: رسم خط بزاوية وطول مكتوبين (PL + <45 + 50) ================= */
+  var PL={dir:null, len:null, bar:null, ghost:null, tick:null};
+  window.__plDir=null;
+
+  /* القفل على الاتجاه المكتوب: أي نقطة تترمى على الخط ده */
+  (function(){
+    var orig=window.cadConstrain;
+    if(typeof orig!=='function') return;
+    window.cadConstrain=function(p){
+      var q=orig(p);
+      try{
+        if(PL.dir==null) return q;
+        if(!drawing || !drawing.active) return q;
+        var t=drawing.tool;
+        if(!(t==='line'||t==='poly') || !drawing.pts || !drawing.pts.length) return q;
+        var r=drawing.pts[drawing.pts.length-1];
+        var a=PL.dir*Math.PI/180;
+        var dx=q[0]-r[0], dy=q[1]-r[1];
+        var d=dx*Math.cos(a)+dy*Math.sin(a);      /* المسافة على الاتجاه */
+        if(PL.len!=null) d=PL.len;
+        return [r[0]+d*Math.cos(a), r[1]+d*Math.sin(a)];
+      }catch(e){ return q; }
+    };
+  })();
+
+  function plFmt(v){ return f3(v,3); }
+  function plLastPt(){
+    try{ if(drawing && drawing.active && (drawing.tool==='line'||drawing.tool==='poly') && drawing.pts && drawing.pts.length) return drawing.pts[drawing.pts.length-1]; }catch(e){}
+    return null;
+  }
+  function plParse(txt){
+    var t=String(txt||'').trim().replace(/،/g,',').replace(/٫/g,'.');
+    if(!t) return null;
+    var m=t.match(/^@?\s*([0-9.]+)?\s*<\s*(-?[0-9.]+)$/);      /* 50<45  أو  @50<45 */
+    if(m) return {len:(m[1]?parseFloat(m[1]):null), ang:parseFloat(m[2])};
+    m=t.match(/^<\s*(-?[0-9.]+)$/);                              /* <45 */
+    if(m) return {ang:parseFloat(m[1])};
+    m=t.match(/^@?\s*(-?[0-9.]+)$/);                             /* 45 أو 50 */
+    if(m) return {num:parseFloat(m[1])};
+    return null;
+  }
+  function plGhost(){
+    var last=plLastPt();
+    if(!last || PL.dir==null) return;
+    if(PL.ghost){ var i=shapes.indexOf(PL.ghost); if(i>=0) shapes.splice(i,1); var j=drawn.indexOf(PL.ghost); if(j>=0) drawn.splice(j,1); PL.ghost=null; }
+    var a=PL.dir*Math.PI/180;
+    var L=PL.len;
+    if(L==null) L=10;
+    var end=[last[0]+L*Math.cos(a), last[1]+L*Math.sin(a)];
+    PL.ghost={kind:'line',pts:[last,end],layer:'رسم',col:'#ffd166',dr:false,b:bboxOf([last,end])};
+    shapes.push(PL.ghost);
+    try{ draw(); }catch(e){}
+  }
+  function plClearGhost(){
+    if(!PL.ghost) return;
+    try{
+      var i=shapes.indexOf(PL.ghost); if(i>=0) shapes.splice(i,1);
+      var j=drawn.indexOf(PL.ghost); if(j>=0) drawn.splice(j,1);
+    }catch(e){}
+    PL.ghost=null;
+    try{ draw(); }catch(e){}
+  }
+  function plHint(){
+    var b=PL.bar; if(!b) return;
+    var h=b.querySelector('#plHint'); if(!h) return;
+    var last=plLastPt();
+    var parts=[];
+    if(PL.dir!=null) parts.push('الزاوية '+f3(PL.dir,2)+'°');
+    if(PL.len!=null) parts.push('الطول '+plFmt(PL.len)+' '+((typeof unitLabel==='function')?unitLabel():''));
+    h.textContent=parts.length?parts.join(' · '):(last?'اكتب <زاوية أو طول':'دوس أول نقطة');
+  }
+  function plApply(txt){
+    var last=plLastPt();
+    var v=plParse(txt);
+    if(!v){ toast('اكتب مثل <45 أو 50 أو @50<45'); return false; }
+    if(v.ang!=null){ PL.dir=azn(v.ang); window.__plDir=PL.dir; }
+    if(v.len!=null){ PL.len=v.len; }
+    if(v.num!=null){
+      if(PL.dir!=null) PL.len=v.num;                     /* رقم والاتجاه مقفول = طول */
+      else PL.dir=azn(v.num);                            /* رقم ومفيش اتجاه = زاوية */
+    }
+    if(!last){ plHint(); toast('دوس أول نقطة الأول'); return false; }
+    if(PL.dir!=null && PL.len!=null){
+      var a=PL.dir*Math.PI/180;
+      var nx=last[0]+PL.len*Math.cos(a), ny=last[1]+PL.len*Math.sin(a);
+      plClearGhost();
+      try{ commitPoint([nx,ny]); }catch(e){ toast('مش قادر يرسم'); }
+      PL.len=null;
+      plHint();
+      return true;
+    }
+    plGhost(); plHint();
+    return true;
+  }
+  window.__plApply=plApply;
+  window.__plState=PL;
+
+  function plBarShow(){
+    if(PL.bar){ PL.bar.style.display='flex'; plHint(); return; }
+    var d=document.createElement('div');
+    d.id='plBar';
+    d.style.cssText='position:fixed;left:8px;right:8px;bottom:150px;z-index:93;display:flex;gap:6px;align-items:center;background:#0f1a24f2;border:1px solid #22303c;border-radius:12px;padding:6px 8px;direction:rtl;box-shadow:0 6px 18px #0007';
+    d.innerHTML='<span id="plHint" style="flex:0 0 auto;font:600 10.5px system-ui;color:#ffd166;max-width:45%;line-height:1.4"></span>'
+      +'<input id="plIn" inputmode="text" placeholder="<45 أو 50 أو @50<45" style="flex:1;min-width:0;padding:7px 8px;border-radius:8px;border:1px solid #22303c;background:#101922;color:#e8eef5;font:600 12px ui-monospace,Menlo,monospace;direction:ltr;text-align:left">'
+      +'<button id="plOk" style="flex:0 0 auto;background:#1f7a3f;border:0;color:#eafff0;border-radius:8px;padding:7px 11px;font:700 12px system-ui">✓</button>'
+      +'<button id="plX" style="flex:0 0 auto;background:#22303c;border:0;color:#ff9aa2;border-radius:8px;padding:7px 10px;font:700 12px system-ui">×</button>';
+    document.body.appendChild(d);
+    var inp=d.querySelector('#plIn');
+    inp.addEventListener('keydown',function(ev){
+      if(ev.key==='Enter'){ ev.preventDefault(); if(plApply(inp.value)){ inp.value=''; } }
+      ev.stopPropagation();
+    });
+    inp.addEventListener('input',function(){ plHint(); });
+    d.querySelector('#plOk').addEventListener('click',function(ev){ ev.stopPropagation(); ev.preventDefault(); if(plApply(inp.value)) inp.value=''; });
+    d.querySelector('#plX').addEventListener('click',function(ev){ ev.stopPropagation(); ev.preventDefault(); plStop(); });
+    PL.bar=d;
+    plHint();
+  }
+  function plBarHide(){ if(PL.bar) PL.bar.style.display='none'; }
+  function plStop(){
+    PL.dir=null; PL.len=null; window.__plDir=null;
+    plClearGhost(); plBarHide();
+  }
+  window.__plStop=plStop;
+
+  /* الشريط يظهر لما يكون الخط/البولي لاين شغال وفيه نقطة */
+  if(!PL.tick){
+    PL.tick=setInterval(function(){
+      try{
+        var on=false;
+        if(drawing && drawing.active && (drawing.tool==='line'||drawing.tool==='poly')) on=true;
+        if(on) plBarShow(); else { if(PL.bar && PL.bar.style.display!=='none'){ plBarHide(); plClearGhost(); PL.dir=null; PL.len=null; window.__plDir=null; } }
+      }catch(e){}
+    },450);
+  }
 
   /* هوكس للتجربة والتصحيح */
   window.__tv={state:TV, compute:tvCompute, report:reportText, result:tvResult, draw:tvDraw,
