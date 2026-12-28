@@ -6623,8 +6623,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=501;
-var APP_TAG='w121';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=502;
+var APP_TAG='w122';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -26691,6 +26691,13 @@ html.bw #cr a{color:#1b64a8!important}
   window.__angleMeasStart=function(){
     build();
     ST.on=true; ST.stage=0; ST.v=null; ST.p1=null; ST.p2=null; ST.deg=null;
+    /* v502: بنشغّل مسار الالتقاط المشترك عشان علامة الـ+ تمشي مع الصباع والسناب يشتغل —
+       الدوسة لسه بتتاخد في __angleMeasTap اللي قبل مسار القياس، فمفيش تسجيل مزدوج. */
+    try{ measuring=true; measurePts=[]; window.__measCancelled=false; }catch(e){}
+    try{ drawing.active=true; }catch(e){}
+    /* v502: مفيش شريط تأكيد نقطة في الزاوية — زي قياس المسافة بالحرف */
+    try{ showPickBar(false); }catch(e){}
+    try{ clearInterval(window.__angHideBar); window.__angHideBar=setInterval(function(){ try{ var b=document.getElementById('pickbar'); if(b && b.style.display!=='none') b.style.display='none'; }catch(e){} },120); }catch(e){}
     elTop.style.display='block'; elBar.style.display='flex';
     try{ window.__qbClear(); }catch(e){}
     try{ var qb=document.querySelector('#qbScroll button[title="زاوية"]'); if(qb) qb.classList.add('on'); }catch(e){}
@@ -26700,6 +26707,10 @@ html.bw #cr a{color:#1b64a8!important}
   window.__angleMeasStop=function(){
     if(!ST.on && !elTop) return;
     ST.on=false; ST.stage=0; ST.v=null; ST.p1=null; ST.p2=null; ST.deg=null;
+    try{ measuring=false; measurePts=[]; pick=null; snapHit=null; window.__pickMark=null; window.__pickSticky=null; }catch(e){}
+    try{ clearInterval(window.__angHideBar); window.__angHideBar=null; }catch(e){}
+    try{ var pb=document.getElementById('pickbar'); if(pb) pb.style.display='none'; }catch(e){}
+    try{ draw(); }catch(e){}
     if(elTop) elTop.style.display='none';
     if(elBar) elBar.style.display='none';
     if(elIcon) elIcon.style.display='none';
