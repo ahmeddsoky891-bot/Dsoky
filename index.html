@@ -6593,8 +6593,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=495;
-var APP_TAG='w115';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=496;
+var APP_TAG='w116';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -8309,6 +8309,29 @@ function __dimUnitM(){ try{ return (typeof unitM==='number'&&unitM>0)?unitM:1; }
 function __dimScale(){ var st=window.__dimStyle||__dimDef(); var sc=+st.scale; return (isFinite(sc)&&sc>0)?sc:1; }
 /* مقاسات النمط بالملليمتر الحقيقي -> وحدة الرسم */
 function __dimDu(mm){ return (mm/1000)/__dimUnitM()*__dimScale(); }
+/* v496: مقاسات البُعد الفعلية — متناسبة مع طول البُعد نفسه (وبحد أدنى بسيط على الشاشة)،
+   عشان الرسمة اللي وحدتها مش متر ما تطلعش أبعاد عملاقة أو نص مش باين */
+function __dimEff(Lt){
+  var st=window.__dimStyle||__dimDef();
+  Lt=Math.abs(+Lt||0);
+  var ref=Lt>0?Lt:1;
+  var sc=1; try{ if(typeof view!=='undefined'&&view&&view.scale>0) sc=view.scale; }catch(e){ sc=1; }
+  var pxU=1/(sc||1);
+  var hh=__dimDu(st.txt); if(!(hh>0)) hh=ref*0.10;
+  var pxMin=6*pxU, pxMax=14*pxU;                   /* نص البُعد بين 6 و14 بكسل على الشاشة */
+  hh=Math.min(hh, ref*0.18, pxMax);                /* ولا يزيد عن 18% من طول البُعد */
+  if(hh<pxMin) hh=Math.min(pxMin, ref*0.40);
+  var aL=__dimDu(st.arw); if(!(aL>0)) aL=hh*1.2;
+  aL=Math.min(aL, Lt*0.28, hh*1.6, 12*pxU);
+  if(!(aL>Lt*0.02)) aL=Math.max(Lt*0.02, hh*0.4);
+  aL=Math.min(aL, Lt*0.30, hh*2);
+  var exo=__dimDu(st.exo); if(!(exo>0)) exo=hh*0.3;
+  exo=Math.min(exo, hh*0.3);
+  var gap=__dimDu(st.gap); if(!(gap>0)) gap=hh*0.35;
+  gap=Math.min(gap, hh*0.5);
+  return {hh:hh, aL:aL, exo:exo, gap:gap};
+}
+window.__dimEff=__dimEff;
 function __dimDec(){ var st=window.__dimStyle||__dimDef(); var d=Math.round(+st.dec); return (isFinite(d)?Math.max(0,Math.min(4,d)):3); }
 function __dimVal(L){
   var st=window.__dimStyle||__dimDef(), d=__dimDec(), um=__dimUnitM();
@@ -8348,9 +8371,7 @@ function makeDimCore(p1,p2,offRaw,opt){
   var lin=opt.lin||'';
   var off=(opt.offIsUnits===false)?((+offRaw||26)/view.scale):(+offRaw||0);
   var ao=Math.abs(off), sgn=(off<0)?-1:1;
-  var hh=__dimDu(st.txt); if(!(hh>0)) hh=26/view.scale;
-  var exo=__dimDu(st.exo), gap=__dimDu(st.gap);
-  var aL=Math.min(Lt*0.28, __dimDu(st.arw)); if(!(aL>0)) aL=13/view.scale;
+  var __ef=__dimEff(Lt), hh=__ef.hh, exo=__ef.exo, gap=__ef.gap, aL=__ef.aL;
   var GREEN='#00e676', DIM='#1f9d55';
   var did=opt.did||('d'+Date.now().toString(36)+Math.floor(Math.random()*1e5).toString(36));
   var tag=opt.tag?1:0;
@@ -8358,7 +8379,7 @@ function makeDimCore(p1,p2,offRaw,opt){
     var sh={kind:'line',pts:[a,b],layer:'رسم',col:col,dr:true,b:bboxOf([a,b]),drn:tag,did:did};
     shapes.push(sh); drawn.push(sh);
   }
-  var eo=Math.min(exo, ao*0.5), over=exo*0.6;
+  var eo=exo, over=Math.min(exo*0.6, hh*0.35);
   var val, n, q1, q2, mid;
   if(lin==='h'||lin==='v'){
     /* بعد خطي (DIMLINEAR): بيقيس المسافة الأفقية أو الرأسية بس */
@@ -32253,7 +32274,13 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
     var single=(!(spacing>0));
     var baseOff=0;
     if(single){
-      try{ baseOff=window.__dimDu?window.__dimDu(st.txt||250)*2:0.5; }catch(e){ baseOff=0.5; }
+      try{
+        var __mx=0;
+        for(var __q=0;__q<lines.length;__q++){ var __l=lines[__q]; var __d=Math.hypot(__l.b[0]-__l.a[0], __l.b[1]-__l.a[1]); if(__d>__mx) __mx=__d; }
+        var __hh=(window.__dimEff?window.__dimEff(__mx).hh:0.5);
+        baseOff=Math.min(Math.max(__hh*1.2, __mx*0.05), Math.max(__mx*0.12, __hh*0.6));
+        if(!(baseOff>0)) baseOff=0.5;
+      }catch(e){ baseOff=0.5; }
       if(!(baseOff>0)) baseOff=0.5;
     }
     /* نجمع الخطوط المتوازية مع بعض عشان المسافات تتحسب على محور واحد */
@@ -32296,6 +32323,41 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
     try{ mutateShapes(run); }catch(e){ run(); }
     try{ saveDrawn(); }catch(e){}
     try{ draw(); }catch(e){}
+    /* v496: الأبعاد الجديدة لازم تبان كلها — بنحسب حدودها (بما فيها النص) وبنظبط العرض عليها */
+    try{
+      var __cv=document.getElementById('cv');
+      if(__cv && made.length && typeof draw==='function'){
+        var __r2=__cv.getBoundingClientRect(), __w=__r2.width||__cv.width, __h=__r2.height||__cv.height;
+        var __ids={}, __i;
+        for(__i=0;__i<made.length;__i++) __ids[made[__i].did]=1;
+        var __bx0=1e18,__by0=1e18,__bx1=-1e18,__by1=-1e18,__any=false;
+        for(__i=0;__i<shapes.length;__i++){
+          var __s=shapes[__i];
+          if(!__s || !__ids[__s.did]) continue;
+          var __pts=__s.pts||(__s.p?[__s.p]:[]);
+          for(var __k=0;__k<__pts.length;__k++){
+            var __q=__pts[__k]; if(!__q) continue;
+            __any=true;
+            __bx0=Math.min(__bx0,__q[0]); __bx1=Math.max(__bx1,__q[0]);
+            __by0=Math.min(__by0,__q[1]); __by1=Math.max(__by1,__q[1]);
+          }
+        }
+        if(__any && __bx1>=__bx0 && __by1>=__by0){
+          var __MG=84;                                  /* هامش بالبكسل يكفي كلام البُعد وارتفاعه */
+          var __s1=toScreen(__bx0,__by0), __s2=toScreen(__bx1,__by1);
+          var __fits=(__s1[0]>=__MG && __s2[0]<=__w-__MG && Math.min(__s1[1],__s2[1])>=__MG && Math.max(__s1[1],__s2[1])<=__h-__MG);
+          if(!__fits){
+            var __dx=Math.max(__bx1-__bx0,1e-9), __dy=Math.max(__by1-__by0,1e-9);
+            var __sc=Math.min((__w-2*__MG)/__dx, (__h-2*__MG)/__dy);
+            if(__sc>0 && isFinite(__sc)){
+              var __cx=(__bx0+__bx1)/2, __cy=(__by0+__by1)/2;
+              view.scale=__sc; view.ox=__w/2-__cx*__sc; view.oy=__h/2+__cy*__sc;
+              draw();
+            }
+          }
+        }
+      }
+    }catch(e){}
     return {count:made.length, dims:made, spacing:(single?baseOff:spacing), single:single, errs:errs};
   }
   window.__qdimBuild=build;
