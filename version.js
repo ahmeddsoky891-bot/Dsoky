@@ -1,1 +1,1 @@
-window.DSOKY_LATEST={v:509,apk:"Dsoky-v509.apk",mb:"4.5",d:"28 ديسمبر 2026",sha:"f719df7cc3e40dc2d577066d942760ee6b8c64eab66790176032f6016c71f71c",page:"https://ahmeddsoky891-bot.github.io/Dsoky/download.html"};
+window.DSOKY_LATEST={v:510,apk:"Dsoky-v510.apk",mb:"4.5",d:"28 ديسمبر 2026",sha:"6bfeb78a1918ac948cc148341432198a893b76e968ff1a442c96c6bebc9c809b",page:"https://ahmeddsoky891-bot.github.io/Dsoky/download.html"};

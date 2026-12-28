@@ -111,6 +111,13 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
            padding:9px;font-size:14px;font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:left}
   #readout button{background:#2f6fd0;border:0;color:#fff;border-radius:8px;padding:10px 12px;font-size:13.5px}
   #readout #coord{font-size:13px;letter-spacing:-.2px}
+  /* v510: أرقام X وY تبان كاملة، والأزرار مضغوطة على اليمين مش واخدة نص الشريط */
+  #readout{gap:6px;padding:8px 8px}
+  #readout input{flex:1 1 auto;min-width:0;padding:8px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #readout #coord{font-size:13.5px;font-weight:600;letter-spacing:0;color:#8fd8ff}
+  #readout button{flex:0 0 auto;padding:8px 10px;font-size:12px;white-space:nowrap;min-width:0}
+  /* v510: طول ما فيه شريط قيم ظاهر، سطر الإصدار/الحقوق بيتشال */
+  body.hasbar #cr{display:none!important}
   #shiftPts{display:none;font-size:12px;color:#9fb0c4;direction:ltr;text-align:left;
        font-family:ui-monospace,Menlo,monospace;line-height:1.6;padding:2px 6px;white-space:pre;
        max-height:132px;overflow:auto;-webkit-overflow-scrolling:touch}
@@ -523,7 +530,7 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
   #panelBody .meta{font-size:11px;color:#8b9bb0}
 
   /* ===== DSOKY-37 ===== */
-  #cr{position:fixed;right:10px;bottom:calc(var(--bbh,74px) + var(--sab,0px) + 26px);font-size:9px;color:#5f7186;z-index:27;pointer-events:none;
+  #cr{position:fixed;right:10px;bottom:calc(var(--bbh,74px) + var(--sab,0px) + 26px);font-size:9px;color:#5f7186;z-index:18;pointer-events:none;
       direction:ltr;letter-spacing:.2px}
   #bar button,#bar label{min-width:44px;font-size:10px;padding:4px 5px}
   #bar{gap:5px}
@@ -2675,7 +2682,41 @@ function pointsLookSwapped(){
 
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const info=document.getElementById('info'), coord=document.getElementById('coord');
-function readoutShow(on){ try{ var el=document.getElementById('readout'); if(el) el.style.display=on?'flex':'none'; }catch(e){} }
+function readoutShow(on){ try{ var el=document.getElementById('readout'); if(el) el.style.display=on?'flex':'none'; }catch(e){} try{ if(window.__crSync) window.__crSync(); }catch(e){} }
+/* v510: سطر الإصدار/الحقوق بيختفي طول ما فيه شريط قيم ظاهر (إحداثي نقطة / مسافة / زاوية / تأكيد نقطة)
+   ويرجع تاني أول ما الشرائط تقفل — كان بيغطي أرقام X وY لأن z-index بتاعه كان أعلى من الشريط. */
+(function(){
+  var IDS=['readout','pickbar','offbar','parambar','sobar','stakebar','selbar','travLiveBar','plBar','angBar','measBar','plbar','coordbar','qdimBar','dimBar','travLiveBar'];
+  function shown(el){
+    try{
+      var cs=getComputedStyle(el);
+      if(cs.display==='none'||cs.visibility==='hidden'||Number(cs.opacity)===0) return false;
+      var r=el.getBoundingClientRect();
+      return (r.height>2 && r.width>2);
+    }catch(e){ return false; }
+  }
+  function sync(){
+    try{
+      var cr=document.getElementById('cr'); if(!cr) return;
+      var any=false;
+      for(var i=0;i<IDS.length;i++){ var el=document.getElementById(IDS[i]); if(el && shown(el)){ any=true; break; } }
+      if(any){ if(cr.style.display!=='none') cr.style.display='none'; }
+      else if(cr.style.display==='none'){ cr.style.display=''; }
+      try{ document.body.classList.toggle('hasbar',any); }catch(e){}
+    }catch(e){}
+  }
+  window.__crSync=sync;
+  function hook(){
+    try{
+      var raf=0;
+      var mo=new MutationObserver(function(){ if(raf) return; raf=requestAnimationFrame(function(){ raf=0; sync(); }); });
+      mo.observe(document.body,{attributes:true,subtree:true,attributeFilter:['style','class']});
+    }catch(e){}
+    try{ setInterval(sync,900); }catch(e){}
+    sync();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',hook); else hook();
+})();
 const toastEl=document.getElementById('toast');
 let shapes=[], fills=[], points=[], inserts=[], bounds=null;
 let view={scale:1,ox:0,oy:0};
@@ -5249,11 +5290,22 @@ function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) retu
         var r=el.getBoundingClientRect();
         if(r.height>0 && r.top>120 && r.top<top) top=r.top;
       });
-      if(top<window.innerHeight) b.style.bottom=Math.round(window.innerHeight-top+8)+'px';
+      /* v510: شريط الإحداثي بيتقاس هنا كمان — شريط التأكيد يقف فوقه بالظبط ومش بيركب على الأرقام */
+      try{
+        var roEl=document.getElementById('readout');
+        if(roEl && getComputedStyle(roEl).display!=='none'){
+          var rr=roEl.getBoundingClientRect();
+          if(rr.height>2 && rr.top>120 && rr.top<top) top=rr.top;
+        }
+      }catch(eRO){}
+      if(top<window.innerHeight) b.style.setProperty('bottom',Math.round(window.innerHeight-top+8)+'px','important');
     }catch(e){}
     b.style.zIndex='90';
   }
   b.style.display = v?'flex':'none';
+  if(!v){ try{ b.style.removeProperty('bottom'); }catch(eR){}
+          try{ var roH=document.getElementById('readout'); if(roH) roH.style.removeProperty('bottom'); }catch(eR2){} }
+  try{ if(window.__crSync) window.__crSync(); }catch(e){}
   try{
     var te=document.getElementById('toast');
     if(te){
@@ -6625,8 +6677,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=509;
-var APP_TAG='w129';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=510;
+var APP_TAG='w130';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -32847,6 +32899,16 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
     }catch(e){}
 
     if(!q||!isFinite(q[0])||!isFinite(q[1])) return false;
+    /* v510: دوسة على النقطة الأولى تاني = تقفيل، مش محطة زيادة */
+    try{
+      if(TV.list.length>=3){
+        var _tolC=Math.max(1e-9, 0.01/(U()||1));
+        if(Math.hypot(TV.list[0].x-q[0], TV.list[0].y-q[1])<=_tolC){
+          try{ toast('النقطة الأخيرة هي نفس الأولى — اعتبرناها تقفيل، مفيش نقطة زيادة'); }catch(eT1){}
+          return 'close';
+        }
+      }
+    }catch(eC){}
     var last=TV.list[TV.list.length-1];
     if(last && Math.abs(last.x-q[0])<1e-9 && Math.abs(last.y-q[1])<1e-9){ toast('النقطة دي متضافة قبل كده'); return false; }
     if(TV.list.length>=80){ toast('٨٠ نقطة كفاية'); return false; }
@@ -32869,7 +32931,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
       if(t) t.textContent='ترافيرس: '+TV.list.length+' نقطة — كمّل بالترتيب أو دوس «تم»';
     }catch(e){}
     if(TV.live) liveRedraw();
-    if(ok){ try{ window.__travUndoPush('pick'); }catch(e){} }
+    if(ok===true){ try{ window.__travUndoPush('pick'); }catch(e){} }
     return ok;
   };
   window.__travPickPop=function(){
@@ -33045,7 +33107,13 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   /* ---------- الحساب ---------- */
   function tvCompute(){
     var u=U(), L=TV.list;
+    /* v510: لو آخر نقطة مكررة مع الأولى (تقفيل) بتتشال من الحساب */
+    var dupDropped=false;
     if(L.length<3){ toast('محتاج ٣ نقط على الأقل عشان يقفل الترافيرس'); return null; }
+    try{
+      var _tolD=Math.max(1e-9, 0.01/(u||1));
+      while(L.length>3 && Math.hypot(L[L.length-1].x-L[0].x, L[L.length-1].y-L[0].y)<=_tolD){ L.pop(); dupDropped=true; }
+    }catch(eD){}
     var i, j, mode=TV.mode||'pts';
     /* reobs: آخر نقطة رصد تاني للأولى مش محطة جديدة */
     var reobs=(mode==='reobs' && L.length>=4);
@@ -33122,7 +33190,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
       var cE=(i===0)?0:corr[i-1].cE, cN=(i===0)?0:corr[i-1].cN;
       adj.push({name:P[i].name, E:P[i].E, N:P[i].N, Z:P[i].Z, aE:cmp[i].E+cE, aN:cmp[i].N+cN, cE:cE, cN:cN, x:P[i].x, y:P[i].y});
     }
-    var res={n:n, legs:legs, P:P, adj:adj, cmp:cmp, angs:angs, sumAng:sumAng, theo:theo, angDiff:angDiff,
+    var res={n:n, dupDropped:dupDropped, legs:legs, P:P, adj:adj, cmp:cmp, angs:angs, sumAng:sumAng, theo:theo, angDiff:angDiff,
       area:area, per:per, dE:dEc, dN:dNc, mis:mis, meas:(mode==='meas'), reobs:reobs, ccw:ccw, corr:corr, mode:mode,
       closing:(closing?{name:String(closing.name), E:closing.x*u, N:closing.y*u}:null),
       method:TV.method};
@@ -33150,6 +33218,9 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
     }
     if(res.mis>0.0005 && res.per>0 && (res.mis/res.per)>0.02){
       h+='<div style="margin:4px 0;padding:6px 8px;border-radius:8px;background:#3a1f24;border:1px solid #6b2b33;color:#ffb3b8;font-size:11px;line-height:1.6">خطأ الإغلاق كبير جدًا ('+f3(res.mis,2)+' م في '+f3(res.per,2)+' م) — غالبًا الترافيرس مش مقفول أو الترتيب غلط. راجع النقط أو اختار «إحداثيات النقط» لو الترافيرس بيقفل على النقطة الأولى بالظبط.</div>';
+    }
+    if(res.dupDropped){
+      h+='<div style="margin:4px 0;padding:6px 8px;border-radius:8px;background:#1d2b38;border:1px solid #2a3949;color:#9fc6ea;font-size:11px;line-height:1.6">النقطة الأخيرة مكررة مع الأولى — اتشالت واتحسبت تقفيل.</div>';
     }
     h+='مجموع الزوايا: '+dmsA(res.sumAng)+' · النظري '+dmsA(res.theo)
       +(Math.abs(res.angDiff)<0.02?(' <span style="color:#7ee0a2">✓</span>'):(' <span style="color:#ff9aa2">فرق '+f3(res.angDiff,2)+'°</span>'))+'<br>'
