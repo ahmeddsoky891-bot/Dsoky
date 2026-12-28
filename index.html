@@ -2723,6 +2723,8 @@ function isSameState(o){
     && JSON.stringify(o.m||null)===JSON.stringify(window.__idMark||null);
 }
 function undoStep(){
+  /* v509: التراجع في الترافيرس الأول — آخر نقطة، وبعدها الرسمة اللي اترسمت، وبعدها الرسم العادي */
+  try{ if(window.__travUndoStep && window.__travUndoStep()) return; }catch(eT){}
   while(history.length && isSameState(history[history.length-1])) history.pop();
   if(!history.length){ toast('مفيش خطوة ترجعها'); return; }
   try{ window.__gripShape=null; window.__gripDrag=null; }catch(e){}
@@ -6623,8 +6625,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=508;
-var APP_TAG='w128';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=509;
+var APP_TAG='w129';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -9386,6 +9388,20 @@ function applyDxfText(text,done){
         try{ parsed.entities.length=0; parsed.blocks={}; parsed.layers={}; }catch(eF){}
         shapes=built.shapes; fills=built.fills||[]; inserts=built.inserts||[]; window.__dxfTables=built.tables||[]; layers=window.__LAYM();
         collected=[]; measurePts=[]; buckets=null; snapIdx=null; history=[];
+        /* v509: وحدة الملف من $INSUNITS — كان البلوك في doParse بس، والفتح الحقيقي بيمر من هنا فكان بياخد 0.001 دايمًا */
+        try{
+          var _mu=String(text||'').match(/\$INSUNITS\s*\r?\n\s*70\s*\r?\n\s*(\d+)/);
+          var _uc=_mu?parseInt(_mu[1],10):0;
+          var _um={1:0.0254,2:0.3048,4:0.001,5:0.01,6:1,7:1000};
+          if(_um[_uc]!=null){
+            unitM=_um[_uc]; window.__unitFromFile=_uc;
+            var _un=(unitM===1?'متر':(unitM===0.01?'سنتيمتر':(unitM===0.001?'ملليمتر':(unitM===0.0254?'بوصة':'قدم'))));
+            setTimeout(function(){ try{ toast('وحدة الملف: '+_un+' — القياسات هتظهر بيها'); }catch(e){} },900);
+          } else if(!_uc){
+            window.__unitFromFile=0;
+            setTimeout(function(){ try{ toast('الملف مش محدد وحدته — القياسات على ملليمتر. غيّرها من شريط القياس لو الرسمة بالمتر',4200); }catch(e){} },1200);
+          }
+        }catch(eU){}
         drawn=[]; loadDrawn();
         points=[]; surface=null; contours=null; profLine=null; window.__ptInfo=null;   /* v468: لوحة جديدة = من غير نقط اللوحة القديمة */
         window.__prevDraw=null; try{ sampleExitShow(false); }catch(e){}
@@ -32853,6 +32869,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
       if(t) t.textContent='ترافيرس: '+TV.list.length+' نقطة — كمّل بالترتيب أو دوس «تم»';
     }catch(e){}
     if(TV.live) liveRedraw();
+    if(ok){ try{ window.__travUndoPush('pick'); }catch(e){} }
     return ok;
   };
   window.__travPickPop=function(){
@@ -32866,6 +32883,42 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
     }catch(e){ return false; }
   };
   window.__travPickCount=function(){ try{ return (TV.list||[]).length; }catch(e){ return -1; } };
+  /* v509: ستاك تراجع الترافيرس — كل نقطة بتتضاف وكل رسمة بتترسم بتتسجل، والتراجع بيمشي عليهم بالعكس */
+  var TUS=[];
+  window.__travUndoStack=TUS;
+  window.__travUndoPush=function(k){ try{ TUS.push(k); }catch(e){} };
+  function tvKillDrawn(){
+    var kill=function(){
+      for(var i=shapes.length-1;i>=0;i--){ if((shapes[i].layer||'')==='ترافيرس') shapes.splice(i,1); }
+      for(var j=drawn.length-1;j>=0;j--){ if((drawn[j].layer||'')==='ترافيرس') drawn.splice(j,1); }
+    };
+    try{ if(typeof mutateShapes==='function') mutateShapes(kill); else kill(); }catch(e){ try{ kill(); }catch(e2){} }
+  }
+  window.__travKillDrawn=tvKillDrawn;
+  window.__travUndoStep=function(){
+    while(TUS.length){
+      var a=TUS.pop();
+      if(a==='draw'){
+        var had=false;
+        try{ for(var i=0;i<shapes.length;i++){ if((shapes[i].layer||'')==='ترافيرس'){ had=true; break; } } }catch(e){}
+        if(!had && !TV.res) continue;
+        tvKillDrawn();
+        TV.res=null;
+        try{ saveDrawn(); }catch(e){}
+        try{ draw(); }catch(e){}
+        try{ toast('شلت رسمة الترافيرس — النقط لسه موجودة'); }catch(e){}
+        return true;
+      }
+      if(!TV.list || !TV.list.length) continue;
+      var ok=false;
+      try{ ok=window.__travPickPop?window.__travPickPop():false; }catch(e){ ok=false; }
+      if(ok){
+        try{ toast('شلت آخر نقطة — باقي '+TV.list.length+' نقطة'); }catch(e){}
+        return true;
+      }
+    }
+    return false;
+  };
   window.__travPickDone=function(){
     if(TV.live){ return; }   /* liveDone بيقفل بنفسه */
     tvPanel();
@@ -33278,6 +33331,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
       });
     }catch(e){ toast('مش قادر يرسم الترافيرس'); return; }
     try{ saveDrawn(); }catch(e){}
+    try{ window.__travUndoPush('draw'); }catch(e){}
     try{
       /* v503: الزوم يشمل العنوان اللي فوق الرسمة عشان يبان كامل جوه الفريم */
       var bb2=bboxOf(pts);
@@ -33383,6 +33437,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   }
   function liveUndo(){
     if(!TV.list.length) return;
+    try{ var _US=window.__travUndoStack; if(_US && _US.length && _US[_US.length-1]==='pick') _US.pop(); }catch(eU3){}
     TV.list.pop(); TV.res=null;
     liveRedraw();
     try{ var t=document.getElementById('cadpgFlowTxt'); if(t) t.textContent='ترافيرس: '+TV.list.length+' نقطة — كمّل أو دوس «تم»'; }catch(e){}
@@ -33407,6 +33462,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   function travLiveStart(){
     try{ closePanel(); }catch(e){}
     TV.list=[]; TV.res=null; TV.live=true;
+    try{ if(window.__travUndoStack) window.__travUndoStack.length=0; }catch(eU2){}
     liveBarEl();
     liveRedraw();
     if(typeof window.__travPickStart!=='function'){ toast('اختيار الرسمة مش جاهز'); TV.live=false; liveBarUpdate(); tvPanel(); return; }
@@ -33967,7 +34023,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   /* هوكس للتجربة والتصحيح */
   window.__tv={state:TV, compute:tvCompute, report:reportText, result:tvResult, draw:tvDraw,
     csv:function(){ return TV.res; }, add:tvAdd, panel:tvPanel, list:tvListPanel, reset:function(){ TV.list=[]; TV.res=null; }};
-  window.__tvReset=function(){ TV.list=[]; TV.res=null; };
+  window.__tvReset=function(){ TV.list=[]; TV.res=null; try{ if(window.__travUndoStack) window.__travUndoStack.length=0; }catch(e){} };
 })();
 
 </script>
@@ -34272,6 +34328,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
 (function(){
   function inPick(){ return !!window.__travBtnOn; }
   function popPoint(){
+    try{ if(window.__travUndoStep && window.__travUndoStep()){ return true; } }catch(eU){}
     try{ if(window.__travPickPop && window.__travPickPop()){ return true; } }catch(e){}
     var list=null;
     try{ list=(window.__tv&&window.__tv.list)||null; }catch(e){}
