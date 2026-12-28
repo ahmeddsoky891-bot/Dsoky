@@ -6515,8 +6515,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=487;
-var APP_TAG='w107';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=489;
+var APP_TAG='w109';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -16190,8 +16190,51 @@ function dxfText(){
       } else if(s.kind==='lead'&&s.pts){
         for(m=1;m<s.pts.length;m++) ln(s.pts[m-1],s.pts[m]);
         if(s.t) E.push('0','TEXT','8',cur,'10',s.pts[1][0].toFixed(6),'20',s.pts[1][1].toFixed(6),'40',(s.h||2.5).toFixed(6),'1',String(s.t));
+      } else if(s.kind==='table'&&s.p){
+        /* v489: الجدول بيتصدّر خطوط + نصوص — يفتح صح في أي برنامج ومش بيطلع كائن جدول ممكن يتكسر */
+        var tR=s.rows||3, tC=s.cols||3, tcw=s.cw||1, tch=s.ch||1;
+        var tx1=s.p[0], ty0=s.p[1], tx0=tx1-tC*tcw, ty1=ty0-tR*tch;
+        for(j=0;j<=tR;j++){ var tyy=ty0-j*tch; ln([tx0,tyy],[tx1,tyy]); }
+        for(j=0;j<=tC;j++){ var txx=tx0+j*tcw; ln([txx,ty0],[txx,ty1]); }
+        var tcs={}; try{ tcs=(JSON.parse(s.t||'{}')||{}).c||{}; }catch(eT){ tcs={}; }
+        var thh=Math.max(tch*0.18, Math.min(tch*0.45, tch*0.8));
+        for(var tr=0;tr<tR;tr++){
+          for(var tc=0;tc<tC;tc++){
+            var tv=tcs[tr+','+tc]; if(!tv) continue;
+            var tcx=tx1-(tc+0.5)*tcw, tcy=ty0-(tr+0.5)*tch;
+            var ttw=String(tv).length*thh*0.55;
+            E.push('0','TEXT','8',cur,'10',(tcx-ttw/2).toFixed(6),'20',(tcy-thh/2).toFixed(6),
+                   '40',thh.toFixed(6),'1',String(tv));
+          }
+        }
       }
     }
+    /* v489: الصور المرجعية بتتصدّر كـ IMAGE بيشاور على اسم الملف */
+    var __imgDefs=[];
+    try{
+      var __ul=(window.cadUnder||[]), __n=0;
+      for(var ui=0;ui<__ul.length;ui++){
+        var uu=__ul[ui];
+        if(!uu||uu.type!=='img'||uu.on===false||!uu.img) continue;
+        __n++;
+        var hE='A'+(0xA0+__n).toString(16).toUpperCase(),
+            hD='A'+(0xB0+__n).toString(16).toUpperCase(),
+            hR='A'+(0xC0+__n).toString(16).toUpperCase();
+        var iw=uu.img.width||100, ih=uu.img.height||100;
+        var pux=(uu.w||10)/iw, pvy=(uu.h||10)/ih;
+        var inm=String(uu.name||('image'+__n+'.png'));
+        E.push('0','IMAGE','5',hE,'100','AcDbEntity','8',pl('IMAGE'),'100','AcDbRasterImage',
+               '10',(+uu.x).toFixed(6),'20',(+uu.y).toFixed(6),'30','0',
+               '11',pux.toFixed(9),'21','0','31','0',
+               '12','0','22',pvy.toFixed(9),'32','0',
+               '13',String(iw),'23',String(ih),'340',hD,
+               '70','1','280','0','281','50','282','50','283','0','360',hR,'71','1','91','2',
+               '14',(+uu.x).toFixed(6),'24',(+uu.y).toFixed(6),
+               '14',((+uu.x)+pux*iw).toFixed(6),'24',((+uu.y)+pvy*ih).toFixed(6));
+        __imgDefs.push({hD:hD,hR:hR,hE:hE,nm:inm,iw:iw,ih:ih});
+      }
+    }catch(eI){}
+    try{ window.__dxfImgCount=__imgDefs.length; }catch(eI2){}
     /* w66: نقط الرفع كـ POINT على طبقاتها — $PDMODE=3 بيخليها تبان كـ × */
     for(pi=0;pi<pts.length;pi++){
       pp=pts[pi];
@@ -16204,6 +16247,7 @@ function dxfText(){
            '9','$ACADVER','1','AC1021',
            '9','$INSUNITS','70','6',
            '9','$MEASUREMENT','70','1',
+           '9','$HANDSEED','5','FFF',
            '9','$PDMODE','70','3',
            '9','$PDSIZE','40','0.2',
            '9','$DIMTXT','40',__dxfDim('txt'),
@@ -16231,7 +16275,26 @@ function dxfText(){
            '0','ENDSEC',
            '0','SECTION','2','ENTITIES');
     for(i=0;i<E.length;i++) L.push(E[i]);
-    L.push('0','ENDSEC','0','EOF');
+    L.push('0','ENDSEC');
+    if(__imgDefs.length){
+      L.push('0','SECTION','2','OBJECTS',
+             '0','DICTIONARY','5','C','330','0','100','AcDbDictionary','281','1',
+             '3','ACAD_IMAGE_DICT','350','D1',
+             '0','DICTIONARY','5','D1','330','C','100','AcDbDictionary','281','1');
+      for(i=0;i<__imgDefs.length;i++) L.push('3',String(i+1),'350',__imgDefs[i].hD);
+      for(i=0;i<__imgDefs.length;i++){
+        var __d=__imgDefs[i];
+        L.push('0','IMAGEDEF','5',__d.hD,
+               '102','{ACAD_REACTORS','330','D1','102','}','330','D1',
+               '100','AcDbRasterImageDef','90','0',
+               '1',__d.nm,'10',String(__d.iw),'20',String(__d.ih),
+               '11','1.0','21','1.0','280','1','281','0',
+               '0','IMAGEDEF_REACTOR','5',__d.hR,'330',__d.hE,
+               '100','AcDbRasterImageDefReactor','90','2','330',__d.hE);
+      }
+      L.push('0','ENDSEC');
+    }
+    L.push('0','EOF');
     var __c={shapes:0,points:0}; try{ __c=dxfCounts(); }catch(e9){}
     window.__dxfLast={shapes:__c.shapes, points:__c.points, layers:names.length};
     return L.join('\r\n');
@@ -16257,7 +16320,9 @@ function dxfText(){
   function tWblock(){
     var nPts=0; try{ nPts=dxfPoints().length; }catch(e0){}
     if(!shapes.length && !nPts){ note('مفيش رسمة تصدّرها',2200); return; }
-    try{ download('dsoky-export.dxf', dxfText(), 'application/dxf'); note(dxfMsg(),2600); }
+    try{ var __t=dxfText(); download('dsoky-export.dxf', __t, 'application/dxf');
+      var __ni=(window.__dxfImgCount||0);
+      note(dxfMsg()+(__ni?(' — الصورة اتصدرت كمرجع — لازم تكون جنب ملف الـ DXF'):''),__ni?4200:2600); }
     catch(e){ note('التصدير مش متاح'); }
   }
   try{ window.__dxfExport=tWblock; window.__dxfText=dxfText; window.__dxfMsg=dxfMsg; window.__dxfPoints=dxfPoints; }catch(eDxf){}
@@ -19397,7 +19462,7 @@ function Real(v){this.v=v;}
 function LErr(m,c){this.message=m;this.cancel=!!c;}
 var QUOTE=sym('QUOTE'),LAMBDA=sym('LAMBDA');
 var G=Object.create(null),FN=Object.create(null),MISS={};
-var steps=0,loading=false,OUT=[],KW=[];
+var steps=0,loading=false,OUT=[],KW=[],LISPLOG=[];
 function nil(v){return v===null||v===undefined||(Array.isArray(v)&&v.length===0&&!v.dot);}
 function tr(v){return !nil(v)&&v!==false;}
 function dp(a,b){var r=[a,b];r.dot=true;return r;}
@@ -19715,7 +19780,7 @@ var B={
   APPLY:function(f,l){return callf(f,nil(l)?[]:l);},
   'VL-SORT':function(l,f){return nil(l)?null:msort(l.slice(),f);},
   'VL-PRINC-TO-STRING':sstr,'VL-PRIN1-TO-STRING':sstr,
-  PROMPT:function(s){tst(s);return null;},PRINC:function(s){if(typeof s==='string'&&s.trim())tst(s);return s===undefined?null:s;},
+  PROMPT:function(s){tst(s);return null;},PRINC:function(s){ try{ if(typeof s==='string'){ if(s.trim()) LISPLOG.push(s); } else if(typeof s==='number'&&isFinite(s)) LISPLOG.push(String(s)); }catch(e){} return s===undefined?null:s; },
   PRINT:function(s){return s;},TERPRI:function(){return null;},ALERT:function(s){tst(s);return null;},
   'VL-LOAD-COM':function(){return true;},COMMAND:function(){tst('أمر command مش مدعوم هنا — اتجاهل');return null;},
   GETVAR:function(n){ n=String(n).toUpperCase();
@@ -20415,7 +20480,7 @@ window.__lispRun=async function(code){
   var fx=fixParens(String(code)),notes=[],forms,cmds=[];
   if(fx.removed) notes.push('اتشال '+fx.removed+' قوس زيادة');
   if(fx.added) notes.push('اتضاف '+fx.added+' قوس ناقص');
-  OUT=[]; steps=0; MISS={}; KW=[];
+  OUT=[]; steps=0; MISS={}; KW=[]; LISPLOG=[];
   try{
     forms=parse(fx.code); loading=true;
     for(var i=0;i<forms.length;i++){ var f=forms[i];
@@ -20427,7 +20492,10 @@ window.__lispRun=async function(code){
     var cmd=cmds.length===1?cmds[0]:await ui('اختار الأمر',cmds.map(function(c){return {t:c.slice(2),v:c};}));
     await ev([sym(cmd)]);
   }catch(e){ if(!e.cancel) await showErr(e); }
-  finally{ loading=false; var __hadOut=(OUT&&OUT.length>0); commit(); if(__hadOut){ try{ fireReactors('vlr-modified'); }catch(e){} } }
+  finally{ loading=false; var __hadOut=(OUT&&OUT.length>0); commit(); if(__hadOut){ try{ fireReactors('vlr-modified'); }catch(e){} }
+    try{ if(LISPLOG.length){ var __lp=document.getElementById('lispMsg');
+      if(__lp && document.getElementById('lisppanel') && document.getElementById('lisppanel').classList.contains('open')){ __lp.textContent=LISPLOG.slice(-10).join('   ·   '); }
+      else { toast(LISPLOG.slice(-4).join(' · ')); } } }catch(e){} }
 };
 window.__lispFix=fixParens;
 window.__lispEngine={parse:parse,ev:ev,G:G,OUT:function(){return OUT;},B:B,SF:SF};
@@ -20916,7 +20984,25 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     {k:'وصف التطبيق تاجلاين شعار description tagline بيعمل ايه فايده البرنامج',a:'وصف التطبيق: «افتح ملفات DXF و DWG بتاعت الشغل على الموبايل، شوف الرسمة، قيس المسافات، واحسب الحصر والكميات». والتاجلاين المختصر: «فتح وقياس رسومات أوتوكاد على الموبايل».',ek:'app description tagline slogan what does the app do'},
     {k:'من انا المطور المبرمج احمد الدسوقي about صوره تواصل',a:'كارت «تواصل مع المطور» جوه التطبيق فيه صورة واسم م/ أحمد الدسوقي ونبذة عنه ورقمه وواتساب. وصفحة «من أنا» على النت: https://ahmeddsoky891-bot.github.io/Dsoky/about.html',ek:'about developer ahmed el-dsoky contact who made the app'},
     {k:'علامه المعلومات info علامه i جانب الاداه شرح الادوات',a:'علامة المعلومات ⓘ موجودة جانب كل زرار أداة في شرايط الأدوات (أدوات الرسم وأدوات التعديل). دوس عليها تطلعلك الأداة بتعمل إيه وخطوات تشغيلها، وفيها زرار «افتح الأداة».',ek:'info mark i button beside tools help explain'},
-    {k:'علامه اكس النقط × دايره نقطه ملف نقط شكل النقطه pdmode',a:'لما ترفع ملف نقط، كل نقطة بيظهر عليها دايرة صغيرة وفيها × وتقاطعها هو مكان النقطة بالظبط، زي الأوتوكاد على اللاب. العلامة مؤقتة: أول ما تدوس «حفظ» على الرسمة تتشال من النقط كلها. ترجّعها من «إعدادات كاد» ← «علامة × على النقط: إظهار / إخفاء»، ولو رفعت ملف نقط جديد ترجع لوحدها.',ek:'x marker circle points point file pdmode cross'}
+    {k:'علامه اكس النقط × دايره نقطه ملف نقط شكل النقطه pdmode',a:'لما ترفع ملف نقط، كل نقطة بيظهر عليها دايرة صغيرة وفيها × وتقاطعها هو مكان النقطة بالظبط، زي الأوتوكاد على اللاب. العلامة مؤقتة: أول ما تدوس «حفظ» على الرسمة تتشال من النقط كلها. ترجّعها من «إعدادات كاد» ← «علامة × على النقط: إظهار / إخفاء»، ولو رفعت ملف نقط جديد ترجع لوحدها.',ek:'x marker circle points point file pdmode cross'},
+    {h:1,k:'ازاي اكتب مساحة المنطقه حساب مساحه على الرسمه مساحه البولي لاين مساحة المتر area label لصقه مساحه',
+     a:'صفحة الأوتوكاد ← تاب Home ← بانل Draw ← «كتابة المساحة». دوس جوه منطقة مقفولة (بولي لاين مقفول أو دايرة) أو حدد البولي لاين الأول، فالمساحة تتكتب كنص في مركز المنطقة. من اللوحة تختار الوحدة (م² / سم² / مم² / وحدة الرسم²) وعدد العشرية واللاير. لو عدّلت الحدود دوس «حدّث المساحات» وهي تعيد حساب كل اللصقات من حدودها. لازم الرسمة تكون بوحدات حقيقية (متر) عشان الرقم يطلع بالمتر المربع.',
+     ek:'AutoCAD page > Home tab > Draw panel > «كتابة المساحة» (Area Label). Tap inside a closed area (closed polyline or circle) or select the polyline first; the area is written as text at the centre. Pick the unit (m2/cm2/mm2/drawing-unit2), decimals and layer in the panel. After you edit the boundary press «حدّث المساحات» to recalculate every label from its boundary. The drawing must be in real units (metres) for the number to be square metres.'},
+    {h:1,k:'ازاي ارسم حائط حوائط بسماكه سم جدار mline wall رسم الحوائط',
+     a:'صفحة الأوتوكاد ← تاب Home ← بانل Draw ← «رسم حوائط». اكتب سماكة الحائط بالمتر (15 سم = 0.15)، اختار المحاذاة (على المحور يعني نص السماكة على كل ناحية، أو ناحية واحدة) واللاير، ودوس نقطة ورا نقطة على مسار الحائط. كل ضلع بيطلع وشّين، والزوايا بتتقابل بمتر، والأطراف بتتقفل، والكل خطوة رجوع واحدة. دوسة تانية على آخر نقطة تخلّص.',
+     ek:'AutoCAD page > Home tab > Draw panel > «رسم حوائط» (Mline Wall). Type the wall thickness in metres (15 cm = 0.15), choose the alignment (centred = half the thickness each side, or one side) and the layer, then tap point after point along the wall. Each segment gets two faces, corners are mitred, ends are capped, and the whole wall is one undo step. Tap the last point twice to finish.'},
+    {h:1,k:'ازاي اعمل مصفوفه ازاي اوزع عناصر على مسار توزيع تكرار array مستطيله دايره مسار صفوف اعمده',
+     a:'المصفوفة تلات أنواع، كلها من تاب Home ← بانل Modify: «مصفوفة مستطيلة» (صفوف وأعمدة ومسافة بينهم أو مسافة كلية)، «مصفوفة دائرية» (دوس على المركز واكتب العدد والزاوية)، و«توزيع على مسار» (دوس العنصر وبعدها دوس على خط أو قوس أو بولي لاين، واختار العدد أو المسافة، وسيب «الاتجاه: على المسار» لو عايز العناصر تدور مع المسار). بعد الرسم تقدر تدوس «تعديل مصفوفة» ← دوس أي عنصر منها، تغيّر الأرقام والقديم بيتشال لوحده.',
+     ek:'Three array types, all in Home tab > Modify panel: «مصفوفة مستطيلة» (rows, columns and spacing or total distance), «مصفوفة دائرية» (tap the centre, set count and angle), and «توزيع على مسار» (tap the item, then tap a line/arc/polyline, set count or spacing, keep "align to path" if the items should rotate with the path). Later use «تعديل مصفوفة» and tap any item of the array to change the numbers; the old copies are removed automatically.'},
+    {h:1,k:'ازاي اغير ارتفاع نص الابعاد حجم السهم شكل الابعاد نمط الابعاد العشريه dimstyle',
+     a:'تاب «البعد» ← «نمط الأبعاد» (أو اكتب DIMSTYLE في البحث). اللوحة بتفتح بقيمك الحالية: ارتفاع النص، حجم السهم، إزاحة خط الامتداد، المسافة من خط البعد، عدد الأرقام العشرية، الوحدة المعروضة، ومقياس الأبعاد. غيّر اللي عايزه و«طبّق على الموجود + الجديد» يعيد رسم الأبعاد اللي في الرسمة، أو «الجديد بس» للأبعاد اللي جاية. النمط بيتحفظ مع الرسمة وفي ملف DXF.',
+     ek:'«البعد» tab > «نمط الأبعاد» (DIMSTYLE). The panel opens with your current values: text height, arrow size, extension-line offset, distance from the dimension line, decimal places, displayed unit and overall dimension scale. Change what you need, then "apply to existing + new" redraws the dimensions already in the drawing, or "new only" for future ones. The style is saved with the drawing and in the DXF file.'},
+    {h:1,k:'ازاي اقارن التصميم بالموقع فرق المناسيب ازاحه افقيه desvcmp مقارنه الموقع بالتصميم',
+     a:'تاب Civil 3D ← «مقارنة التصميم بالموقع» (أو اكتب desvcmp). نقط التصميم: بلوكات أو نقط أو دوائر من الرسمة أو ملف، ونقط الموقع من ملف التوتال ستاشن أو لصق. حدد التولرانس بالمليمتر ومسافة البحث، ولو عايز الإزاحة على/على العمود اكتب نقطتين لمحور الواجهة. «قارن» وبعدها «حفظ CSV» بيطلعلك فرق كل نقطة dE و dN و dZ.',
+     ek:'Civil 3D tab > «مقارنة التصميم بالموقع» (DESVCMP). Design points come from blocks/points/circles in the drawing or a file; site points from a total-station file or paste. Set the tolerance in mm and the search distance; for along/across offsets enter two points of the facade axis. Press «قارن» then «حفظ CSV» to get dE, dN and dZ per point.'},
+    {h:1,k:'ازاي استورد نقط ترتيب الاعمده الشمال والشرق gsi e n ملف نقط',
+     a:'لما تستورد ملف نقط (زرار استيراد النقط) التطبيق بيحدد ترتيب الأعمدة لوحده ومش بيسألك: (١) لو الملف فيه عناوين يبقى هي اللي تتحكم، (٢) لو أكواد GSI يبقى 81 و82 و83، (٣) لو الأرقام تشبه إحداثيات الرسمة المفتوحة يستخدمها، (٤) لو الأرقام جوه مدى نظام الإحداثيات المختار يستخدمه، (٥) غير كده الترتيب القياسي E ثم N. وفي كل حالة بيقولك في سطر واحد القاعدة اللي اشتغلت. لو الأعمدة مقلوبة دوس «اقلب E/N».',
+     ek:'When you import a point file the app decides the column order itself and never asks: (1) a header row wins, (2) GSI word codes 81/82/83, (3) if the numbers look like the open drawing coordinates it uses that, (4) if they fall inside the selected CRS range it uses that, (5) otherwise the standard E then N. One line tells you which rule fired. If the columns are swapped tap «اقلب E/N».'},
   ];
   /* English answers, same order as KB */
   var KBE=[
@@ -20940,7 +21026,13 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     'Description: open your DXF and DWG drawings on the phone, see the drawing, measure distances, and get the take-off and quantities. Short tagline: open and measure AutoCAD drawings on the phone.',
     'The «تواصل مع المطور» card inside the app has his name, photo and phone/WhatsApp. The «من أنا» page is at https://ahmeddsoky891-bot.github.io/Dsoky/about.html',
     'The ⓘ info mark sits beside every tool button in the Draw and Modify strips. Tap it to see what the tool does and its steps, with an «افتح الأداة» button.',
-    'When you import a points file every point gets a small circle with an X inside it, the crossing exactly on the point, like AutoCAD. It is temporary: as soon as you tap «حفظ» the X is removed from all points. Turn it back on from «إعدادات كاد» ← «علامة × على النقط», and a new points file shows it again automatically.'
+    'When you import a points file every point gets a small circle with an X inside it, the crossing exactly on the point, like AutoCAD. It is temporary: as soon as you tap «حفظ» the X is removed from all points. Turn it back on from «إعدادات كاد» ← «علامة × على النقط», and a new points file shows it again automatically.',
+    'AutoCAD page > Home tab > Draw panel > «كتابة المساحة» (Area Label). Tap inside a closed area (closed polyline or circle) or select the polyline first; the area is written as text at the centre. Pick the unit (m2/cm2/mm2/drawing-unit2), decimals and layer in the panel. After you edit the boundary press «حدّث المساحات» to recalculate every label from its boundary. The drawing must be in real units (metres) for the number to be square metres.',
+    'AutoCAD page > Home tab > Draw panel > «رسم حوائط» (Mline Wall). Type the wall thickness in metres (15 cm = 0.15), choose the alignment (centred = half the thickness each side, or one side) and the layer, then tap point after point along the wall. Each segment gets two faces, corners are mitred, ends are capped, and the whole wall is one undo step. Tap the last point twice to finish.',
+    'Three array types, all in Home tab > Modify panel: «مصفوفة مستطيلة» (rows, columns and spacing or total distance), «مصفوفة دائرية» (tap the centre, set count and angle), and «توزيع على مسار» (tap the item, then tap a line/arc/polyline, set count or spacing, keep "align to path" if the items should rotate with the path). Later use «تعديل مصفوفة» and tap any item of the array to change the numbers; the old copies are removed automatically.',
+    '«البعد» tab > «نمط الأبعاد» (DIMSTYLE). The panel opens with your current values: text height, arrow size, extension-line offset, distance from the dimension line, decimal places, displayed unit and overall dimension scale. Change what you need, then "apply to existing + new" redraws the dimensions already in the drawing, or "new only" for future ones. The style is saved with the drawing and in the DXF file.',
+    'Civil 3D tab > «مقارنة التصميم بالموقع» (DESVCMP). Design points come from blocks/points/circles in the drawing or a file; site points from a total-station file or paste. Set the tolerance in mm and the search distance; for along/across offsets enter two points of the facade axis. Press «قارن» then «حفظ CSV» to get dE, dN and dZ per point.',
+    'When you import a point file the app decides the column order itself and never asks: (1) a header row wins, (2) GSI word codes 81/82/83, (3) if the numbers look like the open drawing coordinates it uses that, (4) if they fall inside the selected CRS range it uses that, (5) otherwise the standard E then N. One line tells you which rule fired. If the columns are swapped tap «اقلب E/N».',
   ];
   /* ===== w63: خريطة أماكن كل تاب وأداة — أي سؤال «فين» يترد عليه بالتاب والصف والزرار ===== */
   var WHEREQ=/(^| )(فين|فينه|فينها|فينو|وين|وينه|مكان|مكانه|مكانها|الاقي|الاقيه|الاقيها|اوصل|اروح|دور علي)( |$)|where|how do i (open|find|get)|how to (open|find)/;
@@ -21502,7 +21594,10 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     for(var i=0;i<ACAD.length;i++){
       if(!ACAD[i]) continue;
       var nm=norm(ACAD[i][0]), sc=norm(ACAD[i][1]);
-      if(qq.indexOf(' '+nm+' ')>=0 || qq.indexOf(' '+sc.toLowerCase()+' ')>=0) return ACAD[i];
+      if(qq.indexOf(' '+nm+' ')>=0) return ACAD[i];
+      /* v488: اختصار حرف واحد مايتمطش لكلمة إنجليزي عادية زي a / i */
+      var scl=sc.toLowerCase();
+      if(scl && qq.indexOf(' '+scl+' ')>=0 && (scl.length>=3 || q===scl || (scl.length===2 && !/^[a-z]/.test(q)))) return ACAD[i];
       if(ACAD[i][2] && q.indexOf(norm(ACAD[i][2]).split(' ')[0])>=0 && /اختصار|امر|أمر|بيعمل|وظيفه|وظيفة|shortcut/.test(q)) return ACAD[i];
     }
     return null;
@@ -21984,7 +22079,16 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
         out=acadHtml(ac,acTool);
         if(acTool){ RUNS.push(acTool.run); out+='<div class="row" style="margin-top:8px"><button class="primary" data-act="aiRun" data-val="0">افتحها</button></div>'; }
       } else {
-        var rf=refFind(txt);
+        /* v488: أسئلة «إزاي أعمل كذا» — لو فيه شرح خطوات مطابق، متسبقش بمرجع تاني */
+        var __hkb=null,__hsc=0;
+        if(/(عايز|محتاج|ازاي|إزاي|اعمل|أعمل|طريقه|طريقة|خطوات|فهمني|علمني|how)/i.test(qn)){
+          KB.forEach(function(it){ if(!it.h) return; var kt=toks(it.k), sc=0, seen={};
+            if(EN&&it.ek) kt=kt.concat(toks(it.ek));
+            kt=kt.filter(function(w){ if(seen[w])return false; seen[w]=1; return true; });
+            kt.forEach(function(w){ if(qt.some(function(q2){return tokHit(q2,w);})) sc+=3; else if(qn.indexOf(w)>=0) sc+=1; });
+            if(sc>__hsc){__hsc=sc;__hkb=it;} });
+        }
+        var rf=(__hsc>=6)?null:refFind(txt);
         /* w63: لو السؤال عن التطبيق نفسه والمرجع مش عن التطبيق — منجاوبش بمرجع غريب */
         var APPCON=/(تطبيق|برنامج|ابلكيشن|تاب|زرار|شاشه|اداه|ادوات|قايمه|app|tab|button|screen|menu)/.test(qn);
         var RFAPP=rf?/(تطبيق|برنامج|تاب|زرار|شاشه|اداه|ادوات|app|tab|button)/.test(norm(rf.k||'')):false;
@@ -22011,7 +22115,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       if(norm(t.en)===qn) sc+=12;
       for(var k=0;k<qt.length;k++){
         var w=qt[k];
-        if((t.al||[]).some(function(a){ return norm(a)===w; })) sc+=14;
+        if((t.al||[]).some(function(a){ var na=norm(a); return na===w && (na.length>1 || qt.length<=2); })) sc+=14;
         else if(norm(t.ar)===w||norm(t.en)===w) sc+=9;
         else if(tokHit(norm(t.ar),w)||tokHit(norm(t.en),w)) sc+=3;
         else if((t.al||[]).some(function(a){ return tokHit(norm(a),w); })) sc+=7;
@@ -22029,7 +22133,8 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     hits.sort(function(a,b){ return b.sc-a.sc; });
     var top=hits[0];
 
-    if(bestKBsc>=3 && (!top || bestKBsc>=top.sc-1)){
+    var HOWQ0=/(عايز|محتاج|ازاي|إزاي|اعمل|أعمل|طريقه|طريقة|خطوات|فهمني|علمني|how)/i.test(qn);
+    if(bestKBsc>=3 && (!top || bestKBsc>=top.sc-1 || (HOWQ0 && bestKB && bestKB.h && bestKBsc>=6))){
       try{ window.__askAiLast=null; }catch(_){}
       out+='<div class="ar" style="font-size:13px;line-height:1.9">'+esc2(EN?(KBE[KB.indexOf(bestKB)]||bestKB.a):bestKB.a)+'</div>';
     } else if(top && (top.sc>=8 || (HOWQ && top.sc>=4))){   /* سؤال «عايز أعمل كذا» يقبل تطابق أضعف */
@@ -24433,6 +24538,7 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
     var d=window.__dsokyTableData;
     var rows=(d&&d.rows)||[];
     var has=tableLayerShapes().length>0;
+    try{ for(var hi0=0;hi0<shapes.length;hi0++){ var hs0=shapes[hi0]; if(hs0&&hs0.kind==='table'&&hs0.p){ has=true; break; } } }catch(eH){}
     var h='';
     if(!has && !rows.length){
       h='<div class="card"><div class="ar" style="font-size:13px;color:#9fc6ea;line-height:1.8">مفيش جدول في الرسمة. اعمل جدول الأول من «جدول» وبعدها ارجع هنا تعدّله.</div></div>';
@@ -24451,10 +24557,40 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
     } else {
       h+='<div class="card"><div class="ar" style="font-size:12.5px;color:#f0a35e;line-height:1.8">الجدول ده اترسم قبل التحديث، فمش قادر أعرض نقطه نقطة. تقدر تمسحه كله وتعمله من جديد.</div></div>';
     }
+    /* v489: جداول مرسومة جوه التطبيق — CSV لكل جدول */
+    var __drawn=[];
+    try{ for(var qi=0;qi<shapes.length;qi++){ var qs=shapes[qi]; if(qs&&qs.kind==='table'&&qs.p) __drawn.push(qs); } }catch(eD){}
+    if(__drawn.length){
+      h+='<div class="card"><div class="ar" style="font-size:12.5px;color:#9fc6ea;margin-bottom:6px">جداول مرسومة في الرسمة</div>';
+      __drawn.forEach(function(qs,qi){
+        var qc={}; try{ qc=(JSON.parse(qs.t||'{}')||{}).c||{}; }catch(eQ){ qc={}; }
+        var filled=0; for(var kk in qc){ if(qc[kk]) filled++; }
+        h+='<div style="display:flex;align-items:center;gap:8px;margin-top:6px">'
+          +'<span style="flex:1;font-size:12px;color:#dbe6f0">جدول '+(qi+1)+' — '+(qs.rows||3)+'×'+(qs.cols||3)+' — '+filled+' خلية</span>'
+          +'<button data-tcsvshape="'+qi+'" style="background:#22303d;color:#e8eef5;border:0;border-radius:8px;padding:6px 10px;font-size:11.5px">تصدير CSV</button>'
+          +'</div>';
+      });
+      h+='</div>';
+    }
     h+='<div class="card"><button data-twipe="1" style="width:100%;background:#3a2733;color:#ff9aa2;border:0;border-radius:9px;padding:11px;font-size:13px">🗑 مسح الجدول كله</button></div>';
     try{ openPanel('تعديل الجدول', h); }catch(e){ return; }
     Array.prototype.forEach.call(document.querySelectorAll('#panelBody button[data-trow]'),function(b){
       b.addEventListener('click',function(){ tableDeleteRow(parseInt(b.getAttribute('data-trow'),10)); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#panelBody button[data-tcsvshape]'),function(b){
+      b.addEventListener('click',function(){
+        var qi=parseInt(b.getAttribute('data-tcsvshape'),10), qs=__drawn[qi];
+        if(!qs) return;
+        var qc={}; try{ qc=(JSON.parse(qs.t||'{}')||{}).c||{}; }catch(eQ){ qc={}; }
+        var outRows=[], rr, cc;
+        for(rr=0;rr<(qs.rows||3);rr++){
+          var line=[];
+          for(cc=0;cc<(qs.cols||3);cc++) line.push('"'+String(qc[rr+','+cc]||'').replace(/"/g,'""')+'"');
+          outRows.push(line.join(','));
+        }
+        try{ download('table-'+(qi+1)+'.csv', outRows.join('\n'), 'text/csv'); toast('اتصدّر table-'+(qi+1)+'.csv'); }
+        catch(eC){ toast('مش عارف أصدّر'); }
+      });
     });
     var wb=document.querySelector('#panelBody button[data-twipe]');
     if(wb) wb.addEventListener('click',function(){ tableWipe(); });
@@ -31623,6 +31759,34 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   }
   window.__mlinePanelOpen=open;
   window.__mlineState=function(){ return {thick:st.thick,align:st.align,layer:st.layer}; };
+})();
+
+</script>
+<script>
+/* v488: شرح خطوات الأدوات الجديدة للمساعد — «إزاي أعمل كذا» */
+(function(){
+  var HOW={
+    'توزيع على مسار':'١) افتح الرسمة في صفحة الأوتوكاد. ٢) Home ← Modify ← «توزيع على مسار» (أو اكتب array في البحث). ٣) دوس على العنصر اللي هيتكرر (أو حدده الأول). ٤) دوس على المسار: خط أو قوس أو بولي لاين. ٥) في اللوحة: اختار «عدد العناصر» أو «المسافة بينهم»، واكتب الرقم. ٦) سيب «الاتجاه: على المسار» لو عايز العناصر تدور مع المسار، أو دوسها تبقى «زي الأصل». ٧) اختار الطبقة ودوس «ارسم التوزيع». الرجوع خطوة واحدة بـ«تراجع».',
+    'مصفوفة مستطيلة':'١) Home ← Modify ← «مصفوفة مستطيلة». ٢) دوس على العنصر. ٣) اكتب عدد الصفوف وعدد الأعمدة. ٤) اختار «بالمسافة بينهم» (المسافة بين كل صف والتاني وكل عمود والتاني) أو «بالمسافة الكلية» (العرض والارتفاع الكلي والبرنامج يقسمها). ٥) دوس «ارسم المصفوفة». للتعديل بعدين: دوس على أي عنصر من المصفوفة وافتح «مصفوفة» تاني وغيّر الأرقام.',
+    'مصفوفة دائرية':'١) Home ← Modify ← «مصفوفة دائرية». ٢) دوس على العنصر. ٣) دوس على مركز الدوران على الرسمة. ٤) اكتب عدد العناصر والزاوية الممتلئة (٣٦٠ افتراضي). ٥) اختار «العناصر تدور مع المصفوفة» أو تفضل زي ما هي. ٦) دوس «ارسم المصفوفة».',
+    'مصفوفة':'المصفوفة فيها تلات أنواع: مستطيلة (صفوف وأعمدة ومسافة)، دائرية (مركز وعدد وزاوية)، وعلى مسار (خط أو قوس أو بولي لاين). دوس على أي عنصر من مصفوفة موجودة وافتح «مصفوفة» تاني عشان تغيّر العدد أو المسافة من غير ما تمسح وتعيد.',
+    'تعديل مصفوفة':'دوس «تعديل مصفوفة» وبعدها دوس على أي عنصر من المصفوفة — اللوحة بتفتح بقيمها الحالية، غيّر العدد أو المسافة أو الزاوية ودوس «ارسم المصفوفة» والقديم بيتشال لوحده.',
+    'كتابة المساحة':'١) Home ← Draw ← «كتابة المساحة». ٢) دوس جوه منطقة مقفولة (بولي لاين مقفول أو دايرة)، أو حدد البولي لاين الأول. ٣) المساحة بتتكتب كنص في مركز المنطقة زي «51.158 م²». ٤) من اللوحة تختار الوحدة (م² / سم² / مم² / وحدة الرسم²) وعدد الأرقام العشرية واللاير. ٥) لو عدّلت الحدود دوس «حدّث المساحات» وهي تعيد الحساب لكل اللصقات من حدودها.',
+    'رسم حوائط':'١) Home ← Draw ← «رسم حوائط». ٢) اكتب سماكة الحائط بالمتر (مثلاً 0.15). ٣) اختار المحاذاة: على المحور (نص السماكة على كل ناحية) أو على ناحية واحدة. ٤) اختار اللاير. ٥) دوس نقطة ورا نقطة على مسار الحائط — كل ضلع بيطلع وشّين، والزوايا بتتقابل بمتر، والأطراف بتتقفل. ٦) دوسة تانية على آخر نقطة تخلّص الرسم. الكل خطوة رجوع واحدة.',
+    'نمط الأبعاد':'١) تاب «البعد» ← «نمط الأبعاد» (أو DIMSTYLE). ٢) اللوحة بتفتح بقيمك الحالية: ارتفاع النص، حجم السهم، إزاحة خط الامتداد، المسافة من خط البعد، عدد الأرقام العشرية، الوحدة المعروضة، مقياس الأبعاد العام. ٣) غيّر اللي عايزه وشوف المعاينة. ٤) «طبّق على الموجود + الجديد» يعيد رسم الأبعاد اللي في الرسمة، أو «الجديد بس» للأبعاد اللي جاية. النمط بيتحفظ مع الرسمة وفي ملف DXF.',
+    'مقارنة التصميم بالموقع':'١) تاب «Civil 3D» ← «مقارنة التصميم بالموقع». ٢) نقط التصميم: بلوكات أو نقط أو دوائر من الرسمة، أو ملف تصميم. ٣) نقط الموقع: ملف التوتال ستاشن أو لصق. ٤) التولرانس بالمليمتر ومسافة البحث. ٥) لو عايز الإزاحة على/على العمود، اكتب نقطتين لمحور الواجهة. ٦) «قارن» وبعدها «حفظ CSV».'
+  };
+  function apply(){
+    var T=window.__DSOKY_TOOLS||[];
+    for(var name in HOW){
+      for(var i=0;i<T.length;i++){
+        if(T[i] && (T[i].ar===name || T[i].en===name)){ T[i].how=HOW[name]; }
+      }
+    }
+  }
+  apply();
+  setTimeout(apply,1200);
+  setTimeout(apply,4000);
 })();
 
 </script>
