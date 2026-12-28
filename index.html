@@ -6623,8 +6623,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=507;
-var APP_TAG='w127';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=508;
+var APP_TAG='w128';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -15743,7 +15743,15 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
       case 'travpt':
         /* v497: نقط الترافيرس — بنسنبها لأقرب نقطة مساحية قبل ما تتضاف */
         var qw=w;
-        try{ var sq=window.__travSnap?window.__travSnap(w[0],w[1]):null; if(sq&&isFinite(sq[0])&&isFinite(sq[1])) qw=[sq[0],sq[1]]; }catch(e){}
+        /* v508b: السناب يُستخدم بس لو رجّع نقطة قريبة فعلاً من مكان اللمسة (مش بمقياس مختلف) */
+        try{
+          var sq=window.__travSnap?window.__travSnap(w[0],w[1]):null;
+          if(sq&&isFinite(sq[0])&&isFinite(sq[1])){
+            var dd=Math.hypot(sq[0]-w[0], sq[1]-w[1]);
+            var lim=Math.max(1e-6, Math.hypot(w[0],w[1])*0.05);
+            if(dd<=lim) qw=[sq[0],sq[1]];
+          }
+        }catch(e){}
         f.pts.push(qw);
         try{ if(window.__travPickAdd) window.__travPickAdd(qw); }catch(e){}
         return;
@@ -16702,6 +16710,15 @@ function dxfText(){
   function pickMany(n,msg,cb){ beginFlow('pick2',msg); FLOW.need=n; FLOW.cb=cb; }
   /* v497: اختيار نقط الترافيرس من الرسمة — دوسة بدون «تأكيد النقطة»، و«تم» يخلص */
   function travPickStart(msg){
+    /* v508c: لو مفيش نقط مساحية بنحوّل نقط الرسمة تلقائي، ولو مفيش برضه بنقول للمستخدم */
+    try{
+      var _n0=PTS().length;
+      if(!_n0){
+        try{ if(typeof window.ptsFromDwgRun==='function') window.ptsFromDwgRun(); }catch(e0){}
+        try{ if(!PTS().length && typeof ptsFromDwgRun==='function') ptsFromDwgRun(); }catch(e1){}
+      }
+      if(!PTS().length){ toast('مفيش نقط مساحية في الرسمة — حوّل نقط الرسمة لنقط مساحية الأول'); return; }
+    }catch(e){}
     beginFlow('travpt', msg||'دوس على نقط الترافيرس بالترتيب');
     try{ FLOW.now=true; FLOW.pts=[]; }catch(e){}
     /* v507: دوسة واحدة = نقطة (زي قياس المسافة) + زرار «تأكيد النقطة» + منع التكرار */
@@ -32788,13 +32805,8 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
       if(d<bd){ bd=d; best=list[i]; }
     }
     if(best && bd<=tolW) return [best.x,best.y];
-    try{
-      if(typeof nearestSnap==='function'){
-        var s=nearestSnap(wx,wy, 16/scr(), null);
-        if(s && isFinite(s[0])) return [s[0],s[1]];
-      }
-    }catch(e){}
-    return [wx,wy];
+    /* v508c: في الترافيرس بنلزق في النقط المساحية بس — مش في هندسة الرسمة العشوائية */
+    return null;
   };
 
   function tvStationName(q){
@@ -32808,6 +32820,16 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   }
 
   function tvAdd(q, nm){
+    if(!q||!isFinite(q[0])||!isFinite(q[1])) return false;
+    /* v508c: لازم النقطة تكون على نقطة مساحية — مفيش تسجيل أرقام من الهندسة */
+    try{
+      var _P=PTS();
+      if(!_P || !_P.length){ toast('مفيش نقط مساحية — حوّل نقط الرسمة لنقط مساحية الأول'); return false; }
+      var _ok=false, _bd=1e18;
+      for(var _j=0;_j<_P.length;_j++){ var _d=Math.hypot(_P[_j].x-q[0], _P[_j].y-q[1]); if(_d<_bd) _bd=_d; if(_d<1e-6){ _ok=true; break; } }
+      if(!_ok){ toast('دوس على نقطة مساحية (علامة النقطة) — مش على خط أو نص'); return false; }
+    }catch(e){}
+
     if(!q||!isFinite(q[0])||!isFinite(q[1])) return false;
     var last=TV.list[TV.list.length-1];
     if(last && Math.abs(last.x-q[0])<1e-9 && Math.abs(last.y-q[1])<1e-9){ toast('النقطة دي متضافة قبل كده'); return false; }
