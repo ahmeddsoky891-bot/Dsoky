@@ -2535,12 +2535,24 @@ function parsePoints(text) {
   const pts = [];
   /* لو الملف مكتوب فيه ترتيب الأعمدة (PENZD / PNEZD / ENZ ...) نحترمه حرفيًا */
   function headMap(line){
-    var t=String(line||'').trim().toUpperCase().replace(/[\s,;|\t]+/g,'');
-    if(!/^[PENZD]+$/.test(t) || t.length<2) return null;
-    var m={};
-    for(var i=0;i<t.length;i++){ if(m[t[i]]===undefined) m[t[i]]=i; }
-    return m;
+    /* v487: عناوين عربية أو إنجليزي (P/E/N/Z · Pt/East/North/Elev · Pt,E,N,H,Desc) */
+    var toksH=String(line||'').trim().split(/[\s,;|\t]+/).filter(Boolean).map(function(w){ return String(w).toUpperCase(); });
+    if(toksH.length<2) return null;
+    var mH={}, used=0;
+    for(var iH=0;iH<toksH.length;iH++){
+      var uH=toksH[iH], kH=null;
+      if(/^(P|PT|NO|ID|POINT|نقطة|نقطه|رقم)$/.test(uH)) kH='P';
+      else if(/^(E|EAST|X|شرق)$/.test(uH)) kH='E';
+      else if(/^(N|NORTH|Y|شمال)$/.test(uH)) kH='N';
+      else if(/^(Z|H|EL|ELEV|RL|منسوب|ارتفاع)$/.test(uH)) kH='Z';
+      else if(/^(D|DESC|DESCRIPTION|CODE|REMARK|كود|ملاحظات)$/.test(uH)) kH='D';
+      else if(/^[PENZD]$/.test(uH)) kH=uH;
+      if(kH){ if(mH[kH]===undefined) mH[kH]=iH; used++; }
+    }
+    if(mH.E!==undefined && mH.N!==undefined && used>=2) return mH;
+    return null;
   }
+  try{ window.__ptHeadMap=headMap; }catch(e){}
   var map=null;
   for(const raw of text.split(/\r\n|\r|\n/)){
     var hm=headMap(raw);
@@ -6331,6 +6343,16 @@ function resetAllTools(){
   if(on) paint();
 })();
 window.__getShapes=function(){ return shapes; };
+window.__getPoints=function(){ return points; };   /* v487: خطاف للفحص والدعم */
+/* v487: مدى الإحداثيات المعقول للنظام الشغّال — بيستخدمه استيراد النقط عشان يقرر ترتيب الأعمدة */
+window.__ptCrsRange=function(){
+  var k=null; try{ k=(window.__sat&&window.__sat.crs)||null; }catch(e){}
+  if(!k||k==='22992') return [200000,300000,900000,1400000];      /* الحزام الأحمر */
+  if(k==='geo') return [-180,-90,180,90];
+  if(/^utm:/.test(k)) return [100000,0,900000,10000000];
+  if(k==='local') return null;
+  return null;
+};
 /* ===================== w23: شاشة البداية + فتح ملف من برّه =====================
    مفيش رسمة تجريبية خالص. أول ما يفتح: «اختار ملف». وبعد كده بيشتغل على رسوماته. */
 function __startEl(){
@@ -6493,8 +6515,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=486;
-var APP_TAG='w106';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=487;
+var APP_TAG='w107';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -9072,27 +9094,42 @@ function importPointsText(txt,fname){
     var l0=String(txt||'').split(/\r\n|\r|\n/)[0]||'';
     var toks0=l0.trim().split(/[\s,;|\t]+/).map(function(x){ return String(x).toUpperCase(); });
     var letters=toks0.join('');
-    var head=/^[PENZD]+$/.test(letters) && letters.indexOf('E')>=0 && letters.indexOf('N')>=0;
+    var head=false; try{ head=!!(window.__ptHeadMap&&window.__ptHeadMap(l0)); }catch(eH){ head=false; }
     var lines=String(txt||'').split(/\r\n|\r|\n/), first='';
     for(var li=0;li<lines.length;li++){ var tk=lines[li].trim().split(/[\s,;|\t]+/).filter(Boolean);
       var nn=tk.map(Number).filter(function(v){ return isFinite(v); });
       if(nn.length>=2){ first=lines[li]; break; } }
     var toks=(first||'').trim().split(/[\s,;|\t]+/).filter(Boolean).map(Number).filter(function(v){ return isFinite(v); });
+    if(/^\s*\*/.test(String(txt||''))){ window.__ptOrderHow='حسب أكواد GSI'; return; }
     if(head){ window.__ptOrderHow='حسب عناوين الملف'; return; }
     if(toks.length<2){ window.__ptOrderHow='شرق ثم شمال (E ثم N)'; return; }
-    var a=Math.abs(toks[0]), b=Math.abs(toks[1]);
-    var egypt=(a>=200000&&a<=900000&&b>=600000&&b<=1400000);
-    var egyptSwap=(b>=200000&&b<=900000&&a>=600000&&a<=1400000);
-    if(egypt&&!egyptSwap){ window.__ptOrderHow='شرق ثم شمال (E ثم N)'; return; }
-    if(egyptSwap&&!egypt){ /* العمود الأول شمال */
-      var ans=window.confirm('الملف مش مكتوب فيه ترتيب الأعمدة.\nالقراءة المتوقعة: العمود الأول شمال ('+toks[0]+') والتاني شرق ('+toks[1]+').\nموافق = اقراها كده (شمال ثم شرق) • إلغاء = اقراها شرق ثم شمال');
-      if(ans){ window.__ptOrderSwap=true; window.__ptOrderHow='شمال ثم شرق (N ثم E)'; }
-      else { window.__ptOrderHow='شرق ثم شمال (E ثم N)'; }
-      return;
-    }
-    var pick=window.confirm('الملف مش مكتوب فيه ترتيب الأعمدة والأرقام مش واضحة.\nقراءة ١: شرق='+toks[0]+' شمال='+toks[1]+'\nقراءة ٢: شرق='+toks[1]+' شمال='+toks[0]+'\nموافق = قراءة ١ • إلغاء = قراءة ٢');
-    if(!pick){ window.__ptOrderSwap=true; window.__ptOrderHow='شمال ثم شرق (N ثم E)'; }
-    else window.__ptOrderHow='شرق ثم شمال (E ثم N)';
+    /* v487: ترتيب الأعمدة بيتحدد لوحده بأربع قواعد بالترتيب، ومفيش أي سؤال بيعطّل الاستيراد:
+       ١) أكواد GSI   ٢) عناوين الملف   ٣) مدى إحداثيات الرسمة المفتوحة   ٤) مدى نظام الإحداثيات   ٥) الترتيب القياسي */
+    if(/^\s*\*/.test(String(txt||''))){ window.__ptOrderHow='حسب أكواد GSI'; return; }
+    if(head){ window.__ptOrderHow='حسب عناوين الملف'; return; }
+    var cand=toks;
+    if(toks.length>=3 && Math.abs(toks[0])<100000 && Math.abs(toks[0])===Math.round(toks[0])) cand=toks.slice(1);
+    var r1={e:cand[0],n:cand[1]}, r2={e:cand[1],n:cand[0]};
+    function inBox(p,b){ return b && p.e>=b[0] && p.e<=b[2] && p.n>=b[1] && p.n<=b[3]; }
+    try{
+      var bd=window.bounds;
+      if(bd && isFinite(bd.minX) && isFinite(bd.maxX) && (bd.maxX>bd.minX || bd.maxY>bd.minY)){
+        var padX=Math.max(Math.abs(bd.maxX-bd.minX),1), padY=Math.max(Math.abs(bd.maxY-bd.minY),1);
+        var bx=[bd.minX-padX*2, bd.minY-padY*2, bd.maxX+padX*2, bd.maxY+padY*2];
+        var ok1=inBox(r1,bx), ok2=inBox(r2,bx);
+        if(ok1&&!ok2){ window.__ptOrderHow='حسب إحداثيات الرسمة'; return; }
+        if(ok2&&!ok1){ window.__ptOrderSwap=true; window.__ptOrderHow='حسب إحداثيات الرسمة'; return; }
+      }
+    }catch(eB){}
+    try{
+      var rg=window.__ptCrsRange?window.__ptCrsRange():null;
+      if(rg){
+        var g1=inBox(r1,rg), g2=inBox(r2,rg);
+        if(g1&&!g2){ window.__ptOrderHow='حسب نظام الإحداثيات'; return; }
+        if(g2&&!g1){ window.__ptOrderSwap=true; window.__ptOrderHow='حسب نظام الإحداثيات'; return; }
+      }
+    }catch(eR){}
+    window.__ptOrderHow='بالترتيب القياسي (شرق ثم شمال)';
   })();
   window.__ptXOn=true;   /* w62: ملف نقط جديد = علامة × ترجع تظهر */
   points=parsePoints(txt); surface=null; contours=null; profLine=null; snapIdx=null;
@@ -9111,7 +9148,7 @@ function importPointsText(txt,fname){
   try{
     var p0=points[0];
     var how=window.__ptOrderHow||'شرق ثم شمال (E ثم N)';
-    toast('اتقرا '+points.length+' نقطة — '+how+' — أول نقطة: شرق '+p0.x.toFixed(3)+' ، شمال '+p0.y.toFixed(3));
+    toast('اتقرا '+how+' · '+points.length+' نقطة');
     if(pointsLookSwapped()) setTimeout(function(){ toast('راجع ترتيب الأعمدة: الأرقام شكلها شمال قبل شرق — لو الرسم طالع مقلوب دوس «اقلب E/N»',5200); },1200);
   }catch(e){}
   try{ draw(); }catch(e){}
@@ -20932,6 +20969,21 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     {n:'علامة × على النقط المرفوعة',k:'اكس x نقطه نقط pdmode علامه اكس ملف نقط',
      a:'لما ترفع ملف نقط كل نقطة بيظهر عليها دايرة صغيرة وفيها علامة ×، وتقاطع الـ × هو مكان النقطة بالظبط (زي الأوتوكاد). العلامة مؤقتة: أول ما تدوس «حفظ» على الرسمة تتشال من النقط كلها. ترجّعها من «إعدادات كاد» ← «علامة × على النقط: إظهار / إخفاء»، ولو رفعت ملف نقط جديد ترجع لوحدها.',
      e:'Every imported point gets a small circle with an X inside it, the X crossing exactly on the point (like AutoCAD). It is temporary: after «حفظ» the X is removed from all points. Turn it back on from «إعدادات كاد» ← «علامة × على النقط».',run:null},
+    {n:'توزيع على مسار (ARRAYPATH)',k:'توزيع على مسار مسار مصفوفة arrappath array path قطار سكه حديد',
+     a:'صفحة الأوتوكاد ← تاب Home ← بانل Modify ← «توزيع على مسار» (أو اكتب array في خانة البحث). اختار العنصر، دوس على المسار (خط/قوس/بولي لاين)، وحدد العدد أو المسافة، والاتجاه على المسار أو زي الأصل.',
+     e:'AutoCAD page ← Home tab ← Modify panel ← «توزيع على مسار» (or type array in search).',run:null},
+    {n:'مصفوفة مستطيلة ودائرية',k:'مصفوفة مستطيله دائريه arrayrect arraypolar صفوف اعمده دوران',
+     a:'صفحة الأوتوكاد ← تاب Home ← بانل Modify ← «مصفوفة» أو «مصفوفة مستطيلة» أو «مصفوفة دائرية». المستطيلة: صفوف وأعمدة ومسافة (أو مسافة كلية). الدائرية: مركز وعدد وزاوية ممتلئة وخيار دوران العناصر. وللتعديل بعدين: دوس على أي عنصر من المصفوفة وافتح «مصفوفة» تاني.',
+     e:'Home tab ← Modify ← «مصفوفة» / «مصفوفة مستطيلة» / «مصفوفة دائرية».',run:null},
+    {n:'كتابة المساحة على الرسمة',k:'مساحه كتابه المساحه area label يوقارش yqarch م2 لصقه',
+     a:'صفحة الأوتوكاد ← تاب Home ← بانل Draw ← «كتابة المساحة». دوس جوه منطقة مقفولة (أو حدد بولي لاين مقفول) فالمساحة تتكتب في مركزها. من اللوحة تختار الوحدة (م²/سم²/مم²/وحدة الرسم²) والعشرية واللاير، وزرار «حدّث المساحات» يعيد حساب كل اللصقات من حدودها.',
+     e:'Home tab ← Draw panel ← «كتابة المساحة».',run:null},
+    {n:'رسم حوائط (MLINE)',k:'حائط حوائط mline ml جدار سمك thickness wall',
+     a:'صفحة الأوتوكاد ← تاب Home ← بانل Draw ← «رسم حوائط». اكتب السماكة (مثلاً 0.15)، اختار المحاذاة (على المحور أو ناحية واحدة) واللاير، ودوس نقطة ورا نقطة؛ الزوايا بتتقابل بمتر والأطراف بتتقفل، والكل خطوة رجوع واحدة.',
+     e:'Home tab ← Draw panel ← «رسم حوائط» (MLINE).',run:null},
+    {n:'مقارنة التصميم بالموقع (DESVCMP)',k:'مقارنه التصميم بالموقع design vs site desvcmp فرق dE dN dZ منسوب اتجاه محور واجهه تولرانس',
+     a:'صفحة الأوتوكاد ← تاب Civil 3D ← «مقارنة التصميم بالموقع» (أو اكتب desvcmp في البحث). نقط التصميم (بلوكات/نقط/دوائر أو ملف)، نقط الموقع من التوتال، التولرانس بالمم، ومحور الواجهة لو عايز الإزاحة على/على العمود، وتصدير CSV.',
+     e:'Civil 3D tab ← «مقارنة التصميم بالموقع».',run:'civil'},
     {n:'علامة المعلومات ⓘ',k:'info معلومات علامه المعلومات شرح الادا i',
      a:'علامة ⓘ صغيرة جانب كل زرار أداة في شرايط الأدوات (أدوات الرسم وأدوات التعديل): دوس عليها تطلعلك الأداة بتعمل إيه وخطوات تشغيلها، وفيها زرار «افتح الأداة».',
      e:'The small ⓘ mark beside every tool button in the Draw and Modify strips. Tap it to see what the tool does, its steps, and an «افتح الأداة» button.',run:null},
@@ -28349,7 +28401,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   F.BEDIT=function(){ var lib=JSON.parse(localStorage.getItem('dsoky_blocks')||'{}'), ks=Object.keys(lib);
     if(!ks.length){ msg('مفيش بلوكات محفوظة — اعمل بلوك الأول'); return; }
     var v=null; try{ v=window.prompt('البلوكات: '+ks.join(' / '),ks[0]); }catch(e){} if(!v||!lib[v]) return;
-    if(!window.confirm('الرسمة الحالية هتتشال من الشاشة ويتفتح البلوك مكانها (تقدر ترجع بزرار «ورا»). تكمّل؟')) return;
+    try{ toast('الرسمة الحالية اتشالت من الشاشة والبلوك اتفتح مكانها — «ورا» بيرجّعك',3600); }catch(e){}
     commit(function(){ shapes.length=0; lib[v].forEach(function(s){ shapes.push(JSON.parse(JSON.stringify(s))); }); });
     msg('فتحت البلوك «'+v+'» للتعديل — احفظه تاني باسمه'); };
   F.ATTSYNC=function(){ msg('خصائص البلوك اتزامنت مع الرسمة'); };
