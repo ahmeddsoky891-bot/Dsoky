@@ -6623,8 +6623,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=500;
-var APP_TAG='w120';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=501;
+var APP_TAG='w121';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -15342,7 +15342,7 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
     T('محاور إحداثيات','UCS',['UC','DDUCS'],function(){ openUcs(); },'محاور ucs'),
     T('إحداثيات مسبقة','UCS Preset',['UCP','DDUCSP'],function(){ openUcs(); },'محاور ucs'),
     T('نقطة النظر','Viewpoint',['VP','DDVPOINT'],function(){ openViewpoint(); },'نقطة النظر viewpoint 3d'),
-    T('بعد زاوي','Angular Dimension',['DAN','DIMANGULAR'],function(){ startT('dimangular','بعد زاوي: دوس على رأس الزاوية') },'زاوية angular بعد'),
+    T('بعد زاوي','Angular Dimension',['DAN','DIMANGULAR'],function(){ try{ if(window.__dimAngularStart){ window.__dimAngularStart(); return; } }catch(e){} startT('dimangular','بعد زاوي: دوس على رأس الزاوية') },'زاوية angular بعد'),
     T('أبعاد من خط أساس','Baseline Dimension',['DBA','DIMBASELINE'],function(){ startT('dimbase','خط أساس: دوس على أول نقطتين') },'أساس baseline أبعاد'),
     T('علامة مركز','Center Mark',['DCE','DIMCENTER'],function(){ startT('dimcenter','علامة مركز: دوس على الدائرة') },'مركز center'),
     T('أبعاد متتابعة','Continue Dimension',['DCO','DIMCONTINUE'],function(){ startT('dimcont','أبعاد متتابعة: دوس على أول نقطتين') },'متتابعة continue أبعاد'),
@@ -16044,6 +16044,40 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
 
 
   /* ---------- باقي الخطوات: أبعاد + أدوات ---------- */
+  /* v501: «بعد زاوي» بنفس مسار قياس المسافة بالظبط:
+     العلامة + فوق الصباع ٤٨ بكسل والنقطة بتتاخد مكانها، السحب بيحرّك العلامة، الدوسة بتسجّل،
+     السناب شغال، والزوم بإصبعين مابيسجّلش نقطة (__mtBlock). */
+  function __daStart(){
+    try{ window.__angPts=[]; }catch(e){}
+    try{ drawing.active=true; }catch(e){}
+    try{ measuring=true; measurePts=[]; }catch(e){}
+    try{ window.__measCancelled=false; }catch(e){}
+    window.__daPts=[];
+    window.__daActive=true;
+    window.__measCommit=function(p){
+      if(!window.__daActive) return false;
+      window.__daPts.push([p[0],p[1]]);
+      try{ window.__angPts=window.__daPts.slice(); draw(); }catch(e){}
+      if(window.__daPts.length>=3){
+        var a=window.__daPts;
+        window.__daActive=false; window.__measCommit=null;
+        try{ measuring=false; measurePts=[]; }catch(e){}
+        var deg=null;
+        try{ deg=dimAngular(a[0],a[1],a[2]); }catch(e){}
+        try{ done(); }catch(e){}
+        try{ if(deg) coord.value='الزاوية '+deg.toFixed(1)+'°'; }catch(e){}
+        try{ note(deg?('الزاوية '+deg.toFixed(1)+'°'):'الزاوية صغيرة',2200); }catch(e){}
+        try{ endFlow(); }catch(e){}
+        return true;
+      }
+      try{ note(window.__daPts.length===1?'دوس على نهاية الضلع الأول':'دوس على نهاية الضلع التاني',2600); }catch(e){}
+      return true;
+    };
+    try{ showPickBar(true); }catch(e){}
+    try{ note('بعد زاوي: دوس على رأس الزاوية',2600); }catch(e){}
+  }
+  window.__dimAngularStart=__daStart;
+  window.__daStop=function(){ try{ window.__daActive=false; window.__measCommit=null; measuring=false; measurePts=[]; }catch(e){} };
   function flowTap2(w){
     var f=FLOW, s;
     if(f.id==='dimangular'){
