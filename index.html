@@ -6593,8 +6593,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=493;
-var APP_TAG='w113';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=494;
+var APP_TAG='w114';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -21153,6 +21153,9 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     {h:1,k:'ازاي اعدل اتجاه النص اقلب النص المقلوب نص مقروء زاوية النص torient اتجاه الكتابة',
      a:'في الأوتوكاد على اللاب: أمر TORIENT من Express Tools — بتحدد النصوص وتختار الاتجاه. في التطبيق: صفحة الأوتوكاد ← من بحث الأدوات اكتب torient أو «اتجاه النص» ← «اتجاه النص». أول دوسة بتفعّل التحديد: دوس على النص أو أكتر (أو اسحب مستطيل حواليهم) ← دوس «اتجاه النص» تاني ← اكتب اللي عايزه: «مقروء» يخلي كل نص في أقرب وضع مقروء من غير ما يبقى مقلوب، أو «180» يقلب النص، أو زاوية بالدرجات زي 45 أو 90. الكل خطوة تراجع واحدة.',
      ek:'On the desktop AutoCAD this is TORIENT in Express Tools: pick the text and choose an orientation. In the app: AutoCAD page > search tools for torient or «اتجاه النص» > «اتجاه النص». The first tap turns selection on: tap one or more texts (or drag a rectangle around them), tap «اتجاه النص» again, then type what you want: "مقروء" (readable) puts every text in the nearest readable orientation without flipping it upside down, "180" flips it, or type an angle in degrees such as 45 or 90. The whole change is one undo step.'},
+    {h:1,k:'بعد سريع qdim ابعاد كتير مرة واحدة مسافة بين خطوط الابعاد اختيار خطوط',
+     a:'«بعد سريع» في تاب «البعد»: حدد الخطوط الأول (دوس على الخط أو أكتر، أو اسحب مستطيل حواليهم)، وبعدين دوس «بعد سريع» واكتب المسافة بين خطوط الأبعاد — كل خط بياخد بُعده وكل بُعد على خط بعيد عن اللي قبله بالمسافة دي. لو كتبت 0 كل الأبعاد تطلع على خط واحد. ولو دست «بعد سريع» وانت مش محدد حاجة، بيدخلك وضع السحب بالمستطيل ويعمل سلسلة أبعاد على خط واحد زي الأول. الكل خطوة تراجع واحدة.',
+     ek:'«بعد سريع» (QDIM) in the Dimension tab: select the lines first (tap one or more lines, or drag a rectangle around them), then tap «بعد سريع» and type the spacing between the dimension lines; every line gets its own dimension, each one offset from the previous by that spacing. Type 0 to put them all on a single line. If you tap «بعد سريع» with nothing selected, you get the old rectangle-drag chain. The whole batch is one undo step.'},
     {h:1,k:'ازاي تظهر الوحدة بعد البعد وحدات تلقائية بعد كل بعد م مم سم ابعاد بالوحدة',
      a:'الأبعاد في التطبيق بتكتب قيمتها لوحدها أول ما ترسمها، والوحدة بعد الرقم بقت بتظهر تلقائيًا: البعد بيطلع زي «6.000 م» على حسب وحدة الرسمة (م/سم/مم). تقدر تتحكم فيها من تاب «البعد» ← «نمط الأبعاد»: «الوحدة المعروضة» (وحدة الرسم / متر / ملليمتر) و«الوحدة بعد الرقم» (تظهر / من غير وحدة). لو غيّرت النمط بعد ما رسمت أبعاد، دوس «طبّق على الموجود + الجديد» عشان الأبعاد القديمة تتحدث هي كمان.',
      ek:'Dimensions in the app write their own value as soon as you draw them, and the unit now follows the number automatically: a dimension reads like "6.000 م" using the drawing unit (m/cm/mm). Control it in the «البعد» tab > «نمط الأبعاد»: the displayed unit (drawing unit / metre / millimetre) and "unit after the number" (show / no unit). If you change the style after drawing dimensions, press "apply to existing + new" so the old ones update too.'},
@@ -21187,6 +21190,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     'Civil 3D tab > «مقارنة التصميم بالموقع» (DESVCMP). Design points come from blocks/points/circles in the drawing or a file; site points from a total-station file or paste. Set the tolerance in mm and the search distance; for along/across offsets enter two points of the facade axis. Press «قارن» then «حفظ CSV» to get dE, dN and dZ per point.',
     'When you import a point file the app decides the column order itself and never asks: (1) a header row wins, (2) GSI word codes 81/82/83, (3) if the numbers look like the open drawing coordinates it uses that, (4) if they fall inside the selected CRS range it uses that, (5) otherwise the standard E then N. One line tells you which rule fired. If the columns are swapped tap «اقلب E/N».',
     'AutoCAD DIVIDE in the app: open the drawing, then in the AutoCAD page search tools for divide or «توزيع نقط» and pick «توزيع نقط على خط», tap the line or polyline, type how many equal parts, and the app places a point at every division. The points go on the same layer as the line, export to DXF as POINT, and the whole thing is one undo step.',
+    '«بعد سريع» (QDIM) in the Dimension tab: select the lines first (tap one or more lines, or drag a rectangle around them), then tap «بعد سريع» and type the spacing between the dimension lines; every line gets its own dimension, each one offset from the previous by that spacing. Type 0 to put them all on a single line. If you tap «بعد سريع» with nothing selected, you get the old rectangle-drag chain. The whole batch is one undo step.',
     'On the desktop AutoCAD this is TORIENT in Express Tools: pick the text and choose an orientation. In the app: AutoCAD page > search tools for torient or «اتجاه النص» > «اتجاه النص». The first tap turns selection on: tap one or more texts (or drag a rectangle around them), tap «اتجاه النص» again, then type what you want: "مقروء" (readable) puts every text in the nearest readable orientation without flipping it upside down, "180" flips it, or type an angle in degrees such as 45 or 90. The whole change is one undo step.',
     'Dimensions in the app write their own value as soon as you draw them, and the unit now follows the number automatically: a dimension reads like "6.000 م" using the drawing unit (m/cm/mm). Control it in the «البعد» tab > «نمط الأبعاد»: the displayed unit (drawing unit / metre / millimetre) and "unit after the number" (show / no unit). If you change the style after drawing dimensions, press "apply to existing + new" so the old ones update too.',
   ];
@@ -32207,6 +32211,133 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
     if(!has && T.push){
       T.push({ar:'اتجاه النص',en:'Text Orient',al:['TORIENT','TOR'],run:run,
               kw:'torient اتجاه النص تعديل اتجاه النص اقلب النص مقروء نص مقلوب express tools'});
+    }
+  }catch(e){}
+})();
+
+</script>
+<script>
+/* v493: QDIM — بعد سريع: تختار كذا خط مرة واحدة، تكتب المسافة بين خطوط الأبعاد،
+   وكل الأبعاد تطلع مرة واحدة بمسافات متساوية (زي QDIM في الأوتوكاد) */
+(function(){
+  var DEG=180/Math.PI;
+
+  function S(){ try{ return window.__getShapes?window.__getShapes():[]; }catch(e){ return []; } }
+
+  /* بيحوّل العناصر المحددة لخطوط: كل خط = بُعد، وكل ضلع في البولي لاين = بُعد */
+  function linesOf(list){
+    var out=[], i, j;
+    for(i=0;i<(list||[]).length;i++){
+      var s=list[i]; if(!s) continue;
+      if(s.kind==='line' && s.pts && s.pts.length>=2){
+        out.push({a:[s.pts[0][0],s.pts[0][1]], b:[s.pts[s.pts.length-1][0],s.pts[s.pts.length-1][1]], src:s});
+      } else if(s.kind==='poly' && s.pts && s.pts.length>=2){
+        var n=s.pts.length, m=s.closed?n:n-1;
+        for(j=0;j<m;j++){
+          var p1=s.pts[j], p2=s.pts[(j+1)%n];
+          if(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])<1e-9) continue;
+          out.push({a:[p1[0],p1[1]], b:[p2[0],p2[1]], src:s});
+        }
+      }
+    }
+    return out;
+  }
+  window.__qdimLines=function(){ return linesOf(window.__sel||[]); };
+
+  /* spacing > 0: خطوط الأبعاد بتطلع بمسافات متساوية = المسافة اللي كتبها
+     spacing = 0: كل الأبعاد على خط واحد */
+  function build(lines, spacing, opt){
+    opt=opt||{};
+    lines=lines||[];
+    var made=[], errs=0, st=window.__dimStyle||{};
+    var single=(!(spacing>0));
+    var baseOff=0;
+    if(single){
+      try{ baseOff=window.__dimDu?window.__dimDu(st.txt||250)*2:0.5; }catch(e){ baseOff=0.5; }
+      if(!(baseOff>0)) baseOff=0.5;
+    }
+    /* نجمع الخطوط المتوازية مع بعض عشان المسافات تتحسب على محور واحد */
+    var groups=[], byKey={}, i;
+    for(i=0;i<lines.length;i++){
+      var L=lines[i];
+      var dx=L.b[0]-L.a[0], dy=L.b[1]-L.a[1], len=Math.hypot(dx,dy);
+      if(!(len>1e-9)) continue;
+      var ux=dx/len, uy=dy/len;
+      if(ux<-1e-9 || (Math.abs(ux)<=1e-9 && uy<0)){                 /* اتجاه موحّد عشان العمودي يطلع واحد */
+        var tmp=L.a; L.a=L.b; L.b=tmp; ux=-ux; uy=-uy;
+      }
+      var key=Math.round(ux*1000)+'_'+Math.round(uy*1000);
+      if(!byKey[key]){ var g={nx:-uy, ny:ux, items:[]}; byKey[key]=g; groups.push(g); }
+      byKey[key].items.push(L);
+    }
+    var plan=[];
+    for(var gi=0; gi<groups.length; gi++){
+      var g2=groups[gi];
+      g2.items.forEach(function(L2){
+        var mx=(L2.a[0]+L2.b[0])/2, my=(L2.a[1]+L2.b[1])/2;
+        L2._s=mx*g2.nx+my*g2.ny;
+      });
+      g2.items.sort(function(p,q){ return p._s-q._s; });
+      var smax=g2.items.length?g2.items[g2.items.length-1]._s:0;
+      var base=smax+(single?baseOff:spacing);
+      g2.items.forEach(function(L3,k){
+        plan.push({L:L3, off:(single?(base-L3._s):(base+k*spacing-L3._s))});
+      });
+    }
+    try{ snap(); }catch(e){}
+    function run(){
+      for(var j=0;j<plan.length;j++){
+        var it=plan[j];
+        var r=null;
+        try{ r=makeDimCore([it.L.a[0],it.L.a[1]],[it.L.b[0],it.L.b[1]],it.off,{offIsUnits:true}); }catch(e){ r=null; }
+        if(r){ made.push({did:r.did,t:r.t,off:it.off,a:it.L.a,b:it.L.b}); } else { errs++; }
+      }
+    }
+    try{ mutateShapes(run); }catch(e){ run(); }
+    try{ saveDrawn(); }catch(e){}
+    try{ draw(); }catch(e){}
+    return {count:made.length, dims:made, spacing:(single?baseOff:spacing), single:single, errs:errs};
+  }
+  window.__qdimBuild=build;
+
+  function run(){
+    var lines=linesOf(window.__sel||[]);
+    if(!lines.length){
+      if(window.__selMode){ try{ toast('مفيش خط محدد — دوس على الخطوط الأول'); }catch(e){} return; }
+      try{ if(window.__selToggle) window.__selToggle(document.getElementById('qbSel')); }catch(e){}
+      try{ toast('دوس على الخطوط اللي عايز أبعادها (أو اسحب مستطيل)، وبعدين دوس «بعد سريع» تاني',3400); }catch(e){}
+      return;
+    }
+    try{
+      window.askText('المسافة بين خطوط الأبعاد ('+lines.length+' خط) — واكتب 0 لو عايزهم كلهم على خط واحد','1',function(v){
+        var sp=window.dsNumN?window.dsNumN(v):parseFloat(v);
+        if(!isFinite(sp)||sp<0){ try{ toast('اكتب مسافة بالوحدة (زي 1) أو 0 لخط واحد'); }catch(e){} return; }
+        var r=build(lines,sp,{});
+        if(!r.count){ try{ toast('مش قادر يعمل أبعاد للخطوط دي'); }catch(e){} return; }
+        try{ toast('اتعملت '+r.count+' بُعد — '+((r.single)?'على خط واحد':('مسافة '+r.spacing.toFixed(2)+' بين كل خط'))); }catch(e){}
+      },true);
+    }catch(e){ try{ toast('مش قادر أسأل عن المسافة'); }catch(e2){} }
+  }
+  window.__qdimRun=run;
+
+  /* نوصّل «بعد سريع» الموجود بالمسار الجديد: لو فيه خطوط محددة يمشي على طول،
+     وإلا يفضل على السحب بالمستطيل زي الأول */
+  try{
+    var T=window.__DSOKY_TOOLS||[];
+    for(var i=0;i<T.length;i++){
+      var t=T[i];
+      if(t && t.ar==='بعد سريع' && !t.__qdimWrapped){
+        (function(tool){
+          var old=tool.run;
+          tool.__qdimWrapped=1;
+          tool.run=function(){
+            try{ if(linesOf(window.__sel||[]).length) return run(); }catch(e){}
+            return old?old():run();
+          };
+          tool.kw=(tool.kw||'')+' مسافة بين خطوط الأبعاد اختيار خطوط qdim';
+          tool.how='حدد خط أو أكتر (دوس عليهم أو اسحب مستطيل)، دوس «بعد سريع»، اكتب المسافة بين خطوط الأبعاد — ولو كتبت 0 كل الأبعاد تطلع على خط واحد. من غير تحديد، سحب المستطيل بيعمل سلسلة أبعاد زي الأول.';
+        })(t);
+      }
     }
   }catch(e){}
 })();
