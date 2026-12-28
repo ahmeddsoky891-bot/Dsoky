@@ -6623,8 +6623,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=504;
-var APP_TAG='w124';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=506;
+var APP_TAG='w126';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -15436,7 +15436,7 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
     T('مستكشف الرسمة','Project Explorer',['PE','PROJECTEXPLORER','مستكشف'],function(){ if(typeof pePanel==='function') pePanel(); },'مستكشف الرسمة project explorer عناصر'),
     T('تصحيح الترافيرس','Traverse Adjustment',['TADJ','BOWDITCH','تصحيح ترافيرس','ترافيرس','ترافريس','تصحيح الترافريس'],function(){ if(typeof tadjPanel==='function') tadjPanel(); },'تصحيح الترافيرس بولدتش bowditch توزيع الخطا الزاويه','١. اكتب E و N لنقطة البداية. ٢. لو عندك إحداثيات النهاية المعروفة اكتبها (اختياري) عشان تشوف خطأ القفل. ٣. في المربع الكبير اكتب كل ضلع في سطر: الزاوية من الشمال ثم المسافة. ٤. دوس «احسب وصحّح» — هيطلعلك تصحيح بولدتش لكل نقطة، وتقدر تصدّره CSV.'),
     T('الترافيرس','Traverse',['TRAVERSE','ترافيرس','ترافيرس','ترافريس'],function(){ if(typeof travPanel==='function') travPanel(); },'ترافيرس traverse مضلع مساحي اطوال وزوايا','١. اكتب إحداثيات نقطة البداية. ٢. اكتب كل ضلع: الزاوية من الشمال والمسافة. ٣. دوس «احسب» — يطلعلك إحداثيات كل نقطة وخطأ القفل. ٤. «ارسم» يرسم الترافيرس، و«CSV» يصدّره.'),
-    T('ترافيرس من النقط','Traverse from Points',['TRAPTS','ترافيرس','ترافيرس من النقط','قفل ترافيرس','تقفيل ترافيرس','ريبورت ترافيرس','traverse report'],function(){ if(typeof travPtsPanel==='function') travPtsPanel(); },'ترافيرس من نقط الرسمة قفل تقفيل ريبورت زوايا اطوال مساحة','١. حمّل ملف النقط أو حوّل نقط الرسمة لنقط مساحية. ٢. «Civil 3D» ← Home ← Traverse from Points (أو تاب «قياس»). ٣. دوس على نقط الثوابت بالترتيب حوالين الموقع، أو اختارها من الرسمة. ٤. «احسب وقفل الترافيرس» — الأطوال والاتجاهات والزوايا وخطأ الإغلاق والمساحة. ٥. «ارسم الترافيرس على الرسمة» و«الريبورت» (TXT) و«CSV».'),
+    T('ترافيرس من النقط','Traverse from Points',['TRAVERSE','TRAVPTS','ترافيرس','ترافيرس من النقط','قفل ترافيرس','تقفيل ترافيرس','ريبورت ترافيرس','traverse report'],function(){ if(typeof travPtsPanel==='function') travPtsPanel(); },'ترافيرس من نقط الرسمة قفل تقفيل ريبورت زوايا اطوال مساحة','١. حمّل ملف النقط أو حوّل نقط الرسمة لنقط مساحية. ٢. «Civil 3D» ← Home ← Traverse from Points (أو تاب «قياس»). ٣. دوس على نقط الثوابت بالترتيب حوالين الموقع، أو اختارها من الرسمة. ٤. «احسب وقفل الترافيرس» — الأطوال والاتجاهات والزوايا وخطأ الإغلاق والمساحة. ٥. «ارسم الترافيرس على الرسمة» و«الريبورت» (TXT) و«CSV».'),
     T('نقط من الرسمة','Points from Drawing',['PTFROMDWG','نقط من الرسمة','تحويل النقط','نقط مساحية','POINT','cogo points'],function(){ if(typeof ptsFromDwgRun==='function') ptsFromDwgRun(); },'تحويل نقط الرسمة لنقط مساحية point cogo ضغطة','١. افتح رسمة فيها نقط (POINT) من الأوتوكاد. ٢. «Civil 3D» ← Home ← Points from Drawing (أو تاب «قياس» ← «نقط من الرسمة»). ٣. كل نقطة بتتحول لنقطة مساحية برقم في جدول النقط، من غير تكرار، وتتصدّر CSV.'),
     T('تحليل السطح','Surface Analysis',['SURFANAL','ANALYSIS'],function(){ if(typeof surfAnalyzePanel==='function') surfAnalyzePanel(); },'تحليل السطح مناسيب ميل اتجاه arrows'),
     T('Breaklines','Breaklines',['BREAK','BREAKLINES'],function(){ if(typeof breakPanel==='function') breakPanel(); },'breaklines حدود السطح كسر المثلثات'),
@@ -16704,6 +16704,8 @@ function dxfText(){
   function travPickStart(msg){
     beginFlow('travpt', msg||'دوس على نقط الترافيرس بالترتيب');
     try{ FLOW.now=true; FLOW.pts=[]; }catch(e){}
+    /* v507: دوسة واحدة = نقطة (زي قياس المسافة) + زرار «تأكيد النقطة» + منع التكرار */
+    try{ if(window.__travPickHook) window.__travPickHook(); }catch(e){}
   }
   try{ window.__travPickStart=travPickStart; }catch(e){}
 
@@ -34156,6 +34158,79 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
       kw:'محاور شبكة محاور grid axes zxw بلونات ابعاد',
       run:function(){ if(!document.body.classList.contains('cadmode')){ try{ toast('الأداة دي جوه صفحة الأوتوكاد'); }catch(e){} return; } glPanel(); }});
   }catch(e){}
+})();
+</script>
+<script>
+/* v507: اختيار نقط الترافيرس من الرسمة — دوسة واحدة تسجّل فورًا، وزرار «تأكيد النقطة» بيأكد مكان العلامة +،
+   ولو داس على نفس النقطة مرتين مش بتتضاعف. */
+(function(){
+  var lastPt=null, lastT=0, btn=null;
+
+  function snapPt(p){
+    try{ if(window.__travSnap){ var q=window.__travSnap(p[0],p[1]); if(q&&isFinite(q[0])&&isFinite(q[1])) return [q[0],q[1]]; } }catch(e){}
+    return [p[0],p[1]];
+  }
+  function addPoint(p){
+    if(!p||!isFinite(p[0])||!isFinite(p[1])) return false;
+    var q=snapPt(p);
+    if(lastPt && Math.hypot(q[0]-lastPt[0],q[1]-lastPt[1])<1e-6 && (Date.now()-lastT)<1500) return false;   /* نفس النقطة مرتين = مرة واحدة */
+    lastPt=[q[0],q[1]]; lastT=Date.now();
+    try{ if(window.__travPickAdd) window.__travPickAdd(q); }catch(e){ return false; }
+    try{ if(typeof draw==='function') draw(); }catch(e){}
+    try{ if(typeof note==='function'){ var n=0; try{ n=(window.__tv&&window.__tv.list)?window.__tv.list.length:0; }catch(e){} note('اتسجلت نقطة ('+n+')',1500); } }catch(e){}
+    return true;
+  }
+  window.__travAddPoint=addPoint;
+
+  function curPt(){
+    try{ if(window.__pickMark) return [window.__pickMark.x, window.__pickMark.y]; }catch(e){}
+    try{ if(typeof pick!=='undefined' && pick) return [pick[0],pick[1]]; }catch(e){}
+    return null;
+  }
+
+  function showBtn(on){
+    try{
+      if(!btn){
+        btn=document.createElement('button');
+        btn.id='travConfirmBtn';
+        btn.textContent='تأكيد النقطة';
+        btn.style.cssText='position:fixed;left:10px;right:10px;bottom:96px;z-index:94;display:none;padding:12px;border-radius:12px;border:0;background:#1EB4BC;color:#fff;font:700 14px system-ui;box-shadow:0 3px 10px #0007';
+        btn.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); var p=curPt(); if(p) addPoint(p); };
+        document.body.appendChild(btn);
+      }
+      btn.style.display=on?'block':'none';
+    }catch(e){}
+  }
+
+  window.__travPickHook=function(){
+    if(window.__travHooked) { showBtn(true); return; }
+    window.__travHooked=1;
+    var cv=document.getElementById('cv');
+    if(!cv) return;
+    var downX=0, downY=0, downT=0, downPid=null;
+    cv.addEventListener('pointerdown',function(e){ downX=e.clientX; downY=e.clientY; downT=Date.now(); downPid=e.pointerId; },true);
+    cv.addEventListener('pointerup',function(e){
+      if(!window.__travBtnOn) return;
+      if(e.pointerId!==downPid) return;
+      var moved=Math.hypot(e.clientX-downX, e.clientY-downY);
+      var dt=Date.now()-downT;
+      if(moved>18 || dt>1200) return;            /* سحب أو ضغط مطوّل = مش دوسة */
+      var r=cv.getBoundingClientRect();
+      var p=null;
+      try{ p=toWorld(e.clientX-r.left, e.clientY-r.top-48); }catch(e3){}
+      if(!p){ try{ p=curPt(); }catch(e2){} }
+      if(p) addPoint(p);
+    },true);
+    window.__travBtnOn=true;
+    showBtn(true);
+  };
+
+  /* إخفاء الزرار لما الوضع يخلص */
+  document.addEventListener('click',function(ev){
+    var t=ev.target; if(!t||!t.closest) return;
+    var b=t.closest('button'); if(!b) return;
+    if(/تم|احسب|اقفل/.test(String(b.textContent||''))){ window.__travBtnOn=false; showBtn(false); }
+  },true);
 })();
 </script>
 </body>
