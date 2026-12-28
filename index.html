@@ -13776,9 +13776,13 @@ function expPanel(){
    +'<button data-act="expNotes">ملف TXT للملاحظات</button>'
    +'</div><div class="card"><div class="small ar">الصورة بتطلع في تاب جديد، اضغط عليها مطوّل وتحفظها في الصور. ملف النقاط بيفتح في إكسل.</div></div>');
 }
-document.getElementById('panelClose').addEventListener('click',function(){
-  try{ if(window.__panelBack && window.__panelBack()) return; }catch(e){}
-  closePanel();
+document.getElementById('panelClose').addEventListener('click',function(ev){
+  /* v502c: ✕ يقفل البانل خالص ويرجع للرسمة — مفيش تنقّل لبانل تاني */
+  try{ if(ev){ ev.preventDefault(); ev.stopPropagation(); } }catch(e){}
+  try{ window.__panelBack=null; }catch(e){}
+  try{ closePanel(); }catch(e){}
+  try{ var pb=document.getElementById('pickbar'); if(pb) pb.style.display='none'; }catch(e){}
+  try{ if(typeof draw==='function') draw(); }catch(e){}
 });
 
 /* ===== زر «عن التطبيق»: كارت بيانات المطور + واتساب ===== */
