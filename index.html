@@ -886,6 +886,19 @@ body.cadmode #cadpgZoom button{border-radius:3px!important;background:#303942eF!
     }catch(e){}
     return '';
   };
+  window.__numStr=function(v){
+    if(v==null) return v;
+    var s=String(v);
+    var t=s.trim()
+      .replace(/[\u0660-\u0669]/g,function(d){ return String('\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)); })
+      .replace(/[\u06F0-\u06F9]/g,function(d){ return String('\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9'.indexOf(d)); })
+      .replace(/[\u066B\u060C,\s]/g,'.');
+    t=t.replace(/\.+$/,'');
+    if(t.charAt(0)==='.') t='0'+t;
+    if(/^[0-9]+(\.[0-9]+)?$/.test(t)) return t;
+    return s;
+  };
+  window.__num=function(v){ var n=String(window.__numStr?window.__numStr(v):v).trim(); if(!/^[0-9]+(\.[0-9]+)?$/.test(n)) return NaN; var f=parseFloat(n); return isFinite(f)?f:NaN; };
   var st=document.createElement('style');
   st.textContent='.ribBtn .ar{font-size:6.5px;line-height:1.05;color:#8fa6bb;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;margin-top:-1px}'
    +'#panelBody button .ar,.card button .ar{display:block;font-size:9px;line-height:1.15;color:#9fb6cc;margin-top:2px;font-weight:400}'
@@ -6470,8 +6483,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=479;
-var APP_TAG='w99';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=481;
+var APP_TAG='w101';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -28113,7 +28126,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   function hit(p){ var best=null,bd=1e9; for(var i=0;i<shapes.length;i++){ var s=shapes[i]; if(!s||!s.b) continue;
     var b=s.b, dx=Math.max(b[0]-p[0],0,p[0]-b[2]), dy=Math.max(b[1]-p[1],0,p[1]-b[3]), d=Math.hypot(dx,dy); if(d<bd){bd=d;best=s;} } return bd<px(22)?best:null; }
   function dl(n,t,ty){ try{ downloadBlob(n,new Blob([t],{type:ty||'text/csv;charset=utf-8'})); }catch(e){ msg('مش قادر ينزّل'); } }
-  function ask(q,d){ try{ return window.prompt(q,d==null?'':d); }catch(e){ return null; } }
+  function ask(q,d){ try{ var _r=window.prompt(q,d==null?'':d); return window.__numStr?window.__numStr(_r):_r; }catch(e){ return null; } }
   /* ---- leaders ---- */
   F.MLEADERADD=function(){ tap('دوس مكان سهم جديد لنفس النص',function(p){ add([TX([p[0],p[1]],'⌐',px(11))]); msg('اتضاف سهم للقائد'); }); };
   F.MLEADERREMOVE=function(){ tap('دوس على السهم اللي يتشال',function(p){ var s=hit(p); if(!s){ msg('مفيش سهم'); return; }
@@ -28444,7 +28457,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   function msg(m){ try{ toast(m); }catch(e){} }
   function px(n){ return n/view.scale; }
   function commit(fn){ try{ snap(); }catch(e){} try{ mutateShapes(fn); }catch(e){} try{ saveDrawn(); }catch(e){} try{ draw(); }catch(e){} }
-  function ask(q,d){ try{ return window.prompt(q,d==null?'':d); }catch(e){ return null; } }
+  function ask(q,d){ try{ var _r=window.prompt(q,d==null?'':d); return window.__numStr?window.__numStr(_r):_r; }catch(e){ return null; } }
   function pick(cb){ msg('دوس على العنصر'); var cv=document.getElementById('cv'); if(!cv) return;
     function h(ev){ ev.preventDefault(); ev.stopPropagation(); cv.removeEventListener('pointerdown',h,true);
       var r=cv.getBoundingClientRect(), p=[ (ev.clientX-r.left-(view.ox||0))/view.scale, ((view.oy||0)-(ev.clientY-r.top))/view.scale ];
@@ -28541,7 +28554,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
     function h(ev){ ev.preventDefault(); ev.stopPropagation(); cv.removeEventListener('pointerdown',h,true);
       var r=cv.getBoundingClientRect(); cb([ (ev.clientX-r.left-(view.ox||0))/view.scale, ((view.oy||0)-(ev.clientY-r.top))/view.scale ]); }
     cv.addEventListener('pointerdown',h,true); }
-  function ask(q,d){ try{ return window.prompt(q,d==null?'':d); }catch(e){ return null; } }
+  function ask(q,d){ try{ var _r=window.prompt(q,d==null?'':d); return window.__numStr?window.__numStr(_r):_r; }catch(e){ return null; } }
   function pick(cb){ tap('دوس على العنصر',function(p){ var best=null,bd=1e9;
     shapes.forEach(function(s){ if(!s.b) return; var b=s.b, dx=Math.max(b[0]-p[0],0,p[0]-b[2]), dy=Math.max(b[1]-p[1],0,p[1]-b[3]), d=Math.hypot(dx,dy); if(d<bd){bd=d;best=s;} });
     cb(bd<px(22)?best:null); }); }
@@ -28749,7 +28762,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
     var rad;
     if(s.relative){ rad=(s.size||2)/100*base/2; }
     else { try{ rad=(s.size||2)/2*view.scale; }catch(e){ rad=(s.size||2)/2; } }
-    var hi=Math.max(4,base*0.06), lo=1.8;
+    var hi=Math.max(4,base*0.06), lo=(s.relative?0.6:0.4);
     if(rad>hi) rad=hi; if(rad<lo) rad=lo;
     marker(ctx,x,y,rad,s.mode);
     return true;
@@ -28791,24 +28804,44 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
     body.appendChild(grid);
     var rowSize=el('div','display:flex;align-items:center;gap:8px;margin-top:12px;color:#cfe3f7;font-size:12px');
     rowSize.appendChild(el('span','flex:0 0 auto','حجم النقطة:'));
-    var inp=document.createElement('input'); inp.type='number'; inp.step='0.5'; inp.min='0.5'; inp.value=st.size;
-    inp.style.cssText='flex:1;background:#0f1720;border:1px solid #2b3846;border-radius:8px;color:#dff0ff;padding:7px 8px;font-size:12px;text-align:center';
-    inp.oninput=function(){ st.size=parseFloat(inp.value)||5; };
-    rowSize.appendChild(inp); rowSize.appendChild(el('span','flex:0 0 auto','%'));
-    body.appendChild(rowSize);
+    var inp=document.createElement('input'); inp.type='text'; inp.inputMode='decimal'; inp.autocomplete='off'; inp.value=String(st.size);
+    inp.style.cssText='flex:1;background:#0f1720;border:1px solid #2b3846;border-radius:8px;color:#dff0ff;padding:7px 8px;font-size:12px;text-align:center;direction:ltr';
+    var suf=el('span','flex:0 0 auto','%');
+    var errEl=el('div','color:#ff9aa8;font-size:11px;margin-top:4px;min-height:14px;text-align:center','');
+    /* w101: أرقام بفاصلة عشرية أو عربي أو فاصلة عادية — 0.050 · 0,050 · .5 */
+    window.__num=window.__num||function(v){
+      var s=String(v==null?'':v).trim();
+      s=s.replace(/[\u0660-\u0669]/g,function(d){ return String('\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)); })
+         .replace(/[\u06F0-\u06F9]/g,function(d){ return String('\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9'.indexOf(d)); })
+         .replace(/[\u066B\u060C,\s]/g,'.');
+      s=s.replace(/\.+$/,'');
+      if(s.charAt(0)==='.') s='0'+s;
+      if(!/^[0-9]+(\.[0-9]+)?$/.test(s)) return NaN;
+      return parseFloat(s);
+    };
+    var okBtn=null;
+    function applyNum(){
+      var n=window.__num(inp.value);
+      if(!isFinite(n)||n<=0){ errEl.textContent='رقم غير صحيح — اكتب مثلاً 0.05 أو 2.5'; inp.style.borderColor='#b04355'; if(okBtn) okBtn.disabled=true; return null; }
+      if(n<0.001||n>500){ errEl.textContent='الحجم لازم يكون بين 0.001 و 500'; inp.style.borderColor='#b04355'; if(okBtn) okBtn.disabled=true; return null; }
+      errEl.textContent=''; inp.style.borderColor='#2b3846'; if(okBtn) okBtn.disabled=false; st.size=n; return n;
+    }
+    inp.oninput=applyNum;
+    rowSize.appendChild(inp); rowSize.appendChild(suf);
+    body.appendChild(rowSize); body.appendChild(errEl);
     function radio(label,val){
       var r=el('label','display:flex;align-items:center;gap:8px;margin-top:8px;color:#cfe3f7;font-size:12px;cursor:pointer');
       var i=document.createElement('input'); i.type='radio'; i.name='ptrel'; i.checked=(st.relative===val);
-      i.onchange=function(){ st.relative=val; inp.disabled=false; };
+      i.onchange=function(){ st.relative=val; inp.disabled=false; suf.textContent=val?'%':'وحدة'; };
       r.appendChild(i); r.appendChild(el('span',null,label)); return r;
     }
     body.appendChild(radio('حجم نسبي للشاشة',true));
     body.appendChild(radio('حجم بوحدات الرسم (Absolute)',false));
     card.appendChild(body);
     var ft=el('div','display:flex;gap:8px;padding:10px 12px 12px');
-    var ok=document.createElement('button'); ok.textContent='موافق';
+    var ok=document.createElement('button'); ok.textContent='موافق'; okBtn=ok;
     ok.style.cssText='flex:1;padding:10px;border:0;border-radius:10px;background:#2f7fd0;color:#fff;font-size:13px;font-weight:700';
-    ok.onclick=function(){ window.__ptStyle={mode:st.mode,size:st.size,relative:!!st.relative}; save();
+    ok.onclick=function(){ if(applyNum()==null) return; window.__ptStyle={mode:st.mode,size:st.size,relative:!!st.relative}; save();
       try{ draw(); }catch(e){} try{ toast('نمط النقطة اتطبق — '+window.__ptStyle.size+'%'); }catch(e){} wrap.remove(); };
     var cancel=document.createElement('button'); cancel.textContent='إلغاء';
     cancel.style.cssText='flex:1;padding:10px;border:1px solid #2b3846;border-radius:10px;background:#18202a;color:#cfe3f7;font-size:13px';
@@ -28844,7 +28877,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
     cv.addEventListener('pointerdown',h,true); }
   function hit(p){ var best=null,bd=1e9; for(var i=0;i<shapes.length;i++){ var s=shapes[i]; if(!s||!s.b) continue;
     var b=s.b, dx=Math.max(b[0]-p[0],0,p[0]-b[2]), dy=Math.max(b[1]-p[1],0,p[1]-b[3]), d=Math.hypot(dx,dy); if(d<bd){bd=d;best=s;} } return bd<px(22)?best:null; }
-  function ask(q,d){ try{ return window.prompt(q,d==null?'':d); }catch(e){ return null; } }
+  function ask(q,d){ try{ var _r=window.prompt(q,d==null?'':d); return window.__numStr?window.__numStr(_r):_r; }catch(e){ return null; } }
   var T=window.__DSOKY_TOOLS=window.__DSOKY_TOOLS||[];
   function byEn(en){ return T.filter(function(t){ return t && String(t.en||'').toUpperCase()===en; })[0]; }
   /* --- alias hygiene: BREAK belongs to AutoCAD BREAK, not Civil 3D Breaklines --- */
@@ -29095,6 +29128,46 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   },true);
   document.addEventListener('DOMContentLoaded',function(){ var b=document.getElementById('btnCad'); if(b) b.addEventListener('click',disarm); });
   var b0=document.getElementById('btnCad'); if(b0) b0.addEventListener('click',disarm);
+})();
+</script>
+<script>
+/* w100: شاشة نضيفة — زرار رجوع الشريط + أمان الشاشات المفتوحة */
+(function(){
+  var st=document.createElement('style');
+  st.textContent='body.cadmode #layers{top:calc(52px + var(--sat,0px))!important}'
+   +'#cadRibPill{position:fixed;right:8px;top:calc(var(--sat,0px) + 52px);height:36px;padding:0 13px;border-radius:18px;'
+   +'border:1px solid #4d8bea;background:#1d3a52;color:#dff0ff;font:700 12.5px system-ui,Tahoma,sans-serif;display:none;'
+   +'align-items:center;gap:6px;z-index:37;box-shadow:0 4px 14px #000a}'
+   +'#cadRibPill:active{background:#2a4b6e}';
+  (document.head||document.documentElement).appendChild(st);
+  var pill=document.createElement('button');
+  pill.id='cadRibPill'; pill.type='button'; pill.title='إظهار الشريط';
+  pill.innerHTML='<span style="font-size:14px">▾</span><span>الشريط</span>';
+  document.body.appendChild(pill);
+  function rib(){ return document.getElementById('acadRibbon'); }
+  function hidden(){ var r=rib(); return !!r && getComputedStyle(r).display==='none'; }
+  function inCad(){ try{ return document.body.classList.contains('cadmode'); }catch(e){ return false; } }
+  function relayout(){ try{ if(typeof layout==='function') layout(); }catch(e){} }
+  function restore(){
+    var r=rib(); if(!r) return;
+    r.style.display='';
+    relayout();
+    try{ toast('الشريط رجع'); }catch(e){}
+    setTimeout(sync,50);
+  }
+  function sync(){ pill.style.display=(inCad()&&hidden())?'flex':'none'; }
+  pill.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); restore(); });
+  /* دوسة على الهيدر ترجّع الشريط */
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    if(!inCad()||!hidden()) return;
+    if(t.closest('#cadpgTop') && !t.closest('button')) restore();
+  },true);
+  setInterval(sync,400);
+  document.addEventListener('click',function(){ setTimeout(sync,120); },true);
+  window.addEventListener('resize',function(){ setTimeout(sync,150); });
+  window.__cadRibRestore=restore;
+  setTimeout(sync,900);
 })();
 </script>
 </body>
