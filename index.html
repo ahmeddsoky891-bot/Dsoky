@@ -810,6 +810,7 @@ body.cadmode #cadpgBrand{direction:ltr!important;justify-content:flex-start!impo
 body.cadmode #cadpgBrand .tx{direction:ltr!important;align-items:flex-start!important}
 body.cadmode #cadpgBrand b{letter-spacing:.25px!important}
 body.cadmode #cadpgMenu{background:#b3262e!important;border-color:#d14a50!important;border-radius:4px!important}
+body.cadmode #cadpgTop{z-index:40}
 body.cadmode #cadpgTopActs button{background:#303840!important;border-color:#454f59!important;border-radius:4px!important}
 body.cadmode #cadpgTools{top:calc(46px + var(--sat))!important;padding:0!important;background:#30363d!important;border-bottom:1px solid #151a1f!important}
 #cadpgRibbonTabs{height:29px;display:flex;align-items:stretch;gap:0;overflow-x:auto;scrollbar-width:none;background:#252a30;border-bottom:1px solid #161b20;direction:ltr}
@@ -860,6 +861,39 @@ body.cadmode #cadpgZoom button{border-radius:3px!important;background:#303942eF!
 </style>
 </head>
 <body>
+<script>
+/* w98: الترجمة العربية تحت اسم كل أداة في صفحة الأوتوكاد */
+(function(){
+  var D={"IMAGEADJUST": "ضبط الصورة", "PDFATTACH": "إرفاق PDF", "DATALINK": "ربط بيانات", "DATAEXTRACTION": "استخراج بيانات", "POINTCLOUDATTACH": "سحابة نقط", "HYPERLINK": "رابط", "GEOGRAPHICLOCATION": "تحديد الموقع", "SCALELISTEDIT": "تعديل المقاييس", "GEOMCONSTRAINT": "قيود هندسية", "DIMCONSTRAINT": "قيود أبعاد", "PARAMETERS": "مدير البارامترات", "UCSICON": "أيقونة المحاور", "NAVVCUBE": "مكعب العرض", "NAVBAR": "شريط التنقل", "VIEWMANAGER": "مدير المشاهد", "VPORTS": "تقسيم الشاشة", "TOOLPALETTES": "لوحات الأدوات", "CLEANSCREEN": "شاشة نظيفة", "STATUSBAR": "شريط الحالة", "ACTIONRECORDER": "تسجيل الأوامر", "CUI": "واجهة المستخدم", "CHECKSTANDARDS": "فحص المعايير", "PUBLISH": "طباعة مجموعة", "PAGESETUP": "إعداد الصفحة", "EXPORTPDF": "تصدير PDF", "LIGHT": "إضافة ضوء", "SUNPROPERTIES": "الشمس والموقع", "TRACES": "آثار التعليقات", "WEBTOOLS": "أدوات الويب", "EXPRESSTOOLS": "أدوات إكسبريس", "GRADIENT": "تدرج لوني", "HELIX": "حلزون", "SKETCH": "رسم حر", "SOLID": "جسم مصمت", "TRACE": "خط سميك", "MLINE": "خط متعدد", "WIPEOUT": "حجب", "BREAKATPOINT": "كسر عند نقطة", "SETBYLAYER": "حسب الطبقة", "FLATTEN": "تسطيح", "HATCHTOBACK": "تهشير للخلف", "NCOPY": "نسخ من بلوك", "COOKIECUTTER": "قص قطّاعة", "LAYERSTATE": "حالات الطبقات", "LAYMGR": "دمج الطبقات", "ATTSYNC": "مزامنة الخصائص", "BASE": "نقطة الأساس", "ATTEDIT": "تعديل الخصائص", "ATTDISP": "إظهار الخصائص", "ATTREDEF": "تعريف الخصائص", "BURST": "تفجير الخصائص", "REFEDIT": "تعديل مرجع", "TRANSPARENCY": "شفافية", "QSELECT": "اختيار سريع", "COPYCLIP": "نسخ", "CUTCLIP": "قص", "PASTE": "لصق", "FRAME": "إطار الصورة", "BATTMAN": "مدير الخصائص", "ATTEXT": "استخراج الخصائص", "XREFMANAGER": "مدير المراجع", "DWFATTACH": "إرفاق DWF", "IMAGEFRAME": "إطار الصورة", "IMAGEQUALITY": "جودة الصورة", "XCLIPFRAME": "إطار القص", "PDFIMPORT": "استيراد PDF", "DGNIMPORT": "استيراد DGN", "STEPIMPORT": "استيراد STEP", "FIELD": "حقل بيانات", "ONLINEMAP": "خريطة أونلاين", "MAP": "خريطة", "SCALETEXT": "مقايس النص", "JUSTIFYTEXT": "ضبط النص", "TEXTFIT": "ملاءمة النص", "TEXTMASK": "قناع النص", "TXT2MTXT": "تحويل لنص متعدد", "QTEXT": "نص سريع", "TCIRCLE": "إحاطة النص", "ARCTEXT": "نص على قوس", "TROTATE": "تدوير النص", "DIMUPDATE": "تحديث الأبعاد", "DIMBREAK": "كسر البعد", "DIMTEDIT": "تعديل نص البعد", "DIMSCALE": "مقياس البعد", "DIMLFAC": "معامل البعد", "DIMJOGLINE": "بعد مكسور", "TOLERANCE": "تفاوت", "MLEADERADD": "إضافة قائد", "MLEADERREMOVE": "شيل قائد", "MLEADERALIGN": "محاذاة القوائد", "MLEADERCOLLECT": "تجميع القوائد", "MLEADERSTYLE": "ستايل القائد", "LEADERSETTINGS": "إعدادات القائد", "TABLESTYLE": "ستايل الجدول", "TABLEDIT": "تعديل الجدول", "TABLEEXPORT": "تصدير الجدول", "TABLECELL": "تنسيق الخلية", "REVCLOUDRECT": "سحابة مستطيلة", "REVCLOUDPOLY": "سحابة حرة", "REVISION": "مراجعة", "SCALELISTADD": "إضافة مقياس", "ANNOSCALE": "مزامنة المقاييس", "ANNOMONITOR": "مراقب التعليقات", "AUTOCONSTRAIN": "قيود تلقائية", "GCCOINCIDENT": "منطبق", "GCCOLLINEAR": "على استقامة", "GCCONCENTRIC": "متمركز", "GCFIX": "تثبيت", "GCPARALLEL": "متوازي", "GCPERPENDICULAR": "متعامد", "GCHORIZONTAL": "أفقي", "GCVERTICAL": "رأسي", "GCTANGENT": "مماس", "GCSMOOTH": "ناعم", "GCSYMMETRIC": "متماثل", "GCEQUAL": "متساوي", "GCSHOWALL": "إظهار القيود", "GCHIDEALL": "إخفاء القيود", "AUTODIM": "بعد تلقائي", "CONVERTCONSTRAINT": "تحويل لقيود", "DCLINEAR": "قيد خطي", "DCALIGNED": "قيد مائل", "DCHORIZONTAL": "قيد أفقي", "DCVERTICAL": "قيد رأسي", "DCANGULAR": "قيد زاوية", "DCRADIUS": "قيد نصف قطر", "DCDIAMETER": "قيد قطر", "DELCONSTRAINT": "حذف القيود", "CONSTRAINTBAR": "شريط القيود", "INFERCONSTRAINTS": "استنتاج قيود", "CONSTRAINTSETTINGS": "إعدادات القيود", "VPORTSNAME": "مشاهد مسماة", "VPJOIN": "دمج المشاهد", "VPRESTORE": "استرجاع المشاهد", "COMMANDLINE": "سطر الأوامر", "FILL": "تعبئة", "COORDS": "الإحداثيات", "MENUBAR": "شريط القوائم", "WSCURRENT": "مساحة العمل", "ACTRECORD": "تسجيل", "ACTPLAY": "تشغيل", "STANDARDS": "ضبط المعايير", "COMMANDALIAS": "اختصارات الأوامر", "SYSVDLG": "متغيرات النظام", "PERFMON": "مراقب الأداء", "DWGUTIL": "أدوات الملف", "MIGRATION": "نقل الإعدادات", "TRUSTEDPATHS": "مسارات موثوقة", "DWGPROPS": "خصائص الملف", "LIMITS": "حدود الرسمة", "RECOVER": "إصلاح الملف", "OOPS": "استرجاع المحذوف", "TIME": "وقت الرسمة", "STATUS": "حالة الرسمة", "DBLIST": "قائمة العناصر", "ABOUT": "عن البرنامج", "PLOTSTYLE": "ستايل الطباعة", "PLOTTERMANAGER": "مدير الطابعات", "DWFOUT": "تصدير DWF", "CELTSCALE": "مقياس الخلية", "CELWEIGHT": "سماكة الخلية", "SHEETSET": "مجموعة اللوحات", "LIGHTLIST": "قائمة الإضاءة", "RENDERSETTINGS": "إعدادات الرندر", "RENDERENVIRONMENT": "بيئة الرندر", "CAMERA": "كاميرات", "BOX": "متوازي مستطيلات", "CONE": "مخروط", "CYLINDER": "أسطوانة", "SPHERE": "كرة", "PYRAMID": "هرم", "SHARELINK": "مشاركة الرابط", "PUBLISHCLOUD": "نشر للسحابة", "ADDTRACE": "إضافة أثر", "TRACEPALETTE": "لوحة الآثار", "MARKUPIMPORT": "استيراد التعليقات", "MARKUPASSIST": "مساعد التعليقات", "BLOCKREPLACE": "استبدال بلوك", "BLOCKTOXREF": "بلوك لمرجع", "SUPERHATCH": "تهشير متقدم", "EXTRIM": "قص موسّع", "LAYOUTTOOLS": "أدوات المخطط", "LAYOUTMERGE": "دمج المخططات", "COPYNESTED": "نسخ متداخل", "MCOPY": "نسخ متعدد", "TXTEXP": "تفجير النص", "TEXTENCLOSE": "إحاطة النص", "MAKELINETYPE": "عمل نوع خط", "MKSHAPE": "عمل شكل", "RTZOOM": "تكبير مباشر"};D.MEASUREINT='توزيع نقط';D.BEDIT='تعديل بلوك';D.UNGROUP='تفكيك المجموعة';D.VSCURRENT='النمط البصري';D.ORTHO='رسم متعامد';D.POLAR='تتبع قطبي';D.POINTSTYLE='نمط النقطة';D.DDPTYPE='نمط النقطة';
+  var idx=null;
+  function build(){
+    var M={};
+    for(var k in D){ if(Object.prototype.hasOwnProperty.call(D,k)) M[k]=D[k]; }
+    var A=window.__DSOKY_TOOLS||[];
+    for(var i=0;i<A.length;i++){ var t=A[i]; if(!t||!t.ar) continue;
+      var keys=[t.en].concat(t.al||[]);
+      for(var j=0;j<keys.length;j++){ var kk=keys[j]; if(!kk) continue; kk=String(kk).toUpperCase();
+        if(!M[kk]) M[kk]=t.ar; }
+    }
+    return M;
+  }
+  window.__arFor=function(label,cmd){
+    try{
+      if(!idx) idx=build();
+      var c=String(cmd||'').toUpperCase(); if(c && idx[c]) return idx[c];
+      var l=String(label||'').trim().toUpperCase(); if(l && idx[l]) return idx[l];
+      l=l.replace(/[^A-Z0-9 ]/g,'').trim(); if(l && idx[l]) return idx[l];
+    }catch(e){}
+    return '';
+  };
+  var st=document.createElement('style');
+  st.textContent='.ribBtn .ar{font-size:6.5px;line-height:1.05;color:#8fa6bb;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;margin-top:-1px}'
+   +'#panelBody button .ar,.card button .ar{display:block;font-size:9px;line-height:1.15;color:#9fb6cc;margin-top:2px;font-weight:400}'
+   +'body.cadmode #installBtn{display:none!important}';
+  (document.head||document.documentElement).appendChild(st);
+})();
+</script>
+
 <div id="splash">
 <style>
 #splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
@@ -2703,6 +2737,8 @@ function layout(){
   let top=0, bot=0;
   if(inCad){
     const t1=document.getElementById('cadpgTop'), t2=document.getElementById('cadpgTools'), bt=document.getElementById('cadpgBot');
+    /* w98: الشريط يتحرك مع ارتفاع الهيدر الحقيقي (شامل الـ safe-area) وإلا يغطيه */
+    try{ const rb0=document.getElementById('acadRibbon'); if(rb0&&t1) rb0.style.marginTop=Math.round(t1.getBoundingClientRect().height)+'px'; }catch(e){}
     let barTop=(t1?t1.offsetHeight:0)+(t2?t2.offsetHeight:0);
     /* w97: الشريط الجديد بيغطي شريط الأدوات، فخُد أقصى ارتفاع فعلي عشان لوحة التكبير ماتتقصّش */
     try{ const rb=document.getElementById('acadRibbon'); if(rb){ const rr=rb.getBoundingClientRect(); if(rr.height>0) barTop=Math.max(barTop, Math.round(rr.bottom)); } }catch(e){}
@@ -5046,6 +5082,13 @@ window.__dsElemTool=function(){
   }catch(e){ return false; }
 };
 function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) return;
+  /* w98: شريط «تأكيد النقطة» يظهر بس بعد ما تختار أداة بتاخد نقطة — مش مع أي حركة */
+  if(v){
+    var arm=false;
+    try{ arm = !!window.__pickArm || !!window.__tablePick || !!window.__flowActive || !!window.__idMode; }catch(e){ arm=false; }
+    try{ if(!arm && typeof profPick!=='undefined' && profPick) arm=true; }catch(e){}
+    if(!arm) v=false;
+  }
   if(window.__dsElemTool()) v=false;   /* أدوات اختيار العنصر بتشتغل بدوسة واحدة */
   /* في «قياس مسافة» مفيش أي تأكيد: الضغطة الطويلة بتحفظ النقطة على طول — مفيش شريط تأكيد */
   try{ if(typeof measuring!=='undefined' && measuring && !window.__tablePick) v=false; }catch(e){}
@@ -6427,8 +6470,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=477;
-var APP_TAG='w97';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=479;
+var APP_TAG='w99';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -14994,11 +15037,13 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
   try{window.__DSOKY_TOOLS=TOOLS;}catch(e){}
 
   function searchTools(q){
+    var inCadMode=false; try{ inCadMode=document.body.classList.contains('cadmode'); }catch(e){}
     var qq=String(q||'').trim().toLowerCase();
     var qa=String(q||'').trim();
     var out=[];
     for(var i=0;i<TOOLS.length;i++){
       var t=TOOLS[i], sc=0;
+      if(t.cad && !inCadMode) continue;
       if(!qq){ sc=t.na?0:1; }
       else{
         var al=t.al||[];
@@ -25596,6 +25641,7 @@ html.bw #cr a{color:#1b64a8!important}
       if(!(h>0)) h=28;
       h=Math.max(20,Math.min(60,h));
       document.documentElement.style.setProperty('--sat', h+'px');
+      try{ if(typeof layout==='function'){ setTimeout(layout,30); setTimeout(layout,400); } }catch(e){}
     }catch(e){}
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
@@ -27226,7 +27272,9 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
         p.b.forEach(function(bt){
           var t=resolve(bt[1]);
           var el=document.createElement('button'); el.className='ribBtn'+((t||(window.__feat&&window.__feat[bt[1]]))?'':' miss');
-          el.innerHTML='<span class="ic">'+bt[2]+'</span><span>'+bt[0]+'</span>';
+          var arL=''; try{ arL=window.__arFor?window.__arFor(bt[0],bt[1]):''; }catch(e){}
+          if(arL===bt[0]) arL='';
+          el.innerHTML='<span class="ic">'+bt[2]+'</span><span>'+bt[0]+'</span>'+(arL?'<span class="ar">'+arL+'</span>':'');
           el.onclick=function(){ run(bt[1]); };
           row.appendChild(el);
         });
@@ -27785,7 +27833,9 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   window.__acadWhy=WHY;
   function btn(label,cmd,ok,why){
     var b=document.createElement('button');
-    b.textContent=label;
+    var arS=''; try{ arS=window.__arFor?window.__arFor(label,cmd):''; }catch(e){}
+    if(arS && arS!==label){ b.innerHTML='<span>'+label+'</span><span class="ar">'+arS+'</span>'; }
+    else b.textContent=label;
     b.style.cssText='padding:9px 6px;font-size:11px;border-radius:8px;border:1px solid '+(ok?'#2b6f9e':'#3a4552')+';background:'+(ok?'#1d3a52':'#1a222b')+';color:'+(ok?'#dff0ff':'#8b97a4')+';text-align:center;line-height:1.25';
     b.onclick=function(){
       if(ok){ try{ ok(); }catch(e){ toast('مقدرتش أشغل '+label); } return; }
@@ -28991,6 +29041,61 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   else window.addEventListener('load',function(){ setTimeout(apply,300); });
 })();
 
+</script>
+<script>
+/* w98: أدوات صفحة الأوتوكاد — تظهر في بحث الأداة جوه الأوتوكاد بس */
+(function(){
+  var A=window.__DSOKY_TOOLS||(window.__DSOKY_TOOLS=[]);
+  var F=window.__feat||{};
+  function inCad(){ try{ return document.body.classList.contains('cadmode'); }catch(e){ return false; } }
+  function mark(en){ var hit=null; for(var i=0;i<A.length;i++){ if(String(A[i].en||'').toUpperCase()===en){ A[i].cad=1; hit=A[i]; } } return hit; }
+  ['F2','F4','F5','F6','F11','F12','DTEXTED','MEASURE','BREAK'].forEach(mark);
+  function cad(ar,en,al,fn,kw){
+    var t=mark(en);
+    if(t){ t.ar=t.ar||ar; t.kw=t.kw||kw; return t; }
+    t={ar:ar,en:en,al:al,kw:kw||ar,cad:1,run:function(){
+      if(!inCad()){ try{ toast('الأداة دي جوه صفحة الأوتوكاد'); }catch(e){} return; }
+      try{ fn(); }catch(e){}
+    }};
+    A.push(t); return t;
+  }
+  cad('نمط النقطة','DDPTYPE',['DDPTYPE','PTSTYLE','PTTYPE','POINT STYLE','POINTSTYLE'],function(){ if(F.DDPTYPE) F.DDPTYPE(); },'نقط نمط النقطة point style ptstyle ddptype');
+  cad('تشغيل الطبقات','LAYON',['LAYON'],function(){ if(F.LAYON) F.LAYON(); },'طبقات تشغيل اظهار');
+  cad('إطفاء الطبقة','LAYOFF',['LAYOFF'],function(){ if(F.LAYOFF) F.LAYOFF(); },'طبقات اطفاء اغلاق');
+  cad('إظهار كل الطبقات','LAYTHW',['LAYTHW'],function(){ if(F.LAYTHW) F.LAYTHW(); },'طبقات اظهار فك تجميد');
+  cad('تجميد الطبقة','LAYFRZ',['LAYFRZ'],function(){ if(F.LAYFRZ) F.LAYFRZ(); },'طبقات تجميد');
+  cad('قفل الطبقة','LAYLCK',['LAYLCK'],function(){ if(F.LAYLCK) F.LAYLCK(); },'طبقات قفل');
+  cad('فك قفل الطبقة','LAYULK',['LAYULK'],function(){ if(F.LAYULK) F.LAYULK(); },'طبقات فك قفل');
+  cad('تحويل للطبقة الحالية','LAYCUR',['LAYCUR'],function(){ if(F.LAYCUR) F.LAYCUR(); },'طبقات تحويل حالية');
+  cad('خلي طبقة العنصر حالية','LAYMCUR',['LAYMCUR'],function(){ if(F.LAYMCUR) F.LAYMCUR(); },'طبقات حالية عنصر');
+  cad('نقل لطبقة تانية','LAYMCH',['LAYMCH'],function(){ if(F.LAYMCH) F.LAYMCH(); },'طبقات نقل تحويل');
+  cad('عزل الطبقة','LAYISO',['LAYISO'],function(){ if(F.LAYISO) F.LAYISO(); },'طبقات عزل');
+  cad('إلغاء العزل','LAYUNISO',['LAYUNISO'],function(){ if(F.LAYUNISO) F.LAYUNISO(); },'طبقات الغاء عزل');
+  cad('تراجع حالة الطبقات','LAYERP',['LAYERP'],function(){ if(F.LAYERP) F.LAYERP(); },'طبقات تراجع');
+  cad('إدخال ديناميكي','F12',['F12','DYNMODE'],function(){ if(F.F12) F.F12(); },'ادخال ديناميكي');
+})();
+</script>
+<script>
+/* w98: الشريط بيتسلّح بس لما تختار أداة بتاخد نقطة */
+(function(){
+  window.__pickArm=false;
+  function arm(){ window.__pickArm=true; }
+  function disarm(){ window.__pickArm=false; try{ showPickBar(false); }catch(e){} }
+  function onPress(e){
+    var t=e.target; if(!t||!t.closest) return;
+    if(t.closest('#cadpgTop')||t.closest('#cv')) return;
+    if(t.closest('#pickbar')){ if(t.closest('#pickCancel')) disarm(); return; }
+    if(t.closest('[data-draw],[data-cadact],.ribBtn,.ribTitle,#quickbar button,#cadpgBotTools button,#panelBody button')) arm();
+  }
+  document.addEventListener('pointerdown',onPress,true);
+  document.addEventListener('click',onPress,true);
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){ var i=document.getElementById('cadpgCmdIn'); if(i&&document.activeElement===i) arm(); }
+    if(e.key==='Escape') disarm();
+  },true);
+  document.addEventListener('DOMContentLoaded',function(){ var b=document.getElementById('btnCad'); if(b) b.addEventListener('click',disarm); });
+  var b0=document.getElementById('btnCad'); if(b0) b0.addEventListener('click',disarm);
+})();
 </script>
 </body>
 
