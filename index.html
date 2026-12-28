@@ -414,6 +414,10 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
   #cadpgSearchBtn{width:30px;height:28px;flex:0 0 auto;background:#232f3d;border:1px solid #2f3d4d;
       border-radius:7px;color:#8fd0ff;display:flex;align-items:center;justify-content:center;padding:0}
   #cadpgSearchBtn svg{width:15px;height:15px}
+  #cadpgCmdRow #cadpgCmdClear{width:26px;height:28px;flex:0 0 auto;display:none;align-items:center;justify-content:center;
+      background:#3a2733;border:1px solid #5a3a46;border-radius:7px;padding:0;color:#ff9aa2}
+  #cadpgCmdRow #cadpgCmdClear.on{display:flex}
+  #cadpgCmdRow #cadpgCmdClear svg{width:13px;height:13px;stroke:#ff9aa2;fill:none;stroke-width:2.1;stroke-linecap:round}
   #cadpgSearch{position:absolute;left:6px;right:6px;bottom:calc(var(--cadbot,0px) + 4px);
       max-height:46vh;display:none;flex-direction:column;background:#101a24f7;border:1px solid #2f3d4d;
       border-radius:10px;box-shadow:0 10px 28px #000a;overflow:hidden;z-index:7}
@@ -846,7 +850,8 @@ body.cadmode #cadpgTabs button.tab.on{background:#505c67!important;border-bottom
 #cadpgStatus button.on{background:#405b78;border-color:#6b8fb2;color:#fff}
 #cadpgStatus .coords{margin-left:auto;color:#b8c3cc;font:10px Consolas,monospace;white-space:nowrap}
 body.cadmode #cadpgLay{display:none!important}
-body.cadmode.layer-open #cadpgLay{display:flex!important}
+body.cadmode.layer-open #cadpgLay{display:flex!important;top:56px;max-height:56%;z-index:45}
+#cadpgLayBtn.on{background:#1f4a5c!important;color:#8fe0e8!important}
 body.cadmode #cadpgZoom{background:transparent}
 body.cadmode #cadpgZoom button{border-radius:3px!important;background:#303942eF!important}
 @media(max-width:520px){
@@ -1221,6 +1226,7 @@ body.cadmode #cadpgZoom button{border-radius:3px!important;background:#303942eF!
       <div class="tx"><b>Dsoky Surveyor</b><span>للأعمال الهندسية</span></div>
     </div>
     <div id="cadpgTopActs">
+      <button data-cadact="layers" id="cadpgLayBtn" title="الطبقات"><svg viewBox="0 0 24 24"><path d="M12 3l9 4.8-9 4.8-9-4.8z"/><path d="M3.6 12.4 12 16.9l8.4-4.5"/><path d="M3.6 16.4 12 20.9l8.4-4.5"/></svg><span>طبقات</span></button>
       <button data-cadact="file" title="ملف"><svg viewBox="0 0 24 24"><path d="M6.5 3h7l4.5 4.5V21h-11z"/><path d="M13 3v4.5h4.5"/></svg><span>ملف</span></button>
       <button data-cadact="hist" title="سجل"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.4V12l3 1.8"/></svg><span>سجل</span></button>
       <button data-cadact="print" title="طباعة"><svg viewBox="0 0 24 24"><path d="M7 9V3.4h10V9"/><rect x="3" y="9" width="18" height="7" rx="1.6"/><path d="M7 13.6h10V21H7z"/></svg><span>طباعة</span></button>
@@ -1292,6 +1298,7 @@ body.cadmode #cadpgZoom button{border-radius:3px!important;background:#303942eF!
     <div id="cadpgCmdRow">
       <button id="cadpgSearchBtn" title="ابحث عن الأداة"><svg viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6.6"/><path d="M15.4 15.4 20.6 20.6"/></svg></button>
       <input id="cadpgCmdIn" placeholder="ابحث عن الأداة" autocomplete="off" spellcheck="false">
+      <button id="cadpgCmdClear" title="مسح البحث وإلغاء الأداة"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <button id="cadpgRun" title="تنفيذ"><svg viewBox="0 0 24 24"><path d="M5 4.5 19 12 5 19.5z"/></svg></button>
       <button id="cadpgPtsIn" title="إدخال نقط CSV/GSI"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="1.7"/><circle cx="15.5" cy="7" r="1.7"/><circle cx="9.5" cy="17" r="1.7"/><circle cx="17" cy="15" r="1.7"/><path d="M4 20.5h16"/></svg><span>نقط</span></button>
       <button id="cadpgCmds" title="الأوامر"><svg viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="7" height="7" rx="1.2"/><rect x="13.6" y="3.4" width="7" height="7" rx="1.2"/><rect x="3.4" y="13.6" width="7" height="7" rx="1.2"/><rect x="13.6" y="13.6" width="7" height="7" rx="1.2"/></svg></button>
@@ -2507,6 +2514,21 @@ function pointsGSI(list){
 }
 /* w61: النقط بتتوزع على طبقات حسب عمود الوصف (العمود الخامس) — كل طبقة ليها لون */
 var PT_COLS=['#ff6b6b','#ffd166','#6ee7a0','#57c7ff','#c4a7ff','#ff9f6b','#7ef0d6','#f7a8d8','#b9e36b','#9fb0ff','#ffc9a3','#8fd0ff'];
+/* v490: لون لكل طبقة — بيتغير من لوحة الطبقات الكاملة وبيتحفظ مع التطبيق */
+window.__layCol=window.__layCol||{};
+(function(){
+  try{ var raw=localStorage.getItem('dsoky_laycol'); if(raw){ var o=JSON.parse(raw)||{}; for(var k in o){ if(o.hasOwnProperty(k)) window.__layCol[k]=o[k]; } } }catch(e){}
+})();
+window.__layColSave=function(){ try{ localStorage.setItem('dsoky_laycol', JSON.stringify(window.__layCol||{})); }catch(e){} };
+window.layerShownColour=function(nm){
+  try{ if(window.__layCol&&window.__layCol[nm]) return window.__layCol[nm]; }catch(e){}
+  try{ var S=(window.__getShapes?window.__getShapes():null)||[]; for(var i=0;i<S.length;i++){ if(S[i]&&S[i].layer===nm&&S[i].col) return S[i].col; } }catch(e2){}
+  try{ return ptLayerColour(nm); }catch(e3){ return '#7fd1ff'; }
+};
+window.layColOf=function(sh,def){
+  try{ if(sh && sh.layer && window.__layCol && window.__layCol[sh.layer]) return window.__layCol[sh.layer]; }catch(e){}
+  return (sh && sh.col) || def;
+};
 window.__ptLayerCol=window.__ptLayerCol||{};
 function ptLayerName(P){
   var d=(P&&P.desc!=null)?String(P.desc).trim().replace(/\s+/g,' '):'';
@@ -2977,7 +2999,7 @@ function loupeVector(wx,wy){
         else if(s.c){ const rr=(s.r||s.r1||Math.max(s.rx||0,s.ry||0)||0); b=[s.c[0]-rr,s.c[1]-rr,s.c[0]+rr,s.c[1]+rr]; }
       }
       if(b && (b[2]<bx0||b[0]>bx1||b[3]<by0||b[1]>by1)) continue;
-      const col=s.col||'#7fd1ff';
+      const col=layColOf(s,'#7fd1ff');
       if(col!==curCol){ lctx.strokeStyle=col; curCol=col; }
       lctx.beginPath();
       if(kd==='line'||kd==='poly'){
@@ -3097,7 +3119,7 @@ function buildLabelShapes(){
 function buildBuckets(){
   const m=new Map();
   for(const s of shapes){
-    const c=s.col||'#7fd1ff';
+    const c=layColOf(s,'#7fd1ff');
     let a=m.get(c); if(!a){a=[];m.set(c,a);} a.push(s);
     if(s.fill && s.kind==='poly'){ (s.solid?(a.sl||(a.sl=[])):(a.fl||(a.fl=[]))).push(s); }
   }
@@ -3425,7 +3447,7 @@ function draw(){
     for(const s of __props){
       if(hidden && !visible(s.layer)) continue;
       if(cull(s.b)) continue;
-      ctx.strokeStyle=(window.__bw?'#101010':(s.col||'#7fd1ff'));
+      ctx.strokeStyle=(window.__bw?'#101010':(layColOf(s,'#7fd1ff')));
       ctx.lineWidth=Math.max(0.5,Math.min(8,Number(s.lw)||(window.cadOpts&&window.cadOpts.lw)||1));
       try{ ctx.setLineDash(__dsLtDash(s.lt)); }catch(eD){}
       ctx.beginPath();
@@ -3445,7 +3467,7 @@ function draw(){
       if(cull(s.b)) continue;
       const dy=s.hz*view.scale*vtilt;
       if(dy<1) continue;
-      ctx.strokeStyle=s.col||'#7fd1ff'; ctx.globalAlpha=vhide?0.55:0.85; ctx.lineWidth=1;
+      ctx.strokeStyle=layColOf(s,'#7fd1ff'); ctx.globalAlpha=vhide?0.55:0.85; ctx.lineWidth=1;
       ctx.beginPath(); if(pathShape(s,-dy)) ctx.stroke();
       ctx.globalAlpha=0.4;
       ctx.beginPath();
@@ -3456,7 +3478,7 @@ function draw(){
       }
       ctx.stroke();
       if(vshade){
-        ctx.globalAlpha=0.16; ctx.fillStyle=s.col||'#2f6fd0';
+        ctx.globalAlpha=0.16; ctx.fillStyle=layColOf(s,'#2f6fd0');
         ctx.beginPath(); if(pathShape(s,-dy)) ctx.fill();
         ctx.globalAlpha=0.10;
         ctx.beginPath(); if(pathShape(s,0)) ctx.fill();
@@ -3508,7 +3530,7 @@ function draw(){
           }
           /* زي الأوتوكاد: الرقم بحجمه الحقيقي مع الرسمة — بعيد بيبقى صغير جدًا (باين من غير ما يتقري)، وقريب بيكبر ويتقري */
           if(th<1.4){
-            ctx.fillStyle=s.col||'#ffe066'; ctx.fillRect(p[0]-1,p[1]-1,2,2);
+            ctx.fillStyle=layColOf(s,'#ffe066'); ctx.fillRect(p[0]-1,p[1]-1,2,2);
             continue;
           }
           if(th>56) th=56;   /* سقف لحجم رقم القايم: البُعد عن القايم يفضل محدود ومش يطلع برّه الشاشة */
@@ -3551,7 +3573,7 @@ function draw(){
         labelPts.push([r1,t1,r2,t2]);
         ctx.globalAlpha=_numAl;
         if(s.drn===1){
-          var _mc=s.col||'#ffe066';
+          var _mc=layColOf(s,'#ffe066');
           /* نقطة المركز نفسها: علامة صغيرة على المكان بالظبط عشان الرقم يبقى مربوط بالمركز */
           var _cr=Math.max(3.4,Math.min(6.5,th*0.5));
           ctx.strokeStyle=_mc; ctx.lineWidth=Math.max(0.8,Math.min(1.5,th*0.12));
@@ -3565,7 +3587,7 @@ function draw(){
           ctx.beginPath(); ctx.moveTo(p[0]+_dx/_len*_g, p[1]+_dy/_len*_g); ctx.lineTo(p[0]+_dx/_len*_e, p[1]+_dy/_len*_e); ctx.stroke();
           }
           ctx.font='700 '+th+'px system-ui,sans-serif';
-        ctx.fillStyle=s.col||'#ffe066';
+        ctx.fillStyle=layColOf(s,'#ffe066');
         ctx.textAlign='center'; ctx.textBaseline='middle';
         if(_ltx) ctx.fillText(_ltx, lx2, ly2);
         ctx.textAlign='start'; ctx.textBaseline='alphabetic';
@@ -3589,16 +3611,16 @@ function draw(){
         var _bt=String(s.t), _tw=ctx.measureText(_bt).width, _pw=th*0.45+3, _ph=th*0.3+2;
         var _bx=tx-_tw/2-_pw, _by=ty-th/2-_ph, _bw=_tw+_pw*2, _bh=th+_ph*2;
         ctx.clearRect(_bx,_by,_bw,_bh);
-        ctx.strokeStyle=s.col||'#00e676'; ctx.lineWidth=1;
+        ctx.strokeStyle=layColOf(s,'#00e676'); ctx.lineWidth=1;
         ctx.strokeRect(_bx+0.5,_by+0.5,_bw-1,_bh-1);
-        ctx.fillStyle=s.col||'#00e676'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillStyle=layColOf(s,'#00e676'); ctx.textAlign='center'; ctx.textBaseline='middle';
         ctx.fillText(_bt,tx,ty+th*0.05);
         ctx.restore();
         ctx.globalAlpha=1;
         continue;
       }
       ctx.font=(s.drn===2?th:Math.min(22,Math.max(9,th))).toFixed(1)+'px system-ui,sans-serif';
-      ctx.fillStyle=s.col||'#8fa2b8';
+      ctx.fillStyle=layColOf(s,'#8fa2b8');
       ctx.fillText(s.t,tx,ty);
       ctx.globalAlpha=1;
     } else if(s.kind==='lead' && s.pts && s.pts.length>1 && s.t){
@@ -3606,7 +3628,7 @@ function draw(){
       const dir=(a1[0]>=a0[0])?1:-1;
       const th=Math.min(64,Math.max(7,(s.h||2.5)*view.scale));
       ctx.font='600 '+th.toFixed(1)+'px system-ui,sans-serif';
-      ctx.fillStyle=s.col||'#ffd166';
+      ctx.fillStyle=layColOf(s,'#ffd166');
       ctx.textAlign=(dir>0)?'left':'right';
       ctx.textBaseline='middle';
       ctx.fillText(String(s.t), a1[0]+dir*th*1.1, a1[1]);
@@ -4131,6 +4153,44 @@ function bulkLayers(on){
   window.__bulkLast={on:!!on, n:names.length};
 }
 window.__bulkLayers=bulkLayers;
+/* v490: منتقي لون الطبقة — نفس ألوان التطبيق (PT_COLS) */
+function openLayerColour(nm,anchorEl){
+  var old=document.getElementById('layColPick'); if(old) old.remove();
+  var box=document.createElement('div');
+  box.id='layColPick';
+  box.style.cssText='position:fixed;z-index:400;background:#0e1720;border:1px solid #2b3a49;border-radius:12px;padding:8px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;box-shadow:0 10px 24px #000a';
+  var r=anchorEl?anchorEl.getBoundingClientRect():{left:20,top:120,bottom:140};
+  box.style.left=Math.max(8,Math.min(window.innerWidth-170,r.left-40))+'px';
+  box.style.top=Math.min(window.innerHeight-190,r.bottom+6)+'px';
+  function cell(col,label,clear){
+    var b=document.createElement('button');
+    b.type='button';
+    b.title=label||col;
+    b.style.cssText='width:34px;height:30px;border-radius:8px;border:1px solid #22303d;padding:0;font-size:10px;color:#cfe0ee;background:'+(clear?'#22303d':col);
+    if(clear) b.textContent='افتراضي';
+    if(clear) b.style.width='100%';
+    b.addEventListener('click',function(ev){
+      ev.preventDefault(); ev.stopPropagation();
+      if(clear){ try{ delete window.__layCol[nm]; delete window.__ptLayerCol[nm]; }catch(e){} }
+      else { window.__layCol[nm]=col; try{ window.__ptLayerCol[nm]=col; }catch(e){} }
+      window.__layColSave();
+      try{ buckets=null; snapIdx=null; }catch(eB){}
+      try{ draw(); }catch(e){}
+      box.remove();
+      try{ showLayerPanel(); var lp=document.getElementById('layers'); if(lp) lp.classList.add('open'); }catch(e){}
+      try{ toast('لون الطبقة «'+nm+'» اتغير'); }catch(e){}
+    });
+    return b;
+  }
+  for(var i=0;i<PT_COLS.length;i++) box.appendChild(cell(PT_COLS[i]));
+  box.appendChild(cell(null,'افتراضي',true));
+  document.body.appendChild(box);
+  setTimeout(function(){
+    function away(ev){ if(!box.contains(ev.target)){ box.remove(); document.removeEventListener('pointerdown',away,true); } }
+    document.addEventListener('pointerdown',away,true);
+  },50);
+}
+window.openLayerColour=openLayerColour;
 function showLayerPanel(){
   const list=document.getElementById('layerList');
   var all=new Set(shapes.map(s=>s.layer));
@@ -4193,7 +4253,13 @@ function showLayerPanel(){
     lk.title='قفل الطبقة';
     lk.style.cssText='background:#2a3644;border:0;color:#e8eef5;border-radius:7px;padding:4px 9px;font-size:13px';
     lk.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); toggleLock(n); });
-    row.appendChild(cb); row.appendChild(sp); row.appendChild(lk); list.appendChild(row);
+    var swBtn=document.createElement('button');
+    swBtn.type='button';
+    swBtn.title='لون الطبقة';
+    swBtn.setAttribute('data-laycol',n);
+    swBtn.style.cssText='width:18px;height:18px;border-radius:5px;flex:0 0 18px;border:1px solid #0b1220;padding:0;margin:0 4px;background:'+window.layerShownColour(n);
+    swBtn.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); openLayerColour(n,swBtn); });
+    row.appendChild(cb); row.appendChild(sp); row.appendChild(swBtn); row.appendChild(lk); list.appendChild(row);
   }
 }
 
@@ -6515,8 +6581,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=489;
-var APP_TAG='w109';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=490;
+var APP_TAG='w110';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -11959,6 +12025,7 @@ function morePanel(){
     +'<button data-act="aiMiss" style="margin-top:6px">📋 أسئلة مش موجودة ('+(window.aiMissCount?window.aiMissCount():0)+')</button>'
     +'<button data-act="aiSettings" style="margin-top:6px">⚙ إعدادات المساعد والذكاء الاصطناعي</button></div>'
     +'<div class="card"><div class="small ar" style="margin-bottom:6px">أدوات</div>'+'<div class="row"><button onclick="document.getElementById(\'btnLisp\').click()">ليسب</button><button onclick="closePanel();window.catPanel(\'edit\')">تحرير</button><button onclick="document.getElementById(\'fileDxf\').click()">أضف رسمة</button><button onclick="document.getElementById(\'btnNum\').click();closePanel()">الترقيم</button></div><div class="row"><button onclick="closePanel();window.loadGridSample()">مثال شبكة إحداثيات</button></div></div>'+'<div class="card"><button class="primary" data-act="goSpecs">🗂 التخصصات</button>'
+   +'<button data-act="goLayers">🗂 الطبقات</button>'
    +'<button data-act="goDraw">✏️ رسمة</button>'
    +'<button data-act="goLib">📁 رسوماتي</button>'
    +'<button data-act="goNote">📝 ملاحظات الموقع</button>'
@@ -13431,6 +13498,7 @@ function doContour(){
 document.getElementById('panelBody').addEventListener('click',function(e){
   var b=e.target.closest('[data-act]'); if(!b) return;
   var act=b.getAttribute('data-act'), val=b.getAttribute('data-val');
+  if(act==='goLayers'){ try{ closePanel(); showLayerPanel(); var _lp=document.getElementById('layers'); if(_lp) _lp.classList.add('open'); }catch(e){ toast('مش قادر أفتح الطبقات'); } return; }
   if(act==='goDraw'){ try{ document.getElementById('btnDraw').click(); }catch(e){} return; }
   if(act==='goLib') return libPanel();
   if(act==='feats') return featsPanel();
@@ -14144,6 +14212,24 @@ function exitCad(){
         else{ fit(); draw(); note('الرسمة اتظبطت على الشاشة'); }
       }catch(e){} return;
     }
+    if(a==='layers'){
+      var LP=$('cadpgLay'), BB=$('cadpgLayBtn');
+      var opn=!document.body.classList.contains('layer-open');
+      document.body.classList.toggle('layer-open',opn);
+      if(LP) LP.classList.remove('min');
+      if(BB) BB.classList.toggle('on',opn);
+      if(opn){
+        try{
+          var __tp=$('cadpgTop'), __rb=$('acadRibbon');
+          var __yb=__tp?__tp.getBoundingClientRect().bottom:0;
+          if(__rb && __rb.offsetParent!==null){ var __rbb=__rb.getBoundingClientRect().bottom; if(__rbb>__yb) __yb=__rbb; }
+          document.documentElement.style.setProperty('--ribH', Math.round(__yb)+'px');
+        }catch(eP){}
+        try{ cadLayers(); }catch(e){}
+        note('الطبقات — دوس على العين عشان تخفي أو تظهر الطبقة');
+      }
+      return;
+    }
     if(a==='laymin'){ var L=$('cadpgLay'); if(L) L.classList.toggle('min'); return; }
     if(a==='layadd'){ try{ addLayer(); }catch(e){} setTimeout(cadLayers,200); return; }
     if(a==='layfull'){ try{ showLayerPanel(); var lp=$('layers'); if(lp) lp.classList.add('open'); }catch(e){} return; }
@@ -14165,7 +14251,7 @@ function exitCad(){
     var fm=$('cadpgFileMenu');
     var inFile=t.getAttribute('data-file') || t.getAttribute('data-cadact')==='file';
     if(fm && fm.classList.contains('open') && !inFile && !fm.contains(t)) fm.classList.remove('open');
-    if(t.getAttribute('data-laymore')!=null){ allLayersPanel(); return; }
+    if(t.getAttribute('data-laymore')!=null){ try{ showLayerPanel(); var __lp=$('layers'); if(__lp) __lp.classList.add('open'); }catch(eM){ try{ allLayersPanel(); }catch(eN){} } return; }
     if(t.getAttribute('data-bulk')!=null){ bulkLayers(t.getAttribute('data-bulk')==='1'); cadLayers(); return; }
     if(t.getAttribute('data-eye')){
       var n=t.getAttribute('data-eye');
@@ -14197,6 +14283,16 @@ function exitCad(){
       try{ if(cin) cin.focus(); }catch(e){}
       return;
     }
+    if(t.id==='cadpgCmdClear'){
+      var ci=$('cadpgCmdIn'); if(ci) ci.value='';
+      try{ renderSearch(''); }catch(eR){}
+      closeSearch();
+      cancelActiveTool();
+      try{ if(ci) ci.blur(); }catch(e){}
+      var xb=$('cadpgCmdClear'); if(xb) xb.classList.remove('on');
+      note('اتمسح — مفيش أداة شغالة');
+      return;
+    }
     if(t.id==='cadpgSearchClose'){ closeSearch(); try{ if(cin) cin.blur(); }catch(e){} return; }
     var tIdx=t.getAttribute('data-tool');
     if(tIdx!=null){ return runTool(TOOLS[Number(tIdx)]); }
@@ -14212,6 +14308,11 @@ function exitCad(){
     });
     cin.addEventListener('focus',function(){ openSearch(); renderSearch(cin.value); });
     cin.addEventListener('input',function(){ openSearch(); renderSearch(cin.value); });
+    function __xSync(){ var xb=$('cadpgCmdClear'); if(xb) xb.classList.toggle('on', !!String(cin.value||'').trim()); }
+    cin.addEventListener('input',__xSync);
+    cin.addEventListener('focus',__xSync);
+    cin.addEventListener('blur',function(){ setTimeout(__xSync,120); });
+    try{ __xSync(); }catch(e){}
     cin.addEventListener('click',function(){ openSearch(); renderSearch(cin.value); });
   }
 
@@ -15309,6 +15410,24 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
     return res;
   }
 
+  /* v490: إلغاء أي أداة مسلّحة أو شغالة — بيرجّع البرنامج لحالة الرسم العادية */
+  function cancelActiveTool(){
+    try{ if(typeof exitTools==='function') exitTools(); }catch(e){}
+    try{ if(typeof endFlow==='function') endFlow(); }catch(e){}
+    try{ flow=null; }catch(e){}
+    try{ FLOW=null; if(typeof fbar==='function') fbar(false); }catch(e){}
+    try{ drawing.active=false; }catch(e){}
+    try{ clearSel(); }catch(e){}
+    try{ clearPick(); }catch(e){}
+    try{ idMode=false; window.__idMode=false; }catch(e){}
+    try{ window.__pickMark=null; }catch(e){}
+    try{
+      Array.prototype.forEach.call(document.querySelectorAll('#cadpg .sel, #cadpgBotTools .sel, #quickbar .sel, #cadpg .cadsel'),
+        function(b){ b.classList.remove('sel'); });
+    }catch(e){}
+    try{ draw(); }catch(e){}
+  }
+  window.__cancelActiveTool=cancelActiveTool;
   function runTool(t){
     if(!t) return;
     closeSearch();
@@ -15977,7 +16096,7 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
       ellipse:'قطع ناقص',donut:'حلقة',xline:'خط لا نهائي',lead:'قائد',table:'جدول'};
     rows.push(['النوع',(kindAr[s.kind]||s.kind)+' ('+s.kind+')']);
     rows.push(['الطبقة',s.layer||'-']);
-    rows.push(['اللون',s.col||'-']);
+    rows.push(['اللون',layColOf(s,'-')]);
     if(s.pts&&s.pts.length){
       var len=0;
       for(var i=1;i<s.pts.length;i++) len+=Math.hypot(s.pts[i][0]-s.pts[i-1][0], s.pts[i][1]-s.pts[i-1][1]);
@@ -26788,7 +26907,7 @@ body.cadmode{overflow:hidden!important;overscroll-behavior:none}
 <script>
 /* v467: في صفحة الأوتوكاد بس — إحداثيات النقطة في خانه صغيرة تحت على اليمين، دوسة تفتح ودوسة تقفل */
 (function(){
-  var box=null,lastP=null,open=false;
+  var box=null,lastP=null,open=true;   /* v490: الاسم والإحداثيات بيظهروا مفتوحين على طول */
   function inCad(){ return document.body.classList.contains('cadmode'); }
   function ensure(){
     if(box) return box;
@@ -26806,15 +26925,26 @@ body.cadmode{overflow:hidden!important;overscroll-behavior:none}
   function place(){
     if(!box) return;
     var bb=0; try{ bb=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cadbot'))||0; }catch(e){}
-    box.style.bottom=Math.round(bb+92)+'px';
+    var off=bb+92;
+    /* v490: نرفع الصندوق فوق شريط الأدوات السريع عشان ما يغطيهوش */
+    try{
+      var qb=document.getElementById('quickbar');
+      if(qb && getComputedStyle(qb).display!=='none'){
+        var qr=qb.getBoundingClientRect();
+        if(qr.height>0 && qr.top>40) off=Math.max(off, Math.round(window.innerHeight-qr.top+8));
+      }
+    }catch(e2){}
+    box.style.bottom=Math.round(off)+'px';
   }
   function fmt(v){ return (v==null||!isFinite(v))?'-':Number(v).toFixed(3); }
   function tick(){
     var pi=window.__ptInfo, p=(pi&&pi.p)?pi.p:null;
     if(!inCad()||!p){ if(box) box.classList.remove('on'); lastP=null; return; }
     var b=ensure();
-    if(p!==lastP){ lastP=p; place(); }
+    lastP=p; place();
     b.classList.add('on');
+    b.classList.toggle('open',open);
+    var __car=b.querySelector('.car'); if(__car) __car.textContent=open?'▾':'◂';
     b.querySelector('.nm').textContent='نقطة '+String(p.name||'');
     b.querySelector('.bd').innerHTML='<b>E</b> '+fmt(p.x)+'<br><b>N</b> '+fmt(p.y)+((p.z!=null&&isFinite(p.z))?('<br><b>Z</b> '+fmt(p.z)):'');
   }
