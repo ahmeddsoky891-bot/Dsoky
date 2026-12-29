@@ -1070,6 +1070,7 @@ body.cadmode #cadpgZoom button{border-radius:3px!important;background:#303942eF!
   <button id="btnPrint" title="طباعة"><svg viewBox="0 0 24 24"><path d="M7 9V3.4h10V9"/><rect x="3" y="9" width="18" height="7" rx="1.6"/><path d="M7 13.6h10V21H7z"/></svg></button>
   <button id="btnDrawTop" style="display:none" title="رسمة"></button>
   <button id="btnFit"><svg viewBox="0 0 24 24"><path d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5"/></svg><span>ملاءمة</span></button>
+  <button id="btn3d" title="تحويل الرسمة لمجسم 3D">3D</button>
   <button id="btnMore"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg><span>المزيد</span></button><button id="btnAbout" type="button" title="عن التطبيق ووسيلة التواصل" aria-label="info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11.2v5.4"/><circle cx="12" cy="7.6" r="1.05" fill="currentColor" stroke="none"/></svg><span class="infoLbl">info</span></button>
   
 </div><button id="btnHome" class="nav" title="الرجوع للبداية">✕</button></div></div>
@@ -6698,8 +6699,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=512;
-var APP_TAG='w132';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=513;
+var APP_TAG='w133';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -18001,6 +18002,8 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
   var yaw=-0.62, pitch=0.42, solid=true, spin=false, spinT=null;
   /* w63: منظور النقط — سحابة النقط في مكانها الحقيقي E/N/Z */
   var PTS=[], PBOX=null, pmode='box', pzoom=1, ppx=0, ppy=0;
+  /* v513: مجسم من الرسمة — أشكال الرسمة المقفولة مرفوعة لارتفاع */
+  var SH=null, shHSrc='man', shUnit=0;
   var el=null, cv3=null, g3=null, cellRects=[];
 
   function css(){
@@ -18023,7 +18026,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
 '#m3views{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:10px}',
 '#m3views button,#m3sides button{background:#16222d;color:#cfe0ee;border:1px solid #243441;border-radius:10px;padding:9px 4px;font-size:12px}',
 '#m3views button.on,#m3sides button.on,#m3sys button.on{background:#57aab4;color:#08222a;border-color:#8fe0e8;font-weight:700}',
-'#m3mode{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px}',
+'#m3mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}',
 '#m3mode button{background:#16222d;color:#cfe0ee;border:1px solid #243441;border-radius:10px;padding:10px 3px;font-size:12px;line-height:1.25}',
 '#m3mode button.on{background:#57aab4;color:#08222a;border-color:#8fe0e8;font-weight:700}',
 '#m3sys{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:8px}',
@@ -18046,7 +18049,17 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
 '#m3cut td:first-child{direction:rtl;text-align:right;color:#cfe0ee}',
 '#m3cut tr.h td{color:#8fe0e8;font-weight:700;direction:rtl;text-align:right}',
 '#m3tabhelp{font-size:13px;color:#c6d6e2;line-height:2}',
-'.m3note{margin-top:10px;background:#2a2417;border:1px solid #6b5a20;border-radius:10px;padding:9px;color:#f0dfa8;font-size:12px;line-height:1.8}'
+'.m3note{margin-top:10px;background:#2a2417;border:1px solid #6b5a20;border-radius:10px;padding:9px;color:#f0dfa8;font-size:12px;line-height:1.8}',
+'#m3shcard{margin:0 0 10px;background:#101a23;border:1px solid #24404f;border-radius:12px;padding:10px}',
+'#m3shcard h4{margin:0 0 8px;font-size:13px;color:#8fe0e8;font-weight:700}',
+'#m3hseg{display:grid;grid-template-columns:1fr 1fr;gap:6px}',
+'#m3hseg button{background:#16222d;color:#cfe0ee;border:1px solid #243441;border-radius:10px;padding:10px 4px;font-size:12px;line-height:1.3}',
+'#m3hseg button.on{background:#57aab4;color:#08222a;border-color:#8fe0e8;font-weight:700}',
+'#m3shin{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}',
+'#m3shin label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#9db3c4}',
+'#m3shin input,#m3shin select{background:#0b141b;border:1px solid #22303c;border-radius:9px;color:#eaf3fb;padding:9px;font-size:14px;direction:ltr;text-align:center}',
+'#m3shin input:disabled,#m3shin select:disabled{opacity:.45}',
+'#m3shInfo{margin-top:8px;font-size:12px;color:#bfeaf5;text-align:center;line-height:1.7}'
     ].join('');
     document.head.appendChild(s);
   }
@@ -18066,6 +18079,19 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
     +'<div id="m3body">'
 
     +'<div id="m3taelev">'
+    +'  <div id="m3shcard">'
+    +'    <h4>من الرسمة — حوّل 2D لـ3D</h4>'
+    +'    <div id="m3hseg"><button data-h="man" class="on">الارتفاع: أكتبه</button><button data-h="pts">من مناسيب النقط</button></div>'
+    +'    <div id="m3shin">'
+    +'      <label>الارتفاع (م)<input id="m3hVal" type="text" inputmode="decimal" value="3.00"></label>'
+    +'      <label>أشكال مقفولة في الرسمة<input id="m3shCount" type="text" value="—" disabled></label>'
+    +'      <label style="grid-column:1/-1">وحدة الرسمة<select id="m3u"><option value="0">من الملف</option><option value="1">متر</option><option value="0.01">سنتيمتر</option><option value="0.001">ملليمتر</option></select></label>'
+    +'      <label>منسوب الأرض (م)<select id="m3gz" disabled><option value="">مفيش نقط محمّلة</option></select></label>'
+    +'      <label>منسوب السطح (م)<select id="m3rz" disabled><option value="">مفيش نقط محمّلة</option></select></label>'
+    +'    </div>'
+    +'    <div class="m3row"><button id="m3sh3d" class="pri">حوّل لـ3D</button></div>'
+    +'    <div id="m3shInfo">كل شكل مقفول في الرسمة بيتحوّل مجسم بالارتفاع اللي فوق. الافتراضي 3.00 م.</div>'
+    +'  </div>'
     +'  <div class="m3row" style="margin-top:0"><button id="m3pickPts">ملف نقاط (رفع)</button><button id="m3pickDxf">ملف DXF</button></div>'
     +'  <div id="m3ptsInfo" style="margin-top:8px;font-size:12px;color:#9db3c4;text-align:center;line-height:1.7">مفيش ملف نقط مختار</div>'
     +'  <div id="m3in">'
@@ -18089,7 +18115,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
     +'</div>'
 
     +'<div id="m3tab3d">'
-    +'  <div id="m3mode"><button id="m3modeBox" data-m="box" class="on">صندوق</button><button id="m3modePts" data-m="pts">منظور النقط</button><button id="m3modeEl" data-m="el">مبنى بعناصره</button></div>'
+    +'  <div id="m3mode"><button id="m3modeBox" data-m="box" class="on">صندوق</button><button id="m3modePts" data-m="pts">منظور النقط</button><button id="m3modeEl" data-m="el">مبنى بعناصره</button><button id="m3modeSh" data-m="sh">من الرسمة 2D</button></div>'
     +'  <div id="m3cvw"><canvas id="m3cv"></canvas></div>'
     +'  <div id="m3chip">—</div>'
     +'  <div id="m3sys"><button data-s="glass">ستائر زجاج</button><button data-s="clad">كلادينج</button><button data-s="mixed" class="on">مختلط</button></div>'
@@ -18128,7 +18154,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
     +'  <div class="m3note">النقط بتطلع بإحداثيات حقيقية = إحداثي الأصل + أبعاد المبنى. الشبكة مستطيلة وموازية للشرق والشمال، فقبل التوقيع في الموقع راجع الأصل والاتجاه والمناسيب على الرفع الحقيقي.</div>'
     +'</div>'
 
-    +'<div id="m3tabhelp">١. في «الرفع» اختار ملف النقط أو DXF أو اكتب الأبعاد يدوي واضغط «طبّق الأبعاد».<br>٢. في «المجسم 3D» فيه زرارين فوق: «صندوق» (المبنى كصندوق) و«منظور النقط» (النقط نفسها في مكانها بـ E وN وZ بلون طبقتها). اسحب بإصبع تلف، قرّب بإصبعين، وحرّك بإصبعين، واختار نظام الواجهة (زجاج / كلادينج / مختلط).<br>٣. في «الواجهة 2D» دوس على الخانة تغيّر خامتها، و«تراجع» بيرجع آخر تعديل.<br>٤. «المسقط» بيوريك حدود المبنى ومحاور القوائم واتجاه الشمال.<br>٥. «الحسابات» فيها مساحات الخامات وأطوال القوائم والعوارض والأوزان وجدول التقطيع.<br>٦. «التصدير» ينزّل صورة أو لوحة DXF أو نقط الواجهات CSV، ويحفظ المشروع.</div>'
+    +'<div id="m3tabhelp">١. في «الرفع» اختار ملف النقط أو DXF أو اكتب الأبعاد يدوي واضغط «طبّق الأبعاد». وفي أول «الرفع» فيه «من الرسمة — حوّل 2D لـ3D»: بيلف على أشكال الرسمة المقفولة (بولي لاين مقفول أو دايرة) ويعملها مجسم بارتفاع تكتبه أو من مناسيب النقط.<br>٢. في «المجسم 3D» فيه زرارين فوق: «صندوق» (المبنى كصندوق) و«منظور النقط» (النقط نفسها في مكانها بـ E وN وZ بلون طبقتها). اسحب بإصبع تلف، قرّب بإصبعين، وحرّك بإصبعين، واختار نظام الواجهة (زجاج / كلادينج / مختلط).<br>٣. في «الواجهة 2D» دوس على الخانة تغيّر خامتها، و«تراجع» بيرجع آخر تعديل.<br>٤. «المسقط» بيوريك حدود المبنى ومحاور القوائم واتجاه الشمال.<br>٥. «الحسابات» فيها مساحات الخامات وأطوال القوائم والعوارض والأوزان وجدول التقطيع.<br>٦. «التصدير» ينزّل صورة أو لوحة DXF أو نقط الواجهات CSV، ويحفظ المشروع.</div>'
 
     +'</div></div>';
   }
@@ -18182,15 +18208,16 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
   function proj(x,y,z,cy,sy,cp,sp){ var X=x*cy-y*sy, Y=x*sy+y*cy; return [X, Y*sp - z*cp]; }
   function area2(q){ var a=0; for(var i=0;i<q.length;i++){ var j=(i+1)%q.length; a+=q[i][0]*q[j][1]-q[j][0]*q[i][1]; } return a/2; }
 
-  function draw3d(){ if(pmode==='pts') renderPts(); else if(pmode==='el') renderElem(); else render3d(); }
+  function draw3d(){ if(pmode==='pts') renderPts(); else if(pmode==='el') renderElem(); else if(pmode==='sh') renderShapes(); else render3d(); }
   function syncModeBtns(){
-    var a=$('m3modeBox'), b=$('m3modePts'), c=$('m3modeEl');
+    var a=$('m3modeBox'), b=$('m3modePts'), c=$('m3modeEl'), d=$('m3modeSh');
     if(a) a.classList.toggle('on', pmode==='box');
     if(b) b.classList.toggle('on', pmode==='pts');
     if(c) c.classList.toggle('on', pmode==='el');
+    if(d) d.classList.toggle('on', pmode==='sh');
   }
   function setMode(m){
-    pmode=(m==='el')?'el':((m==='pts')?'pts':'box');
+    pmode=(m==='el')?'el':((m==='pts')?'pts':((m==='sh')?'sh':'box'));
     syncModeBtns();
     if(pmode!=='box'){ pzoom=1; ppx=0; ppy=0; }
     if(pmode==='el') ELEM=null;
@@ -18962,6 +18989,7 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
     for(var i=0;i<bs.length;i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-t')===t);
     Object.keys(map).forEach(function(k){ var e=$(map[k]); if(e) e.style.display=(k===t)?'block':'none'; });
     if(t==='3d') draw3d();
+    if(t==='elev'){ try{ shRefresh(); }catch(eS){} }
     if(t==='elev'||t==='2d') renderElev();
     if(t==='plan') renderPlan();
     if(t==='calc') renderCalc();
@@ -19073,6 +19101,36 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
       if(mb) mb.addEventListener('click',function(){ setMode('box'); });
       if(mp) mp.addEventListener('click',function(){ setMode('pts'); });
       if(me) me.addEventListener('click',function(){ setMode('el'); });
+      var msh=$('m3modeSh');
+      if(msh) msh.addEventListener('click',function(){ setMode('sh'); });
+      var seg=$('m3hseg');
+      if(seg) seg.addEventListener('click',function(e){
+        var b=e.target.closest('button'); if(!b) return;
+        shHSrc=b.getAttribute('data-h')||'man';
+        var bs=document.querySelectorAll('#m3hseg button');
+        for(var bi=0;bi<bs.length;bi++) bs[bi].classList.toggle('on', bs[bi].getAttribute('data-h')===shHSrc);
+        var gz=$('m3gz'), rz=$('m3rz'), on=(shHSrc==='pts');
+        if(gz) gz.disabled=!on;
+        if(rz) rz.disabled=!on;
+        if(on){
+          var lv=shFillLevels();
+          if(!lv.levels.length) shInfo('مفيش نقط محمّلة — حمّل ملف نقط من تحت أو اكتب الارتفاع بنفسك');
+          else shRecalcH();
+        } else {
+          shInfo('الارتفاع اللي هتكتبه هو اللي هيتحوّل بيه الشكل. الافتراضي 3.00 م.');
+        }
+      });
+      var gzs=$('m3gz'), rzs=$('m3rz');
+      if(gzs) gzs.addEventListener('change',shRecalcH);
+      if(rzs) rzs.addEventListener('change',shRecalcH);
+      var shb=$('m3sh3d');
+      if(shb) shb.addEventListener('click',shConvert);
+      var usel=$('m3u');
+      if(usel) usel.addEventListener('change',function(){
+        var v=parseFloat(usel.value); shUnit=(isFinite(v)&&v>0)?v:0;
+        var r=shRefresh();
+        shInfo('وحدة الرسمة: '+shUnitName(shUseUnit())+' — '+r.solids.length+' شكل مقفول جاهز للتحويل'+(r.tiny?(' · '+r.tiny+' شكل صغير اتجاهل'):''));
+      });
       syncSys();
     }
     el.classList.add('on');
@@ -19200,6 +19258,285 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
       if(box) box.textContent='اتبنى من '+pts.length+' نقطة — '+S.W.toFixed(2)+' × '+S.D.toFixed(2)+' م، ارتفاع '+S.H.toFixed(2)+' م'; }catch(e){}
   }
 
+  /* ================= v513: من الرسمة — حوّل 2D لـ3D ================= */
+  function unitOf(){ try{ return (typeof unitM==='number'&&unitM>0)?unitM:0.001; }catch(e){ return 0.001; } }
+  function dwgShapes(){ try{ return (typeof shapes!=='undefined'&&shapes)?shapes:[]; }catch(e){ return []; } }
+  function shInfo(msg){ var e=$('m3shInfo'); if(e) e.textContent=msg; }
+  /* الشكل مقفول لو البولي لاين مقفول بالفلاج، أو أول نقطة = آخر نقطة (زي القطع الناقص) */
+  function shClosedPoly(s){
+    var p=(s&&s.pts)||[]; if(p.length<3) return false;
+    if(s.closed) return true;
+    var a=p[0], b=p[p.length-1];
+    if(!a||!b) return false;
+    var dx=a[0]-b[0], dy=a[1]-b[1];
+    var m=Math.max(Math.abs(a[0]),Math.abs(a[1]),Math.abs(b[0]),Math.abs(b[1]),1);
+    return Math.sqrt(dx*dx+dy*dy) <= 1e-6*m;
+  }
+  function shClean(p){
+    var out=[];
+    for(var i=0;i<p.length;i++){
+      var q=p[i]; if(!q||!isFinite(q[0])||!isFinite(q[1])) continue;
+      if(out.length){ var l=out[out.length-1]; if(Math.abs(l[0]-q[0])<1e-9&&Math.abs(l[1]-q[1])<1e-9) continue; }
+      out.push([q[0],q[1]]);
+    }
+    if(out.length>1){ var f=out[0], z=out[out.length-1]; if(Math.abs(f[0]-z[0])<1e-9&&Math.abs(f[1]-z[1])<1e-9) out.pop(); }
+    return out;
+  }
+  function shCCW(p){
+    var a=0; for(var i=0;i<p.length;i++){ var j=(i+1)%p.length; a+=p[i][0]*p[j][1]-p[j][0]*p[i][1]; }
+    return (a<0)?p.slice().reverse():p;
+  }
+  function shRing(cx,cy,rx,ry,rot,n){
+    var out=[], cs=Math.cos(rot||0), sn=Math.sin(rot||0);
+    for(var i=0;i<n;i++){
+      var t=2*Math.PI*i/n, x=rx*Math.cos(t), y=ry*Math.sin(t);
+      out.push([cx+x*cs-y*sn, cy+x*sn+y*cs]);
+    }
+    return out;
+  }
+  /* وحدة الرسمة: من الملف ($INSUNITS) أو اللي المستخدم يختارها لو الملف وحدته غلط */
+  function shUnitName(u){
+    if(Math.abs(u-1)<1e-9) return 'متر';
+    if(Math.abs(u-0.01)<1e-9) return 'سنتيمتر';
+    if(Math.abs(u-0.001)<1e-9) return 'ملليمتر';
+    if(Math.abs(u-0.0254)<1e-9) return 'بوصة';
+    if(Math.abs(u-0.3048)<1e-9) return 'قدم';
+    return 'غير معروفة';
+  }
+  function shUseUnit(){ return (shUnit>0)?shUnit:unitOf(); }
+  function shArea(p){
+    var a=0; for(var i=0;i<p.length;i++){ var j=(i+1)%p.length; a+=p[i][0]*p[j][1]-p[j][0]*p[i][1]; }
+    return Math.abs(a/2);
+  }
+  /* كل شكل مقفول في الرسمة = قاعدة، بوحدة الرسمة ($INSUNITS) */
+  function shFootprints(){
+    var arr=dwgShapes(), u=shUseUnit(), out=[], open=0, circles=0, other=0, tiny=0;
+    for(var i=0;i<arr.length;i++){
+      var s=arr[i]; if(!s) continue;
+      var k=s.kind;
+      if(k==='poly'){
+        var p=s.pts||[];
+        if(!shClosedPoly(s)){ if(p.length>=2) open++; continue; }
+        var q=shClean(p);
+        if(q.length<3){ other++; continue; }
+        var qm=q.map(function(v){ return [v[0]*u, v[1]*u]; });
+        if(shArea(qm)<0.02){ tiny++; continue; }
+        out.push({pts:qm, kind:'poly', layer:s.layer});
+      } else if(k==='circle'){
+        var r=(+s.r||0)*u; if(!(r>0)||!s.c){ other++; continue; }
+        if(Math.PI*r*r<0.02){ tiny++; continue; }
+        out.push({pts:shRing(s.c[0]*u, s.c[1]*u, r, r, 0, 20), kind:'circle', layer:s.layer, r:r});
+        circles++;
+      } else if(k==='donut'){
+        var rr=(+s.r2||+s.r1||0)*u; if(!(rr>0)||!s.c){ other++; continue; }
+        if(Math.PI*rr*rr<0.02){ tiny++; continue; }
+        out.push({pts:shRing(s.c[0]*u, s.c[1]*u, rr, rr, 0, 20), kind:'circle', layer:s.layer});
+        circles++;
+      } else if(k==='ellipse'){
+        var rx=(+s.rx||0)*u, ry=(+s.ry||0)*u;
+        if(!(rx>0)||!(ry>0)||!s.c){ other++; continue; }
+        if(Math.PI*rx*ry<0.02){ tiny++; continue; }
+        out.push({pts:shRing(s.c[0]*u, s.c[1]*u, rx, ry, (+s.rot||0), 24), kind:'ellipse', layer:s.layer});
+      }
+    }
+    return {solids:out, open:open, circles:circles, other:other, tiny:tiny, total:arr.length};
+  }
+  /* مناسيب النقط: ملف النقط المرفوع في «الرفع» الأول، وبعده نقط الرسمة */
+  function shLevels(){
+    var out=[], u=unitOf(), src='';
+    if(PTS&&PTS.length){
+      for(var i=0;i<PTS.length;i++){ var z=PTS[i].z; if(isFinite(z)) out.push({z:+z, desc:String(PTS[i].layer||'')}); }
+      if(out.length) src='ملف النقط ('+PTS.length+' نقطة)';
+    }
+    if(!out.length){
+      var dp=[]; try{ dp=(typeof points!=='undefined'&&points)?points:[]; }catch(e){ dp=[]; }
+      var raw=[];
+      for(var j=0;j<dp.length;j++){
+        var zz=dp[j]&&dp[j].z;
+        if(zz!==null&&zz!==undefined&&isFinite(zz)) raw.push({z:+zz, desc:String((dp[j].desc==null?'':dp[j].desc))});
+      }
+      if(raw.length){
+        var lo=raw[0].z, hi=raw[0].z;
+        for(var k=0;k<raw.length;k++){ if(raw[k].z<lo) lo=raw[k].z; if(raw[k].z>hi) hi=raw[k].z; }
+        var span=hi-lo, spanU=span*u, kz=u;
+        if(!(spanU>=0.3&&spanU<=600)&&(span>=0.3&&span<=600)) kz=1;   /* نقط الرسمة ممكن تكون بالمتر */
+        for(var m=0;m<raw.length;m++) out.push({z:raw[m].z*kz, desc:raw[m].desc});
+        src='نقط الرسمة ('+raw.length+' نقطة)';
+      }
+    }
+    if(!out.length) return {levels:[], src:''};
+    var by={};
+    for(var q=0;q<out.length;q++){
+      var zr=Math.round(out[q].z*1000)/1000, key=zr.toFixed(3);
+      if(!by[key]) by[key]={z:zr, n:0, desc:''};
+      by[key].n++;
+      var ds=out[q].desc.replace(/\s+/g,' ').trim();
+      if(ds&&ds.length<=14&&!by[key].desc) by[key].desc=ds;
+    }
+    var list=[];
+    for(var kk in by){ if(by.hasOwnProperty(kk)) list.push(by[kk]); }
+    list.sort(function(a,b){ return a.z-b.z; });
+    if(list.length>80){
+      var st=Math.ceil(list.length/80), sm=[];
+      for(var t2=0;t2<list.length;t2+=st) sm.push(list[t2]);
+      if(sm[sm.length-1]!==list[list.length-1]) sm.push(list[list.length-1]);
+      list=sm;
+    }
+    return {levels:list, src:src};
+  }
+  function shFillLevels(){
+    var r=shLevels(), gz=$('m3gz'), rz=$('m3rz');
+    if(!gz||!rz) return r;
+    gz.innerHTML=''; rz.innerHTML='';
+    if(!r.levels.length){
+      gz.innerHTML='<option value="">مفيش نقط</option>';
+      rz.innerHTML='<option value="">مفيش نقط</option>';
+      return r;
+    }
+    for(var i=0;i<r.levels.length;i++){
+      var lv=r.levels[i], lab=lv.z.toFixed(3)+(lv.desc?(' · '+lv.desc):'');
+      gz.appendChild(new Option(lab, String(lv.z)));
+      rz.appendChild(new Option(lab, String(lv.z)));
+    }
+    gz.value=String(r.levels[0].z);
+    rz.value=String(r.levels[r.levels.length-1].z);
+    return r;
+  }
+  function shRecalcH(){
+    var gz=$('m3gz'), rz=$('m3rz'), hv=$('m3hVal');
+    if(!gz||!rz||!hv) return;
+    var g=parseFloat(gz.value), r=parseFloat(rz.value);
+    if(!isFinite(g)||!isFinite(r)) return;
+    var H=r-g;
+    if(H<=0){ shInfo('منسوب السطح لازم يكون أعلى من منسوب الأرض'); return; }
+    hv.value=H.toFixed(2);
+    shInfo('الارتفاع من المناسيب = '+H.toFixed(2)+' م (أرض '+g.toFixed(3)+' · سطح '+r.toFixed(3)+')');
+  }
+  function shSig(){
+    var n=dwgShapes().length, b=null;
+    try{ if(typeof bounds!=='undefined'&&bounds) b=[bounds.minX,bounds.minY,bounds.maxX,bounds.maxY].map(function(v){ return Math.round(v*1000)/1000; }).join(','); }catch(e){}
+    return n+'|'+(b||'');
+  }
+  function shRefresh(){
+    var sel=$('m3u');
+    if(sel&&sel.options&&sel.options.length){
+      var fu=unitOf();
+      sel.options[0].text='من الملف ('+shUnitName(fu)+')';
+    }
+    var r=shFootprints(), cnt=$('m3shCount');
+    if(cnt) cnt.value=String(r.solids.length);
+    if(shHSrc==='pts') shFillLevels();
+    return r;
+  }
+  function shConvert(){
+    var r=shFootprints(), cnt=$('m3shCount');
+    if(cnt) cnt.value=String(r.solids.length);
+    if(!r.solids.length){
+      var m1=(r.total?('مفيش شكل مقفول في الرسمة — '+r.open+' شكل مفتوح اتجاهل. اقفل البولي لاين (Close) أو ارفع رسمة فيها أشكال مقفولة.'):'مفيش رسمة مفتوحة — افتح ملف DXF الأول من «أضف رسمة».');
+      shInfo(m1); SH=null;
+      return;
+    }
+    var hv=$('m3hVal');
+    var H=parseFloat(String((hv&&hv.value)||'').replace(',','.'));
+    if(!isFinite(H)||H<=0){ try{ note('اكتب ارتفاع صحيح بالأمتار',2600); }catch(e){} return; }
+    var sol=r.solids, cut=0;
+    if(sol.length>2500){ cut=sol.length-2500; sol=sol.slice(0,2500); }
+    SH={solids:sol, H:H, open:r.open, circles:r.circles, tiny:r.tiny, cut:cut, unit:shUseUnit(), sig:shSig()};
+    pmode='sh'; syncModeBtns(); pzoom=1; ppx=0; ppy=0;
+    var msg='تم التحويل: '+sol.length+' أشكال · ارتفاع '+H.toFixed(2)+' م'+(r.open?(' · '+r.open+' مفتوح اتجاهل'):'')+(r.tiny?(' · '+r.tiny+' شكل صغير اتجاهل'):'')+(cut?(' · فوق 2500 شكل مش اتعرضوا'):'');
+    shInfo(msg);
+    tab('3d');
+  }
+  function renderShapes(){
+    if(!cv3||!g3) return;
+    var cssw=cv3.clientWidth||330, dpr=Math.min(2,window.devicePixelRatio||1);
+    var cssh=Math.round(Math.min(360,Math.max(220,cssw*0.86)));
+    if(cv3.width!==Math.round(cssw*dpr)||cv3.height!==Math.round(cssh*dpr)){ cv3.width=Math.round(cssw*dpr); cv3.height=Math.round(cssh*dpr); cv3.style.height=cssh+'px'; }
+    var w=cv3.width, h=cv3.height;
+    g3.setTransform(1,0,0,1,0,0); g3.clearRect(0,0,w,h);
+    var bg=g3.createLinearGradient(0,0,0,h); bg.addColorStop(0,'#eaf5ff'); bg.addColorStop(1,'#ffffff');
+    g3.fillStyle=bg; g3.fillRect(0,0,w,h);
+    var chip=$('m3chip');
+    if(!SH||!SH.solids||!SH.solids.length){ if(chip) chip.textContent='مفيش مجسم — من تاب «الرفع» دوس «حوّل لـ3D»'; return; }
+    if(SH.sig&&SH.sig!==shSig()){ if(chip) chip.textContent='الرسمة اتغيّرت — ارجع لتاب «الرفع» ودوس «حوّل لـ3D» تاني'; return; }
+    var i,j,p,q, x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
+    for(i=0;i<SH.solids.length;i++){
+      p=SH.solids[i].pts;
+      for(j=0;j<p.length;j++){
+        q=p[j];
+        if(q[0]<x0)x0=q[0]; if(q[0]>x1)x1=q[0];
+        if(q[1]<y0)y0=q[1]; if(q[1]>y1)y1=q[1];
+      }
+    }
+    if(!(x1>x0)||!(y1>y0)){ if(chip) chip.textContent='المجسم مساحته صفر — راجع وحدة الرسمة'; return; }
+    var cz0=0, cz1=SH.H;
+    var cx0=(x0+x1)/2, cy0=(y0+y1)/2, czc=(cz0+cz1)/2;
+    var hx=Math.max((x1-x0)/2,0.2), hy=Math.max((y1-y0)/2,0.2), hz=Math.max((cz1-cz0)/2,0.2);
+    var cyw=Math.cos(yaw), syw=Math.sin(yaw), cpw=Math.cos(pitch), spw=Math.sin(pitch);
+    var vx=syw*cpw, vy=cyw*cpw, vz=spw;
+    var Lx=-0.42, Ly=-0.36, Lz=0.83;
+    var sx0=1e9,sy0=1e9,sx1=-1e9,sy1=-1e9,cc;
+    for(var c=0;c<8;c++){
+      cc=proj(((c&1)?hx:-hx),((c&2)?hy:-hy),((c&4)?hz:-hz),cyw,syw,cpw,spw);
+      if(cc[0]<sx0)sx0=cc[0]; if(cc[0]>sx1)sx1=cc[0];
+      if(cc[1]<sy0)sy0=cc[1]; if(cc[1]>sy1)sy1=cc[1];
+    }
+    var sc=Math.min(w/Math.max(sx1-sx0,1e-6), h/Math.max(sy1-sy0,1e-6))*0.74*pzoom;
+    var ox=w/2-((sx0+sx1)/2)*sc+ppx*dpr, oy=h/2-((sy0+sy1)/2)*sc+ppy*dpr;
+    var faces=[];
+    function addFace(P,nx,ny,nz,col){
+      if(nx*vx+ny*vy+nz*vz<=0.002) return;
+      var d=0, s2=[], i2, px, py, pz, X, Y;
+      for(i2=0;i2<P.length;i2++){
+        px=P[i2][0]-cx0; py=P[i2][1]-cy0; pz=P[i2][2]-czc;
+        X=px*cyw-py*syw; Y=px*syw+py*cyw;
+        s2.push(X*sc+ox, (Y*spw-pz*cpw)*sc+oy);
+        d+=X*cpw+pz*spw;
+      }
+      var dl=nx*Lx+ny*Ly+nz*Lz;
+      var shd=0.55+0.45*Math.max(0,dl)+0.10*Math.max(0,-dl);
+      faces.push({d:d/P.length, s:s2, c:col, sh:shd});
+    }
+    var PAL=[[168,188,206],[186,202,216],[150,172,192],[200,212,222]];
+    var many=SH.solids.length>200, lim=Math.min(SH.solids.length,1200);
+    for(i=0;i<lim;i++){
+      var sol=SH.solids[i], ring=shCCW(sol.pts), col=PAL[i%PAL.length], top=[], bot=[];
+      if(many){   /* رسمة كبيرة: كل شكل كصندوقه عشان الشاشة تفضل سريعة */
+        var bx0=1e18,bx1=-1e18,by0=1e18,by1=-1e18;
+        for(j=0;j<ring.length;j++){ var rp=ring[j];
+          if(rp[0]<bx0)bx0=rp[0]; if(rp[0]>bx1)bx1=rp[0];
+          if(rp[1]<by0)by0=rp[1]; if(rp[1]>by1)by1=rp[1]; }
+        ring=[[bx0,by0],[bx1,by0],[bx1,by1],[bx0,by1]];
+      }
+      for(j=0;j<ring.length;j++) top.push([ring[j][0],ring[j][1],cz1]);
+      addFace(top,0,0,1,col);
+      if(!many){
+        for(j=ring.length-1;j>=0;j--) bot.push([ring[j][0],ring[j][1],cz0]);
+        addFace(bot,0,0,-1,col);
+      }
+      for(j=0;j<ring.length;j++){
+        var a=ring[j], b=ring[(j+1)%ring.length];
+        var ex=b[0]-a[0], ey=b[1]-a[1], len=Math.sqrt(ex*ex+ey*ey);
+        if(len<1e-9) continue;
+        addFace([[a[0],a[1],cz0],[b[0],b[1],cz0],[b[0],b[1],cz1],[a[0],a[1],cz1]], ey/len, -ex/len, 0, col);
+      }
+    }
+    faces.sort(function(a,b){ return a.d-b.d; });
+    var edgeOn=!window.__m3drag;
+    for(i=0;i<faces.length;i++){
+      var f=faces[i], s3=f.s;
+      g3.beginPath(); g3.moveTo(s3[0],s3[1]);
+      for(var v2=2;v2<s3.length;v2+=2) g3.lineTo(s3[v2],s3[v2+1]);
+      g3.closePath();
+      if(solid){
+        g3.fillStyle='rgba('+Math.min(255,Math.round(f.c[0]*f.sh))+','+Math.min(255,Math.round(f.c[1]*f.sh))+','+Math.min(255,Math.round(f.c[2]*f.sh))+',1)';
+        g3.fill();
+      }
+      if(edgeOn){ g3.strokeStyle='rgba(24,48,66,0.45)'; g3.lineWidth=Math.max(1,dpr*0.7); g3.stroke(); }
+    }
+    if(chip) chip.textContent='عدد الأشكال: '+SH.solids.length+' · ارتفاع '+SH.H.toFixed(2)+' م'+(SH.tiny?(' · '+SH.tiny+' صغير اتجاهل'):'')+(SH.cut?(' · فوق 2500 مش اتعرضوا'):'')+(SH.open?(' · '+SH.open+' مفتوح اتجاهل'):'');
+  }
+
   function close(){
     if(spin){ spin=false; if(spinT){ clearInterval(spinT); spinT=null; } }
     if(el) el.classList.remove('on');
@@ -19211,6 +19548,12 @@ var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#
   window.__m3state=function(){ return {mode:pmode, zoom:pzoom, panx:ppx, pany:ppy, pts:PTS.length,
     box:PBOX, yaw:yaw, pitch:pitch}; };
   window.__m3draw=function(){ draw3d(); };
+  window.__m3sh=function(){ return SH; };
+  window.__m3foot=function(){ return shFootprints(); };
+  window.__m3H=function(){ var hv=$('m3hVal'); var v=parseFloat(String((hv&&hv.value)||'').replace(',','.')); return (isFinite(v)&&v>0)?v:3; };
+  window.__m3unitName=function(){ return shUnitName(shUseUnit()); };
+  window.__m3shFoot=function(){ return shFootprints(); };
+  window.__m3shConvert=function(){ shConvert(); return SH; };
   window.__m3elem=function(){ ELEM=buildElem(); ELEMsig=elemVisSig()+'#'+PTS.length;
     if(!ELEM) return null;
     return {cols:ELEM.cols.length, slabs:ELEM.slabs.length, beams:ELEM.beams.length, segs:ELEM.segs.length,
@@ -21936,6 +22279,9 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     {k:'مجسم 3d رفع بناء المبنى نقاط',a:'مجسم 3D ← تاب «الرفع»: اختار ملف النقط (أو DXF)، وحدد ترتيب الملف (شرق/شمال/منسوب أو شمال/شرق/منسوب)، وبعدها «ابني المبنى من النقط».'},
     {k:'مجسم 3d نظام الواجهه زجاج كلادينج',a:'نظام الواجهة في «الرفع»: ستائر زجاج، كلادينج، أو مختلط. الاختيار ده بيحدد خامات الواجهة والحسابات اللي بتطلع في تاب «الحسابات».'},
     {k:'مجسم 3d واجهه 2d خامات',a:'تاب «الواجهة 2D»: بيرسم الواجهة بمساقطها وخاماتها (زجاج/كلادينج/سباندريل) وبمحاور القوائم، وتقدر تصدّرها لوحة DXF.'},
+    {k:'تحويل الرسمة 2d لمجسم 3d extrude رفع الاشكال',a:'مجسم 3D ← تاب «الرفع» ← أول خانة «من الرسمة — حوّل 2D لـ3D»: التطبيق بيلف على كل شكل مقفول في الرسمة (بولي لاين مقفول، أو دايرة/عمود) وبيعمل كل واحد مجسم بارتفاع تكتبه (افتراضي 3 متر)، والمجسم بيظهر في تاب «المجسم 3D» بنفس اللف والزووم.'},
+    {k:'الارتفاع من مناسيب النقط 3d ميزان',a:'في «حوّل 2D لـ3D» اختار «الارتفاع: من مناسيب النقط» — بياخد أقل منسوب كأرض وأعلى منسوب كسطح ويحسب الفرق ويحطه في خانة الارتفاع، وتقدر تغيّر المنسوبين أو تعدّل الارتفاع بنفسك قبل ما تدوس «حوّل لـ3D».'},
+    {k:'اشكال مفتوحة مش متقفلة 3d اتجاهل',a:'التحويل بياخد الأشكال المقفولة بس. لو الرسمة فيها بولي لاين مفتوح بيتجاهله ويقولك عدده في الشريط. اقفله في AutoCAD بـ PEDIT ← Close أو ارسمه Closed من الأول.'},
     {k:'مجسم 3d مسقط محاور شمال',a:'تاب «المسقط»: حدود المبنى ومحاور القوائم واتجاه الشمال — ده اللي بيوصلك لربط المبنى بإحداثيات الموقع.'},
     {k:'مجسم 3d حسابات كميات خامات',a:'تاب «الحسابات»: مساحات الخامات وأطوال القوائم والعوارض والأوزان وجدول التقطيع. دي أرقام تقديرية — راجعها قبل الشراء.'},
     {k:'مجسم 3d تصدير لوحه dxf csv',a:'تاب «التصدير»: صورة، أو لوحة DXF، أو نقط الواجهات CSV. وبيحفظ المشروع كمان عشان ترجع تفتحه.'},
@@ -25312,6 +25658,8 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
 #btnBW.on svg,#btnBW.on svg *{stroke:#ffd166!important}
 #btnBW.on span{color:#ffd166!important}
 html.bw,html.bw body{background:#fff!important}
+#btn3d{font-weight:800;font-size:13px;letter-spacing:.5px}
+#btn3d.on{background:#1f7a8c;color:#fff;border-color:#57aab4}
 html.bw #cv{background:#fff!important}
 html.bw #cr{color:#41525f!important}
 html.bw #cr a{color:#1b64a8!important}
@@ -34597,6 +34945,249 @@ document.addEventListener('click',function(ev){
   openManual(t?{name:t.ar}:{}, null);
 },true);
 
+</script>
+<script>
+/* ===== v513: زرار 3D في صفحة الأوتوكاد — الرسمة نفسها تتحول مجسم على نفس الكانفس ===== */
+(function(){
+  var ov=null, g=null, on=false, yaw=-0.62, pitch=0.42, zoom=1, px=0, py=0;
+  var SOL=null, H=3, box=null, sig='', ptrs={}, lastD=0, lastMid=null, msgT=null, msg='';
+
+  function id(i){ return document.getElementById(i); }
+  function cvs(){ return id('cv'); }
+  function foot(){
+    try{ if(typeof window.__m3foot==='function') return window.__m3foot(); }catch(e){}
+    return {solids:[],open:0,circles:0,total:0};
+  }
+  function heightM(){
+    var h=3;
+    try{ if(typeof window.__m3H==='function') h=window.__m3H(); }catch(e){}
+    return (isFinite(h)&&h>0)?h:3;
+  }
+  function drawSig(){
+    var n=0, b='';
+    try{ n=(typeof shapes!=='undefined'&&shapes)?shapes.length:0; }catch(e){}
+    try{ if(typeof bounds!=='undefined'&&bounds) b=[bounds.minX,bounds.minY,bounds.maxX,bounds.maxY].join(','); }catch(e){}
+    return n+'|'+b;
+  }
+  function ensure(){
+    if(ov) return;
+    ov=document.createElement('canvas');
+    ov.id='ov3d';
+    ov.style.cssText='position:fixed;display:none;touch-action:none;z-index:6';
+    document.body.appendChild(ov);
+    g=ov.getContext('2d');
+    ov.addEventListener('pointerdown',down);
+    ov.addEventListener('pointermove',move);
+    ov.addEventListener('pointerup',up);
+    ov.addEventListener('pointercancel',up);
+  }
+  function place(){
+    var c=cvs(); if(!c||!ov) return false;
+    var r=c.getBoundingClientRect();
+    if(!(r.width>20&&r.height>20)) return false;
+    var dpr=Math.min(2,window.devicePixelRatio||1);
+    ov.style.left=r.left+'px'; ov.style.top=r.top+'px';
+    ov.style.width=r.width+'px'; ov.style.height=r.height+'px';
+    ov.width=Math.round(r.width*dpr); ov.height=Math.round(r.height*dpr);
+    return true;
+  }
+  function setBtn(){
+    var b=id('btn3d'); if(!b) return;
+    b.textContent=on?'2D':'3D';
+    b.classList.toggle('on', on);
+    b.title=on?'رجوع للرسمة المسطحة (2D)':'تحويل الرسمة لمجسم 3D';
+  }
+  function ccw(p){
+    var a=0; for(var i=0;i<p.length;i++){ var j=(i+1)%p.length; a+=p[i][0]*p[j][1]-p[j][0]*p[i][1]; }
+    return (a<0)?p.slice().reverse():p;
+  }
+  function render(){
+    if(!g||!ov) return;
+    var w=ov.width, h=ov.height;
+    g.setTransform(1,0,0,1,0,0);
+    g.clearRect(0,0,w,h);
+    var bg=g.createLinearGradient(0,0,0,h); bg.addColorStop(0,'#0e1720'); bg.addColorStop(1,'#0b1016');
+    g.fillStyle=bg; g.fillRect(0,0,w,h);
+    if(msg){
+      g.fillStyle='#bfeaf5'; g.font='600 '+Math.round(Math.min(17,w/24))+'px system-ui,Tahoma';
+      g.textAlign='center'; g.textBaseline='middle'; g.direction='rtl';
+      var maxW=w-Math.round(w/9), rows=[], parts=msg.split('|');
+      for(var li=0;li<parts.length;li++){
+        var words=parts[li].split(' '), cur='';
+        for(var wi=0;wi<words.length;wi++){
+          var test=cur?(cur+' '+words[wi]):words[wi];
+          if(g.measureText(test).width>maxW&&cur){ rows.push(cur); cur=words[wi]; }
+          else cur=test;
+        }
+        if(cur) rows.push(cur);
+      }
+      var lh=Math.round(Math.min(17,w/24)*1.65);
+      for(var ri=0;ri<rows.length;ri++) g.fillText(rows[ri], w/2, h/2 + (ri-(rows.length-1)/2)*lh);
+      return;
+    }
+    if(!SOL||!SOL.length) return;
+    var dpr=Math.min(2,window.devicePixelRatio||1);
+    var i,j,p,q, x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
+    for(i=0;i<SOL.length;i++){
+      p=SOL[i].pts;
+      for(j=0;j<p.length;j++){
+        q=p[j];
+        if(q[0]<x0)x0=q[0]; if(q[0]>x1)x1=q[0];
+        if(q[1]<y0)y0=q[1]; if(q[1]>y1)y1=q[1];
+      }
+    }
+    if(!(x1>x0)||!(y1>y0)) return;
+    var cz0=0, cz1=H;
+    var cx0=(x0+x1)/2, cy0=(y0+y1)/2, czc=(cz0+cz1)/2;
+    var hx=Math.max((x1-x0)/2,0.2), hy=Math.max((y1-y0)/2,0.2), hz=Math.max((cz1-cz0)/2,0.2);
+    var cyw=Math.cos(yaw), syw=Math.sin(yaw), cpw=Math.cos(pitch), spw=Math.sin(pitch);
+    var vx=syw*cpw, vy=cyw*cpw, vz=spw;
+    var Lx=-0.42, Ly=-0.36, Lz=0.83;
+    function pr(x,y,z){ var X=x*cyw-y*syw, Y=x*syw+y*cyw; return [X, Y*spw-z*cpw]; }
+    var sx0=1e9,sy0=1e9,sx1=-1e9,sy1=-1e9,cc;
+    for(var c2=0;c2<8;c2++){
+      cc=pr(((c2&1)?hx:-hx),((c2&2)?hy:-hy),((c2&4)?hz:-hz));
+      if(cc[0]<sx0)sx0=cc[0]; if(cc[0]>sx1)sx1=cc[0];
+      if(cc[1]<sy0)sy0=cc[1]; if(cc[1]>sy1)sy1=cc[1];
+    }
+    var sc=Math.min(w/Math.max(sx1-sx0,1e-6), h/Math.max(sy1-sy0,1e-6))*0.74*zoom;
+    var ox=w/2-((sx0+sx1)/2)*sc+px*dpr, oy=h/2-((sy0+sy1)/2)*sc+py*dpr;
+    var faces=[];
+    function face(P,nx,ny,nz,col){
+      if(nx*vx+ny*vy+nz*vz<=0.002) return;
+      var d=0, s2=[], k, px2, py2, pz2, X, Y;
+      for(k=0;k<P.length;k++){
+        px2=P[k][0]-cx0; py2=P[k][1]-cy0; pz2=P[k][2]-czc;
+        X=px2*cyw-py2*syw; Y=px2*syw+py2*cyw;
+        s2.push(X*sc+ox, (Y*spw-pz2*cpw)*sc+oy);
+        d+=X*cpw+pz2*spw;
+      }
+      var dl=nx*Lx+ny*Ly+nz*Lz;
+      faces.push({d:d/P.length, s:s2, c:col, sh:0.55+0.45*Math.max(0,dl)+0.10*Math.max(0,-dl)});
+    }
+    var PAL=[[168,188,206],[186,202,216],[150,172,192],[200,212,222]];
+    var many=SOL.length>200, lim=Math.min(SOL.length,1200);
+    for(i=0;i<lim;i++){
+      var sol=SOL[i], ring=ccw(sol.pts), col=PAL[i%PAL.length], top=[], bot=[];
+      if(many){
+        var bx0=1e18,bx1=-1e18,by0=1e18,by1=-1e18;
+        for(j=0;j<ring.length;j++){ var rp=ring[j];
+          if(rp[0]<bx0)bx0=rp[0]; if(rp[0]>bx1)bx1=rp[0];
+          if(rp[1]<by0)by0=rp[1]; if(rp[1]>by1)by1=rp[1]; }
+        ring=[[bx0,by0],[bx1,by0],[bx1,by1],[bx0,by1]];
+      }
+      for(j=0;j<ring.length;j++) top.push([ring[j][0],ring[j][1],cz1]);
+      face(top,0,0,1,col);
+      if(!many){
+        for(j=ring.length-1;j>=0;j--) bot.push([ring[j][0],ring[j][1],cz0]);
+        face(bot,0,0,-1,col);
+      }
+      for(j=0;j<ring.length;j++){
+        var a=ring[j], b=ring[(j+1)%ring.length];
+        var ex=b[0]-a[0], ey=b[1]-a[1], len=Math.sqrt(ex*ex+ey*ey);
+        if(len<1e-9) continue;
+        face([[a[0],a[1],cz0],[b[0],b[1],cz0],[b[0],b[1],cz1],[a[0],a[1],cz1]], ey/len, -ex/len, 0, col);
+      }
+    }
+    faces.sort(function(a,b){ return a.d-b.d; });
+    var edgeOn=!window.__ov3ddrag;
+    for(i=0;i<faces.length;i++){
+      var f=faces[i], s3=f.s;
+      g.beginPath(); g.moveTo(s3[0],s3[1]);
+      for(var v2=2;v2<s3.length;v2+=2) g.lineTo(s3[v2],s3[v2+1]);
+      g.closePath();
+      g.fillStyle='rgba('+Math.min(255,Math.round(f.c[0]*f.sh))+','+Math.min(255,Math.round(f.c[1]*f.sh))+','+Math.min(255,Math.round(f.c[2]*f.sh))+',1)';
+      g.fill();
+      if(edgeOn){ g.strokeStyle='rgba(24,48,66,0.45)'; g.lineWidth=Math.max(1,dpr*0.7); g.stroke(); }
+    }
+    /* شريط المعلومات فوق الكانفس */
+    var un=''; try{ if(typeof window.__m3unitName==='function') un=window.__m3unitName(); }catch(e){}
+    var txt='عدد الأشكال: '+SOL.length+' · ارتفاع '+H.toFixed(2)+' م'+(un?(' · وحدة الرسمة: '+un):'');
+    g.font='600 '+Math.round(Math.min(15,w/34))+'px system-ui,Tahoma';
+    g.textAlign='center'; g.textBaseline='top'; g.direction='rtl';
+    var tw=g.measureText(txt).width, pad=Math.round(w/60), bh=g.measureText('M').width*2.1;
+    g.fillStyle='rgba(18,58,74,0.92)';
+    g.fillRect(w/2-tw/2-pad, pad, tw+pad*2, bh);
+    g.strokeStyle='rgba(29,95,116,0.9)'; g.lineWidth=1; g.strokeRect(w/2-tw/2-pad, pad, tw+pad*2, bh);
+    g.fillStyle='#bfeaf5';
+    g.fillText(txt, w/2, pad+bh*0.22);
+  }
+  function showMsg(m){
+    ensure(); if(!place()) return;
+    msg=m.split('\n').join('|'); SOL=null; on=false; setBtn();
+    ov.style.display='block'; render();
+    if(msgT) clearTimeout(msgT);
+    msgT=setTimeout(function(){ msg=''; msgT=null; ov.style.display='none'; render(); },4200);
+  }
+  function rebuild(){
+    var f=foot();
+    if(!f.solids||!f.solids.length){
+      if(f.total) showMsg('مفيش شكل مقفول في الرسمة\n'+f.open+' شكل مفتوح اتجاهل — اقفل البولي لاين (Close) أو ارفع رسمة فيها أشكال مقفولة');
+      else showMsg('مفيش رسمة مفتوحة\nافتح ملف DXF الأول من «أضف رسمة»');
+      return false;
+    }
+    SOL=f.solids; H=heightM(); sig=drawSig();
+    return true;
+  }
+  function toggle(){
+    if(on){ close3d(); return; }
+    if(!rebuild()) return;
+    ensure(); if(!place()) return;
+    if(msgT){ clearTimeout(msgT); msgT=null; }
+    msg='';
+    on=true; yaw=-0.62; pitch=0.42; zoom=1; px=0; py=0;
+    ov.style.display='block'; setBtn(); render();
+  }
+  function close3d(){
+    on=false; msg='';
+    if(msgT){ clearTimeout(msgT); msgT=null; }
+    if(ov){ ov.style.display='none'; }
+    setBtn();
+  }
+  function pArr(){ var a=[]; for(var k in ptrs){ if(ptrs.hasOwnProperty(k)) a.push(ptrs[k]); } return a; }
+  function down(e){
+    try{ ov.setPointerCapture(e.pointerId); }catch(q){}
+    window.__ov3ddrag=1;
+    ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
+    var a=pArr();
+    if(a.length===2){ lastD=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); lastMid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}; }
+    e.preventDefault(); e.stopPropagation();
+  }
+  function move(e){
+    if(!ptrs[e.pointerId]) return;
+    var px0=ptrs[e.pointerId].x, py0=ptrs[e.pointerId].y;
+    ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
+    var a=pArr();
+    if(a.length>=2){
+      var d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+      var mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};
+      if(lastD>4&&d>4) zoom=Math.max(0.2,Math.min(80,zoom*(d/lastD)));
+      if(lastMid){ px+=(mid.x-lastMid.x); py+=(mid.y-lastMid.y); }
+      lastD=d; lastMid=mid;
+    } else {
+      yaw+=(e.clientX-px0)*0.01;
+      pitch=Math.max(-1.35,Math.min(1.45,pitch+(e.clientY-py0)*0.006));
+    }
+    render();
+    e.preventDefault(); e.stopPropagation();
+  }
+  function up(e){
+    try{ delete ptrs[e.pointerId]; }catch(q){}
+    var a=pArr(); if(a.length<2){ lastD=0; lastMid=null; }
+    if(!a.length){ window.__ov3ddrag=0; render(); }
+  }
+  function wire(){
+    var b=id('btn3d');
+    if(b&&!b.__w){ b.__w=1; b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); toggle(); }); }
+  }
+  window.addEventListener('resize',function(){ if(on&&place()) render(); });
+  document.addEventListener('DOMContentLoaded',wire);
+  setTimeout(wire,1200);
+  setTimeout(wire,3500);
+  window.__ov3d=function(){ return {on:on, n:SOL?SOL.length:0, H:H, yaw:yaw, pitch:pitch, zoom:zoom}; };
+  window.__ov3dToggle=toggle;
+  window.__ov3dClose=close3d;
+})();
 </script>
 </body>
 
