@@ -449,6 +449,27 @@ Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){Androi
   .srow.na{opacity:.55}
   .srow.na .r1 b{color:#b9c6d4}
   .srow.na .r2{color:#6b7f93}
+   /* v511: «اشرحها» في نتايج البحث — تفتح صفحة الأداة في الكتيب */
+   .srow{position:relative}
+   .srow.hasman{padding-left:56px}
+   #cadpgManBtn svg{width:13px;height:13px;display:block;margin:0 auto;fill:none;stroke:#9fd0ff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+   .srow .mgo{position:absolute;left:6px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:3px;
+       background:#173046;border:1px solid #2f5d80;color:#9fd0ff;border-radius:7px;padding:4px 8px;font-size:9.5px;
+       font-family:inherit;font-weight:600;white-space:nowrap;line-height:1.2}
+   .srow .mgo:active{background:#1f4260}
+   .srow.manq{background:#132433;border:1px dashed #2f5d80}
+   .srow.manq .r1 b{color:#9fd0ff}
+   #manOv{position:fixed;inset:0;z-index:99999;background:#0b1622;display:flex;flex-direction:column}
+   #manBar{display:flex;align-items:center;gap:8px;padding:6px 8px;background:#12314f;flex:0 0 auto}
+   #manBar .mt{flex:1;color:#e8f1fb;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+   #manBar button{flex:0 0 auto;border:0;border-radius:8px;padding:7px 11px;font-size:12px;font-family:inherit;
+       background:#22405c;color:#e8f1fb}
+   #manBar #manRun{background:#2f6fd0;color:#fff;font-weight:600}
+   #manBar #manX{background:#3a2730;color:#ffb3bd;font-size:14px;padding:7px 13px}
+   #manBody{flex:1;position:relative;background:#0b1622}
+   #manFrame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0b1622}
+   #manLoad{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9fb0c4;
+       font-size:12.5px;text-align:center;padding:20px;background:#0b1622}
   .sempty{padding:14px 10px;text-align:center;font-size:11px;color:#9fb0c4}
   .sempty .shint{margin-top:6px;font-size:9px;color:#6b7f93}
 
@@ -1351,7 +1372,7 @@ body.cadmode #cadpgZoom button{border-radius:3px!important;background:#303942eF!
   </div>
 
   <div id="cadpgSearch">
-    <div class="hd"><span id="cadpgSearchCount">كل الأدوات</span><button id="cadpgSearchClose" title="إغلاق">✕</button></div>
+    <div class="hd"><span id="cadpgSearchCount">كل الأدوات</span><button id="cadpgManBtn" title="كتيب الأدوات" aria-label="كتيب الأدوات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.6A2.6 2.6 0 0 1 7.1 3H19.5v15.4H7.1A2.6 2.6 0 0 0 4.5 21z"/><path d="M4.5 18.4A2.6 2.6 0 0 1 7.1 15.8H19.5"/></svg></button><button id="cadpgSearchClose" title="إغلاق">✕</button></div>
     <div id="cadpgSearchList"></div>
   </div>
 
@@ -6677,8 +6698,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=510;
-var APP_TAG='w130';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=511;
+var APP_TAG='w131';   /* لافتة نسخة الويب بس — الرقم 423 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -9734,7 +9755,9 @@ function tiWire(title){
       var hit=null; try{ hit=window.__toolHelp?window.__toolHelp(title):null; }catch(e){ hit=null; }
       var okHead=!!hit && hit.src!=='MORE';
       ib.style.display=okHead?'block':'none';
-      ib.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); tiShow(title,null); };
+      ib.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation();
+        try{ if(window.__openManual && window.__openManual({name:title},null)) return; }catch(eM){}
+        tiShow(title,null); };
     }
     var body=document.getElementById('panelBody'); if(!body) return;
     var panelHelp=null; try{ panelHelp=window.__toolHelp?window.__toolHelp(title):null; }catch(e){ panelHelp=null; }
@@ -9775,6 +9798,7 @@ document.addEventListener('click',function(ev){
   var d=ev.target&&ev.target.closest?ev.target.closest('.tiDot'):null;
   if(!d) return;
   ev.preventDefault(); ev.stopPropagation();
+  try{ if(window.__openManual && window.__openManual({name:d.__tiName}, d.__tiOpener||null)) return; }catch(eM){}
   tiShow(d.__tiName, d.__tiOpener||null);
 },true);
 window.__tiOverlap=function(){
@@ -12172,7 +12196,9 @@ function featsPanel(){
 
 function morePanel(){
   openPanel('المزيد',
-    '<div class="card"><button class="primary" data-act="goAskAI">🤖 اسأل AI التطبيق — أي أداة فين وإزاي تستعملها</button>'
+    '<div class="card"><button class="primary" data-act="goManual">الكتيب — شرح كل أداة في التطبيق</button>'
+    +'<button data-act="manSearch" style="margin-top:6px">ابحث في الكتيب عن أي أداة</button></div>'
+    +'<div class="card"><button class="primary" data-act="goAskAI">🤖 اسأل AI التطبيق — أي أداة فين وإزاي تستعملها</button>'
     +'<button data-act="aiMiss" style="margin-top:6px">📋 أسئلة مش موجودة ('+(window.aiMissCount?window.aiMissCount():0)+')</button>'
     +'<button data-act="aiSettings" style="margin-top:6px">⚙ إعدادات المساعد والذكاء الاصطناعي</button></div>'
     +'<div class="card"><div class="small ar" style="margin-bottom:6px">أدوات</div>'+'<div class="row"><button onclick="document.getElementById(\'btnLisp\').click()">ليسب</button><button onclick="closePanel();window.catPanel(\'edit\')">تحرير</button><button onclick="document.getElementById(\'fileDxf\').click()">أضف رسمة</button><button onclick="document.getElementById(\'btnNum\').click();closePanel()">الترقيم</button></div><div class="row"><button onclick="closePanel();window.loadGridSample()">مثال شبكة إحداثيات</button></div></div>'+'<div class="card"><button class="primary" data-act="goSpecs">🗂 التخصصات</button>'
@@ -13746,6 +13772,8 @@ document.getElementById('panelBody').addEventListener('click',function(e){
   if(act==='specGo'){ return specGo(val); }
   if(act==='goSpecs'){ return specsPanel(); }
   if(act==='goPortfolio'){ return openPortfolio(); }
+  if(act==='goManual'){ return window.__openManual?window.__openManual({}):null; }
+  if(act==='manSearch'){ return window.__openManual?window.__openManual({focus:true}):null; }
   if(act==='chkUpd'){ return checkUpdateManual(); }
   if(act==='lvUp') return shiftLevels(1);
   if(act==='lvDown') return shiftLevels(-1);
@@ -15614,18 +15642,23 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
     var qq=String(q||'').trim();
     if(cnt) cnt.textContent = qq ? ('نتايج: '+qq+' — '+res.length) : ('كل الأدوات — '+res.length);
     if(!res.length){
-      list.innerHTML='<div class="sempty">مفيش أداة بالاسم ده<div class="shint">جرب: خط · دائرة · حديد · table · L</div></div>';
+      list.innerHTML='<div class="sempty">مفيش أداة بالاسم ده<div class="shint">جرب: خط · دائرة · حديد · table · L</div></div>'
+       + (qq?('<button class="srow manq" data-manq="'+esc(qq)+'"><span class="r1"><b>\u0627\u0628\u062d\u062b \u0641\u064a \u0627\u0644\u0643\u062a\u064a\u0628 \u0639\u0646 \u00ab'+esc(qq)+'\u00bb</b><i>Manual</i></span><span class="r2">\u0627\u0644\u0643\u062a\u064a\u0628 \u0641\u064a\u0647 '+MAN_TOTAL+' \u0623\u062f\u0627\u0629 \u0645\u0634\u0631\u0648\u062d\u0629 \u062e\u0637\u0648\u0629 \u0628\u062e\u0637\u0648\u0629</span></button>'):'');
       return;
     }
     var h='';
     for(var i=0;i<res.length;i++){
       var t=res[i], idx=TOOLS.indexOf(t);
       var al=(t.al||[]).join(' · ');
-      h+='<button class="srow'+(t.na?' na':'')+'" data-tool="'+idx+'">'
+      h+='<button class="srow hasman'+(t.na?' na':'')+'" data-tool="'+idx+'">'
        + '<span class="r1"><b>'+esc(t.ar)+'</b><i>'+esc(t.en||'')+'</i></span>'
        + '<span class="r2">'+esc(al)+'</span>'
        + (t.na?'<span class="tag">لسه مش موجودة</span>':'')
+       + '<span class="mgo" data-man="'+idx+'">اشرحها</span>'
        + '</button>';
+    }
+    if(qq){
+      h+='<button class="srow manq" data-manq="'+esc(qq)+'"><span class="r1"><b>\u0627\u0628\u062d\u062b \u0641\u064a \u0627\u0644\u0643\u062a\u064a\u0628 \u0639\u0646 \u00ab'+esc(qq)+'\u00bb</b><i>Manual</i></span></button>';
     }
     list.innerHTML=h;
   }
@@ -22236,7 +22269,8 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     return '<div class="ar" style="font-size:13px;line-height:1.9"><b>'+esc2(t.ar)+'</b>'+(t.en?' ('+esc2(t.en)+')':'')+'<br>'
       +(loc?'الموقع: <b>'+esc2(loc)+'</b><br>':'')+(hint?hint+'<br>':'')+how
       +((!hint&&!how)?'لسه مفيش شرح مفصل للأداة دي جوه البرنامج.':'')+'</div>'
-      +(t.run?'<button class="primary" onclick="window.__runTool('+best+')">افتحها</button>':'');
+      +(t.run?'<button class="primary" onclick="window.__runTool('+best+')">افتحها</button>':'')
+      +'<button data-man="'+best+'" style="margin-top:6px">الشرح الكامل في الكتيب</button>';
   };
   /* ===== «عايز أعمل كذا» ← الأمر المناسب (أوتوكاد) ===== */
   var XOP=[
@@ -26928,6 +26962,7 @@ body.cadmode{overflow:hidden!important;overscroll-behavior:none}
     });
     mo.observe(document.body,{attributes:true,attributeFilter:['class']});
     window.addEventListener('popstate',function(){
+      try{ if(window.__manClose && window.__manClose()) return; }catch(eM){}
       if(document.body.classList.contains('cadmode')) doExit();
     });
     window.addEventListener('resize',function(){ applySat(); cadLayout(); });
@@ -34437,6 +34472,131 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
     if((ev.ctrlKey||ev.metaKey) && k==='z'){ ev.preventDefault(); ev.stopPropagation(); popPoint(); }
   },true);
 })();
+</script>
+<script>
+
+/* ================= v511: كتيب PEGCAD جوه التطبيق (أوفلاين) =================
+   الكتيب ملف مستقل manual.html بيتحط جنب index.html (وفي assets جوه الـAPK)،
+   وبيتفتح هنا في طبقة كاملة فوق التطبيق. لو الملف مش موجود، التطبيق بيرجع
+   لشرح الأداة اللي جواه (tiShow) بدل ما يقف.
+   كل أداة في السجل ليها صفحة في الكتيب عن طريق MAN_MAP، واللي مش متطابق
+   بيفتح بحث الكتيب باسمه. */
+var MAN_FILE='manual.html';
+var MAN_TOTAL=278;
+var MAN_MAP={"خط":"line-0","line":"line-0","l":"line-0","بولي لاين":"polyline-1","polyline":"polyline-1","pl":"polyline-1","pline":"polyline-1","bl":"polyline-1","بولي":"polyline-1","دايره":"circle-2","circle":"circle-2","c":"circle-2","ci":"circle-2","قوس":"arc-3","arc":"arc-3","a":"arc-3","مستطيل":"rectangle-4","rectangle":"rectangle-4","rec":"rectangle-4","rectang":"rectangle-4","rect":"rectangle-4","مضلع":"polygon-5","polygon":"polygon-5","pol":"polygon-5","hex":"polygon-5","تحريك":"move-6","move":"move-6","m":"move-6","نسخ":"copy-7","copy":"copy-7","co":"copy-7","cp":"copy-7","تدوير":"rotate-8","rotate":"rotate-8","ro":"rotate-8","مراه":"mirror-9","mirror":"mirror-9","mi":"mirror-9","مقايس":"scale-10","scale":"scale-10","sc":"scale-10","حذف":"erase-11","erase":"erase-11","e":"erase-11","del":"erase-11","مسح":"erase-11","قص":"trim-12","trim":"trim-12","tr":"trim-12","تمديد":"extend-13","extend":"extend-13","ex":"extend-13","فيليه":"fillet-14","fillet":"fillet-14","f":"fillet-14","ازاحه موازيه":"offset-15","offset":"offset-15","o":"offset-15","ازاحه":"offset-15","نص":"text-16","text":"text-16","t":"text-16","txt":"text-16","mtext":"text-16","dt":"text-16","dtext":"text-16","mt":"text-16","بعد":"dimension-17","dimension":"dimension-17","dim":"dimension-17","dl":"dimension-17","dal":"dimension-17","dimaligned":"dimension-17","ترقيم":"numbering-18","numbering":"numbering-18","num":"numbering-18","number":"numbering-18","توقيع النقاط":"stakeout-19","توقيع نقاط":"stakeout-19","stakeout":"stakeout-19","stk":"stakeout-19","stake":"stakeout-19","توقيع":"stakeout-19","ازيموث":"stakeout-19","ادخال نقط csv gsi":"import-points-20","import points":"import-points-20","ادخال نقط":"import-points-20","نقط csv":"import-points-20","نقط gsi":"import-points-20","استيراد نقط":"import-points-20","استيراد نقاط":"import-points-20","تحميل نقط":"import-points-20","ملف نقط":"import-points-20","points":"import-points-20","import":"import-points-20","pts":"import-points-20","global point":"global-point-21","نقط عالميه":"global-point-21","تظبيط الرسمه":"global-point-21","تظبيط رسمه":"global-point-21","محاور الموقع":"global-point-21","محاور موقع":"global-point-21","اكس واي":"global-point-21","x 01":"global-point-21","y 01":"global-point-21","اكس 01":"global-point-21","globalpoint":"global-point-21","توجيه الرسمه":"global-point-21","توجيه رسمه":"global-point-21","احداثيات عالميه":"global-point-21","الميزانيه الشبكيه":"grid-levelling-22","ميزانيه شبكيه":"grid-levelling-22","grid levelling":"grid-levelling-22","شبكه مناسيب":"grid-levelling-22","ميزانيه":"grid-levelling-22","grid levels":"grid-levelling-22","earthwork":"grid-levelling-22","حفر وردم":"grid-levelling-22","حاسبه المناسيب":"levels-23","حاسبه مناسيب":"levels-23","levels":"levels-23","lvl":"levels-23","level":"levels-23","مناسيب":"levels-23","المناسيب":"levels-23","ميزان":"levels-23","كميات الحفر والردم":"volumes-24","كميات حفر والردم":"volumes-24","volumes":"volumes-24","vol":"volumes-24","volume":"volumes-24","كميات":"volumes-24","حفر":"volumes-24","ردم":"volumes-24","محطات وازاحات":"station-offset-25","station offset":"station-offset-25","sta":"station-offset-25","station":"station-offset-25","محطه":"station-offset-25","محور":"station-offset-25","المقاطع العرضيه":"cross-sections-26","مقاطع عرضيه":"cross-sections-26","cross sections":"cross-sections-26","xs":"cross-sections-26","xsec":"cross-sections-26","مقاطع":"cross-sections-26","صوره علي النقطه":"site-photo-27","صوره علي نقطه":"site-photo-27","site photo":"site-photo-27","ph":"site-photo-27","photo":"site-photo-27","صوره":"site-photo-27","صور الموقع":"photos-28","صور موقع":"photos-28","photos":"photos-28","phs":"photos-28","دمج":"join-29","join":"join-29","j":"join-29","شطف":"chamfer-30","chamfer":"chamfer-30","cha":"chamfer-30","بلوك":"block-31","block":"block-31","b":"block-31","تفكيك":"explode-32","explode":"explode-32","x":"explode-32","خصايص":"properties-33","properties":"properties-33","pr":"properties-33","mo":"properties-33","ch":"properties-33","props":"properties-33","qp":"properties-33","قايد":"multileader-34","multileader":"multileader-34","mleader":"multileader-34","le":"multileader-34","leader":"multileader-34","qleader":"multileader-34","mld":"multileader-34","جدول":"table-35","table":"table-35","tb":"table-35","منظور":"view-3d-36","view 3d":"view-3d-36","3d":"view-3d-36","view":"view-3d-36","v":"view-3d-36","3dorbit":"view-3d-36","3do":"view-3d-36","طبقات":"layers-37","layers":"layers-37","la":"layers-37","layer":"layers-37","nla":"layers-37","نقاط":"points-38","coord":"points-38","pt":"points-38","احداثيات نقطه":"id-point-39","id point":"id-point-39","id":"id-point-39","السطح والمناسيب":"surface-levels-40","سطح والمناسيب":"surface-levels-40","surface levels":"surface-levels-40","surf":"surface-levels-40","حصر المساحات":"area-takeoff-41","حصر مساحات":"area-takeoff-41","area takeoff":"area-takeoff-41","rooms":"area-takeoff-41","areatakeoff":"area-takeoff-41","takeoff":"area-takeoff-41","حصر الحديد":"bbs-42","حصر حديد":"bbs-42","bbs":"bbs-42","steel":"bbs-42","rebar":"bbs-42","ادوات الواجهات":"facade-43","ادوات واجهات":"facade-43","facade":"facade-43","الحاسبات":"calculators-44","حاسبات":"calculators-44","calculators":"calculators-44","calc":"calculators-44","calculator":"calculators-44","ملاحظات الموقع":"site-notes-45","ملاحظات موقع":"site-notes-45","site notes":"site-notes-45","note":"site-notes-45","notes":"site-notes-45","رسوماتي":"my-drawings-46","my drawings":"my-drawings-46","lib":"my-drawings-46","library":"my-drawings-46","القطاع العرضي":"cross-section-47","قطاع عرضي":"cross-section-47","cross section":"cross-section-47","sec":"cross-section-47","section":"cross-section-47","تصدير نقاط":"export-csv-48","export csv":"export-csv-48","csv":"export-csv-48","طباعه pdf":"print-plot-49","print plot":"print-plot-49","plot":"print-plot-49","print":"print-plot-49","pdf":"print-plot-49","استيراد pdf":"pdf-import-50","pdf import":"pdf-import-50","pdfimport":"pdf-import-50","pdfattach":"pdf-import-50","بلان pdf":"pdf-import-50","بلان بي دي اف":"pdf-import-50","مخطط pdf":"pdf-import-50","صوره png":"export-image-51","export image":"export-image-51","png":"export-image-51","img":"export-image-51","image":"export-image-51","ملف":"file-menu-52","file menu":"file-menu-52","file":"file-menu-52","exp":"file-menu-52","export":"file-menu-52","open":"file-menu-52","حفظ":"save-53","save":"save-53","sa":"save-53","saveas":"save-53","qsave":"save-53","ملاءمه":"zoom-fit-54","zoom fit":"zoom-fit-54","fit":"zoom-fit-54","ze":"zoom-fit-54","تكبير":"zoom-in-55","zoom in":"zoom-in-55","zi":"zoom-in-55","zoomin":"zoom-in-55","zoom":"zoom-in-55","تصغير":"zoom-out-56","zoom out":"zoom-out-56","zo":"zoom-out-56","zoomout":"zoom-out-56","تحريك العرض":"pan-57","تحريك عرض":"pan-57","pan":"pan-57","p":"pan-57","تراجع":"undo-58","undo":"undo-58","u":"undo-58","اعاده":"redo-59","redo":"redo-59","ctrl y":"redo-59","قياس":"measure-60","measure":"measure-60","di":"measure-60","dist":"measure-60","زاويه":"measure-60","قياس الزاويه":"measure-60","قياس زاويه":"measure-60","ادراج":"insert-61","insert":"insert-61","i":"insert-61","imp":"insert-61","تحديد":"select-62","select":"select-62","sel":"select-62","مخطط":"layout-63","layout":"layout-63","lo":"layout-63","اعدادات":"settings-64","settings":"settings-64","set":"settings-64","المزيد":"more-65","مزيد":"more-65","more":"more-65","مسح الكل":"clear-drawn-66","مسح كل":"clear-drawn-66","clear drawn":"clear-drawn-66","clear":"clear-drawn-66","new":"clear-drawn-66","التقاط":"snap-67","تقاط":"snap-67","snap":"snap-67","os":"snap-67","osnap":"snap-67","sn":"snap-67","تجميع":"collect-68","collect":"collect-68","ليسب":"lisp-69","lisp":"lisp-69","ap":"lisp-69","appload":"lisp-69","الاوامر":"commands-70","اوامر":"commands-70","commands":"commands-70","help":"commands-70","رجوع":"back-71","back":"back-71","exit":"back-71","quit":"back-71","close":"back-71","مصفوفه ثلاثيه الابعاد":"3d-array-72","مصفوفه ثلاثيه ابعاد":"3d-array-72","3d array":"3d-array-72","3a":"3d-array-72","3darray":"3d-array-72","وجه ثلاثي الابعاد":"3d-face-73","وجه ثلاثي ابعاد":"3d-face-73","3d face":"3d-face-73","3f":"3d-face-73","3dface":"3d-face-73","بولي لاين ثلاثي الابعاد":"3d-polyline-74","بولي لاين ثلاثي ابعاد":"3d-polyline-74","3d polyline":"3d-polyline-74","3p":"3d-polyline-74","3dpoly":"3d-polyline-74","مركز التصميم":"designcenter-75","مركز تصميم":"designcenter-75","designcenter":"designcenter-75","adc":"designcenter-75","adcenter":"designcenter-75","محاذاه":"align-76","align":"align-76","al":"align-76","مصفوفه":"array-77","array":"array-77","ar":"array-77","تعريف خاصيه":"attribute-definition-78","attribute definition":"attribute-definition-78","ate":"attribute-definition-78","attdef":"attribute-definition-78","at":"attribute-definition-78","حدود":"boundary-79","boundary":"boundary-79","bo":"boundary-79","تهشير":"hatch-80","hatch":"hatch-80","h":"hatch-80","bhatch":"hatch-80","تغيير خصايص":"change-properties-81","change properties":"change-properties-81","chprop":"change-properties-81","نقل لطابقه":"move-to-layer-82","move to layer":"move-to-layer-82","chlayer":"move-to-layer-82","layermove":"move-to-layer-82","laymch":"move-to-layer-82","laymach":"move-to-layer-82","تغيير":"change-83","change":"change-83","لون":"colour-84","colour":"colour-84","col":"colour-84","color":"colour-84","تعديل نص":"edit-text-86","edit text":"edit-text-86","ed":"edit-text-86","ddedit":"edit-text-86","مقابض":"grips-87","grips":"grips-87","gr":"grips-87","ddgrips":"grips-87","اوضاع الرسم":"draw-modes-88","اوضاع رسم":"draw-modes-88","draw modes":"draw-modes-88","rm":"draw-modes-88","ddrmodes":"draw-modes-88","محاور احداثيات":"ucs-89","ucs":"ucs-89","uc":"ucs-89","dducs":"ucs-89","احداثيات مسبقه":"ucs-preset-90","ucs preset":"ucs-preset-90","ucp":"ucs-preset-90","dducsp":"ucs-preset-90","نقطه النظر":"viewpoint-91","نقطه نظر":"viewpoint-91","viewpoint":"viewpoint-91","vp":"viewpoint-91","ddvpoint":"viewpoint-91","بعد زاوي":"angular-dimension-92","angular dimension":"angular-dimension-92","dan":"angular-dimension-92","dimangular":"angular-dimension-92","ابعاد من خط اساس":"baseline-dimension-93","baseline dimension":"baseline-dimension-93","dba":"baseline-dimension-93","dimbaseline":"baseline-dimension-93","علامه مركز":"center-mark-94","center mark":"center-mark-94","dce":"center-mark-94","dimcenter":"center-mark-94","ابعاد متتابعه":"continue-dimension-95","continue dimension":"continue-dimension-95","dco":"continue-dimension-95","dimcontinue":"continue-dimension-95","قطر":"diameter-dimension-96","diameter dimension":"diameter-dimension-96","ddi":"diameter-dimension-96","dimdiameter":"diameter-dimension-96","تعديل الابعاد":"dimension-edit-97","تعديل ابعاد":"dimension-edit-97","dimension edit":"dimension-edit-97","ded":"dimension-edit-97","dimedit":"dimension-edit-97","بعد احداثي":"ordinate-dimension-98","ordinate dimension":"ordinate-dimension-98","dor":"ordinate-dimension-98","dimordinate":"ordinate-dimension-98","تجاوز الابعاد":"dimension-override-99","تجاوز ابعاد":"dimension-override-99","dimension override":"dimension-override-99","dov":"dimension-override-99","dimoverride":"dimension-override-99","نصف قطر":"radius-dimension-100","radius dimension":"radius-dimension-100","dra":"radius-dimension-100","dimradius":"radius-dimension-100","نمط الابعاد":"dimension-style-101","نمط ابعاد":"dimension-style-101","dimension style":"dimension-style-101","dst":"dimension-style-101","dimstyle":"dimension-style-101","d":"dimension-style-101","dstyle":"dimension-style-101","تقسيم":"divide-102","divide":"divide-102","div":"divide-102","اتجاه النص":"text-orient-103","اتجاه نص":"text-orient-103","text orient":"text-orient-103","torient":"text-orient-103","tor":"text-orient-103","حلقه":"donut-104","donut":"donut-104","do":"donut-104","ترتيب الرسم":"draw-order-105","ترتيب رسم":"draw-order-105","draw order":"draw-order-105","dr":"draw-order-105","draworder":"draw-order-105","اعدادات الرسم":"drawing-settings-106","اعدادات رسم":"drawing-settings-106","drawing settings":"drawing-settings-106","ds":"drawing-settings-106","se":"drawing-settings-106","dsettings":"drawing-settings-106","عرض ديناميكي":"dynamic-view-107","dynamic view":"dynamic-view-107","dv":"dynamic-view-107","dview":"dynamic-view-107","قطع ناقص":"ellipse-108","ellipse":"ellipse-108","el":"ellipse-108","بثق":"extrude-109","extrude":"extrude-109","ext":"extrude-109","فلتر":"filter-110","filter":"filter-110","fi":"filter-110","مجموعه":"group-111","group":"group-111","g":"group-111","تعديل التهشير":"hatch-edit-112","تعديل تهشير":"hatch-edit-112","hatch edit":"hatch-edit-112","he":"hatch-edit-112","hatchedit":"hatch-edit-112","اخفاء الخطوط":"hide-113","اخفاء خطوط":"hide-113","hide":"hide-113","hi":"hide-113","صوره تحت الرسم":"image-114","صوره تحت رسم":"image-114","im":"image-114","iw":"image-114","قص الصوره":"image-clip-115","قص صوره":"image-clip-115","image clip":"image-clip-115","i l":"image-clip-115","imageclip":"image-clip-115","ip":"image-clip-115","ادراج كاين":"insert-object-116","insert object":"insert-object-116","io":"insert-object-116","insertobj":"insert-object-116","تداخل":"interfere-117","interfere":"interfere-117","inf":"interfere-117","تقاطع":"intersect-118","intersect":"intersect-118","in":"intersect-118","تطويل":"lengthen-119","lengthen":"lengthen-119","len":"lengthen-119","بيانات العنصر":"list-120","بيانات عنصر":"list-120","list":"list-120","li":"list-120","مقياس الخطوط":"line-type-scale-121","مقياس خطوط":"line-type-scale-121","line type scale":"line-type-scale-121","lts":"line-type-scale-121","ltscale":"line-type-scale-121","سماكه الخط":"line-weight-122","سماكه خط":"line-weight-122","line weight":"line-weight-122","lw":"line-weight-122","lweight":"line-weight-122","نسخ الخصايص":"match-properties-123","نسخ خصايص":"match-properties-123","match properties":"match-properties-123","ma":"match-properties-123","matchprop":"match-properties-123","مساحه الموديل":"model-space-124","مساحه موديل":"model-space-124","model space":"model-space-124","ms":"model-space-124","mspace":"model-space-124","منافذ العرض":"viewports-125","منافذ عرض":"viewports-125","viewports":"viewports-125","mv":"viewports-125","mview":"viewports-125","خيارات":"options-126","options":"options-126","op":"options-126","لصق صوره او مرجع":"paste-special-127","paste special":"paste-special-127","pa":"paste-special-127","pastespec":"paste-special-127","توحيد البولي لاين":"polyline-join-128","توحيد بولي لاين":"polyline-join-128","polyline join":"polyline-join-128","pe":"polyline-join-128","pedit":"polyline-join-128","نقطه":"point-129","point":"point-129","po":"point-129","معاينه الطباعه":"preview-130","معاينه طباعه":"preview-130","preview":"preview-130","pre":"preview-130","مساحه الورقه":"paper-space-131","مساحه ورقه":"paper-space-131","paper space":"paper-space-131","ps":"paper-space-131","pspace":"paper-space-131","تنظيف الطبقات":"purge-132","تنظيف طبقات":"purge-132","purge":"purge-132","pu":"purge-132","تنضيف الشاشه":"redraw-133","تنضيف شاشه":"redraw-133","redraw":"redraw-133","r":"redraw-133","rd":"redraw-133","اعاده رسم الكل":"redraw-all-134","اعاده رسم كل":"redraw-all-134","redraw all":"redraw-all-134","ra":"redraw-all-134","redrawall":"redraw-all-134","اعاده توليد":"regen-135","regen":"regen-135","re":"regen-135","اعاده توليد الكل":"regen-all-136","اعاده توليد كل":"regen-all-136","regen all":"regen-all-136","rea":"regen-all-136","regenall":"regen-all-136","منطقه":"region-137","region":"region-137","reg":"region-137","اعاده تسميه طبقه":"rename-138","rename":"rename-138","ren":"rename-138","تقرير الرسم":"plot-report-141","تقرير رسم":"plot-report-141","plot report":"plot-report-141","rpr":"plot-report-141","rprrep":"plot-report-141","سكربت":"script-142","script":"script-142","scr":"script-142","متغيرات":"set-variable-143","set variable":"set-variable-143","setvar":"set-variable-143","تظليل":"shade-144","shade":"shade-144","sha":"shade-144","تدقيق النصوص":"spell-146","تدقيق نصوص":"spell-146","spell":"spell-146","sp":"spell-146","خط منحني":"spline-147","spline":"spline-147","spl":"spline-147","تعديل المنحني":"spline-edit-148","تعديل منحني":"spline-edit-148","spline edit":"spline-edit-148","spe":"spline-edit-148","splinedit":"spline-edit-148","شد":"stretch-149","stretch":"stretch-149","s":"stretch-149","نمط النص":"text-style-150","نمط نص":"text-style-150","text style":"text-style-150","st":"text-style-150","style":"text-style-150","طرح":"subtract-151","subtract":"subtract-151","su":"subtract-151","معايره الشاشه":"tablet-152","معايره شاشه":"tablet-152","tablet":"tablet-152","ta":"tablet-152","سماكه":"thickness-153","thickness":"thickness-153","th":"thickness-153","وضع البلاطات":"tilemode-154","وضع بلاطات":"tilemode-154","tilemode":"tilemode-154","ti":"tilemode-154","شريط الادوات":"toolbar-155","شريط ادوات":"toolbar-155","toolbar":"toolbar-155","to":"toolbar-155","طاره":"torus-156","torus":"torus-156","اتحاد":"union-157","union":"union-157","uni":"union-157","الوحدات":"units-158","وحدات":"units-158","units":"units-158","un":"units-158","تصدير dxf":"write-block-159","write block":"write-block-159","w":"write-block-159","wblock":"write-block-159","dxfout":"write-block-159","اسفين":"wedge-160","wedge":"wedge-160","we":"wedge-160","ارفاق مرجع":"xattach-161","xattach":"xattach-161","xa":"xattach-161","ربط مرجع":"xbind-162","xbind":"xbind-162","xb":"xbind-162","قص مرجع":"xclip-163","xclip":"xclip-163","xc":"xclip-163","خط لا نهايي":"xline-164","xline":"xline-164","xl":"xline-164","مرجع خارجي":"xref-165","xref":"xref-165","xr":"xref-165","er":"xref-165","مستكشف الرسمه":"project-explorer-166","مستكشف رسمه":"project-explorer-166","project explorer":"project-explorer-166","projectexplorer":"project-explorer-166","مستكشف":"project-explorer-166","تصحيح الترافيرس":"traverse-adjustment-167","تصحيح ترافيرس":"traverse-adjustment-167","traverse adjustment":"traverse-adjustment-167","tadj":"traverse-adjustment-167","bowditch":"traverse-adjustment-167","ترافيرس":"traverse-adjustment-167","ترافريس":"traverse-adjustment-167","تصحيح الترافريس":"traverse-adjustment-167","تصحيح ترافريس":"traverse-adjustment-167","الترافيرس":"traverse-168","traverse":"traverse-168","ترافيرس من النقط":"traverse-from-points-169","ترافيرس من نقط":"traverse-from-points-169","traverse from points":"traverse-from-points-169","travpts":"traverse-from-points-169","قفل ترافيرس":"traverse-from-points-169","تقفيل ترافيرس":"traverse-from-points-169","ريبورت ترافيرس":"traverse-from-points-169","traverse report":"traverse-from-points-169","نقط من الرسمه":"points-from-drawing-170","نقط من رسمه":"points-from-drawing-170","points from drawing":"points-from-drawing-170","ptfromdwg":"points-from-drawing-170","تحويل النقط":"points-from-drawing-170","تحويل نقط":"points-from-drawing-170","نقط مساحيه":"points-from-drawing-170","cogo points":"points-from-drawing-170","تحليل السطح":"surface-analysis-171","تحليل سطح":"surface-analysis-171","surface analysis":"surface-analysis-171","surfanal":"surface-analysis-171","analysis":"surface-analysis-171","breaklines":"breaklines-172","جدول النقط":"point-table-173","جدول نقط":"point-table-173","point table":"point-table-173","pttable":"point-table-173","بروفايل من بولي لاين":"profile-from-polyline-174","profile from polyline":"profile-from-polyline-174","profpoly":"profile-from-polyline-174","profilepoly":"profile-from-polyline-174","المقطع الطولي":"profile-175","مقطع طولي":"profile-175","profile":"profile-175","prof":"profile-175","جدول كميات بالطبقات":"qto-by-layers-176","qto by layers":"qto-by-layers-176","qto":"qto-by-layers-176","تقرير كميات كامل":"quantities-report-177","quantities report":"quantities-report-177","qrep":"quantities-report-177","حصر الكانات":"stirrups-178","حصر كانات":"stirrups-178","stirrups":"stirrups-178","stirrup":"stirrups-178","الكسوات والاعمده":"facade-calc-179","كسوات والاعمده":"facade-calc-179","facade calc":"facade-calc-179","facadecalc":"facade-calc-179","مكتبه العناصر":"blocks-library-180","مكتبه عناصر":"blocks-library-180","blocks library":"blocks-library-180","archlib":"blocks-library-180","مقارنه رسمتين":"compare-drawings-181","compare drawings":"compare-drawings-181","cmp":"compare-drawings-181","مقارنه ملفين":"compare-files-182","compare files":"compare-files-182","cmpfiles":"compare-files-182","لوحه الطباعه":"print-sheet-183","لوحه طباعه":"print-sheet-183","print sheet":"print-sheet-183","sheet":"print-sheet-183","اله حاسبه":"calculator-184","ه حاسبه":"calculator-184","محرر نصوص":"text-editor-185","text editor":"text-editor-185","notepad":"text-editor-185","editor":"text-editor-185","خط مميز":"feature-line-186","feature line":"feature-line-186","fl":"feature-line-186","featureline":"feature-line-186","التقاطعات":"intersections-187","تقاطعات":"intersections-187","intersections":"intersections-187","int":"intersections-187","شبكه مواسير":"pipe-network-188","pipe network":"pipe-network-188","pipe":"pipe-network-188","مقطع نموذجي":"assembly-189","assembly":"assembly-189","asm":"assembly-189","corridor":"corridor-190","corr":"corridor-190","منحني المحور":"curve-191","منحني محور":"curve-191","curve":"curve-191","خط بزاويه ومسافه":"cogo-192","cogo":"cogo-192","تسميه المحطات":"station-labels-193","تسميه محطات":"station-labels-193","station labels":"station-labels-193","stl":"station-labels-193","تسميه الاضلاع":"segment-labels-194","تسميه اضلاع":"segment-labels-194","segment labels":"segment-labels-194","seglabel":"segment-labels-194","sides":"segment-labels-194","بحث في الرسمه":"find-in-drawing-195","بحث في رسمه":"find-in-drawing-195","find in drawing":"find-in-drawing-195","find":"find-in-drawing-195","findin":"find-in-drawing-195","شبكه احداثيات":"site-grid-sample-196","site grid sample":"site-grid-sample-196","grid":"site-grid-sample-196","sitegrid":"site-grid-sample-196","جريد":"site-grid-sample-196","بعد سريع":"quick-dimension-197","quick dimension":"quick-dimension-197","qdim":"quick-dimension-197","رسم حوايط":"mline-wall-198","mline wall":"mline-wall-198","mline":"mline-wall-198","ml":"mline-wall-198","مصفوفه مستطيله":"rectangular-array-199","rectangular array":"rectangular-array-199","arrayrect":"rectangular-array-199","arr":"rectangular-array-199","مصفوفه دايريه":"polar-array-200","polar array":"polar-array-200","arraypolar":"polar-array-200","تعديل مصفوفه":"edit-array-201","edit array":"edit-array-201","arrayedit":"edit-array-201","كتابه المساحه":"area-label-202","كتابه مساحه":"area-label-202","area label":"area-label-202","arealabel":"area-label-202","areatext":"area-label-202","yqarea":"area-label-202","aa":"area-label-202","area":"area-label-202","توزيع علي مسار":"array-path-203","array path":"array-path-203","arraypath":"array-path-203","arp":"array-path-203","بعد خطي":"linear-dimension-204","linear dimension":"linear-dimension-204","dli":"linear-dimension-204","dimlinear":"linear-dimension-204","طول القوس":"arc-length-dimension-205","طول قوس":"arc-length-dimension-205","arc length dimension":"arc-length-dimension-205","dar":"arc-length-dimension-205","dimarc":"arc-length-dimension-205","بعد مكسور":"jogged-dimension-206","jogged dimension":"jogged-dimension-206","djo":"jogged-dimension-206","dimjogged":"jogged-dimension-206","فحص الرسمه":"audit-207","فحص رسمه":"audit-207","audit":"audit-207","au":"audit-207","كسر خط":"break-208","break":"break-208","brk":"break-208","br":"break-208","عكس اتجاه":"reverse-209","reverse":"reverse-209","revpl":"reverse-209","ازاله التكرار":"overkill-210","ازاله تكرار":"overkill-210","overkill":"overkill-210","ovk":"overkill-210","شعاع لا نهايي":"ray-211","ray":"ray-211","سحابه تعديل":"revision-cloud-212","revision cloud":"revision-cloud-212","revc":"revision-cloud-212","revcloud":"revision-cloud-212","انعكاس النص":"mirrtext-213","انعكاس نص":"mirrtext-213","mirrtext":"mirrtext-213","نوع الخط":"linetype-214","نوع خط":"linetype-214","linetype":"linetype-214","lt":"linetype-214","خصايص العنصر":"mass-properties-215","خصايص عنصر":"mass-properties-215","mass properties":"mass-properties-215","mass":"mass-properties-215","massprop":"mass-properties-215","massproperties":"mass-properties-215","تشغيل طبقه":"layer-on-216","layer on":"layer-on-216","layon":"layer-on-216","قفل طبقه":"layer-lock-217","layer lock":"layer-lock-217","layl":"layer-lock-217","laylck":"layer-lock-217","فتح طبقه":"layer-unlock-218","layer unlock":"layer-unlock-218","layu":"layer-unlock-218","layulk":"layer-unlock-218","تشغيل كل الطبقات":"layer-thaw-all-219","تشغيل كل طبقات":"layer-thaw-all-219","layer thaw all":"layer-thaw-all-219","laythw":"layer-thaw-all-219","طبقه سابقه":"layer-previous-220","layer previous":"layer-previous-220","layerp":"layer-previous-220","تكبير نافذه":"zoom-window-221","zoom window":"zoom-window-221","zw":"zoom-window-221","zoomw":"zoom-window-221","z":"zoom-window-221","تكبير سابق":"zoom-previous-222","zoom previous":"zoom-previous-222","zps":"zoom-previous-222","zp":"zoom-previous-222","مسقط افقي":"plan-view-223","plan view":"plan-view-223","plan":"plan-view-223","تبديل الالتقاط":"osnap-toggle-224","تبديل التقاط":"osnap-toggle-224","osnap toggle":"osnap-toggle-224","f3":"osnap-toggle-224","osmode":"osnap-toggle-224","تبديل الشبكه":"grid-toggle-225","تبديل شبكه":"grid-toggle-225","grid toggle":"grid-toggle-225","f7":"grid-toggle-225","centerline":"centerline-226","cl":"centerline-226","تغيير حاله النص":"change-text-case-227","تغيير حاله نص":"change-text-case-227","change text case":"change-text-case-227","tcase":"change-text-case-227","changecase":"change-text-case-227","شد متعدد":"stretch-multiple-228","stretch multiple":"stretch-multiple-228","stretchmulti":"stretch-multiple-228","smulti":"stretch-multiple-228","توزيع متساوي":"align-space-229","align space":"align-space-229","alignspace":"align-space-229","aspace":"align-space-229","نقل نسخ تدوير":"move-copy-rotate-230","move copy rotate":"move-copy-rotate-230","mocoro":"move-copy-rotate-230","قايد سهم":"leader-231","ادوات الابعاد":"dimension-tools-232","ادوات ابعاد":"dimension-tools-232","dimension tools":"dimension-tools-232","dimtools":"dimension-tools-232","قايمه الاوامر":"f2-233","قايمه اوامر":"f2-233","f2":"f2-233","cmdlist":"f2-233","التقاط 3d":"f4-234","تقاط 3d":"f4-234","f4":"f4-234","osnap3d":"f4-234","مستوي الايزو":"f5-235","مستوي ايزو":"f5-235","f5":"f5-235","isoplane":"f5-235","ucs ديناميكي":"f6-236","f6":"f6-236","ducs":"f6-236","تتبع الالتقاط":"f11-237","تتبع التقاط":"f11-237","f11":"f11-237","otrack":"f11-237","طريقه تعديل النص":"dtexted-238","طريقه تعديل نص":"dtexted-238","dtexted":"dtexted-238","textedit":"dtexted-238","نمط النقطه":"ddptype-239","نمط نقطه":"ddptype-239","ddptype":"ddptype-239","ptstyle":"ddptype-239","pttype":"ddptype-239","point style":"ddptype-239","pointstyle":"ddptype-239","تشغيل الطبقات":"layon-240","تشغيل طبقات":"layon-240","اطفاء الطبقه":"layoff-241","اطفاء طبقه":"layoff-241","layoff":"layoff-241","اظهار كل الطبقات":"laythw-242","اظهار كل طبقات":"laythw-242","تجميد الطبقه":"layfrz-243","تجميد طبقه":"layfrz-243","layfrz":"layfrz-243","قفل الطبقه":"laylck-244","فك قفل الطبقه":"layulk-245","فك قفل طبقه":"layulk-245","تحويل للطبقه الحاليه":"laycur-246","تحويل للطبقه حاليه":"laycur-246","laycur":"laycur-246","خلي طبقه العنصر حاليه":"laymcur-247","خلي طبقه عنصر حاليه":"laymcur-247","laymcur":"laymcur-247","نقل لطبقه تانيه":"laymch-248","عزل الطبقه":"layiso-249","عزل طبقه":"layiso-249","layiso":"layiso-249","الغاء العزل":"layuniso-250","غاء عزل":"layuniso-250","layuniso":"layuniso-250","تراجع حاله الطبقات":"layerp-251","تراجع حاله طبقات":"layerp-251","ادخال ديناميكي":"f12-252","f12":"f12-252","dynmode":"f12-252","محاور":"grid-axes-253","grid axes":"grid-axes-253","gridaxes":"grid-axes-253","axes":"grid-axes-253","zxw":"grid-axes-253","شبكه محاور":"grid-axes-253","اورثو":"ortho-254","ortho":"ortho-254","f8":"ortho-254","تتبع قطبي":"polar-255","polar":"polar-255","f10":"polar-255","فك المجموعه":"ungroup-256","فك مجموعه":"ungroup-256","ungroup":"ungroup-256","ug":"ungroup-256","تعديل البلوك":"edit-block-257","تعديل بلوك":"edit-block-257","edit block":"edit-block-257","be":"edit-block-257","bedit":"edit-block-257","نمط العرض":"visual-styles-258","نمط عرض":"visual-styles-258","visual styles":"visual-styles-258","vs":"visual-styles-258","vscurrent":"visual-styles-258","الطبقه الحاليه":"make-current-259","طبقه حاليه":"make-current-259","make current":"make-current-259","layer off":"layer-off-260","match layer":"move-to-layer-82","توزيع نقط":"measure-interval-262","measure interval":"measure-interval-262","me":"measure-interval-262","measureint":"measure-interval-262","فحص جوده الرسم":"x-qa","drawing qa check":"x-qa","تعديل اسماء الطبقات":"x-rename-layers","rename layers":"x-rename-layers","جدول الميزان level book":"x-lvlbook","level book":"x-lvlbook","كانت السكه":"x-railcant","rail cant":"x-railcant","نصف قطر من وتر":"x-railrad","radius from chord":"x-railrad","مسار رحلات":"x-transitgo","transit run":"x-transitgo","landxml":"x-lxml","landxml export":"x-lxml","لوحه جديده":"x-sheetnew","new sheet":"x-sheetnew","تسويه":"x-grade","grading":"x-grade","مساحات":"x-parcel","parcel":"x-parcel","مجسم 3d والحصر":"x-m3","3d massing take off":"x-m3","القمر الصناعي":"x-sat","satellite view":"x-sat","التخصصات":"x-specs","disciplines":"x-specs","اسال ai التطبيق":"x-ai","in app assistant":"x-ai","اعدادات المساعد والذكاء الاصطناعي":"x-ai-settings","assistant settings":"x-ai-settings","تصدير نقاط gsi":"x-gsi","export gsi":"x-gsi","مميزات الابلكيشن":"x-feats","app features":"x-feats","احدث نسخه":"x-update","check update":"x-update","البورتفوليو بتاعي":"x-portfolio","portfolio":"x-portfolio"};
+var manOv=null, manFrame=null, manReady=false, manHist=false, manTimer=null, manOpener=null, manName='', manPend=null;
+
+function manTarget(name){
+  var s=String(name==null?'':name).trim();
+  if(!s) return null;
+  try{
+    var k=tiNorm(s); if(k&&MAN_MAP[k]) return {id:MAN_MAP[k]};
+    var b=tiBare(s); if(b&&MAN_MAP[b]) return {id:MAN_MAP[b]};
+  }catch(e){}
+  return {q:s};
+}
+function manHashOf(t){
+  if(!t) return '';
+  if(t.id) return '#'+t.id;
+  if(t.q) return '#q='+encodeURIComponent(t.q);
+  return '';
+}
+function manPost(m){
+  try{ if(manFrame&&manFrame.contentWindow) manFrame.contentWindow.postMessage(m,'*'); }catch(e){}
+}
+function manLoaded(){
+  manReady=true;
+  var ld=document.getElementById('manLoad'); if(ld) ld.style.display='none';
+  try{ clearTimeout(manTimer); }catch(e){}
+  if(manPend){ var t=manPend; manPend=null; manPost({dsokyManual:'go',target:String(t||'').replace(/^#/,'')}); }
+}
+window.addEventListener('message',function(e){
+  var d=e.data;
+  if(!d||typeof d!=='object'||!d.dsokyManual) return;
+  if(d.dsokyManual==='ready') manLoaded();
+});
+function manRemove(){
+  try{ clearTimeout(manTimer); }catch(e){}
+  if(manOv){ try{ manOv.parentNode.removeChild(manOv); }catch(e){} }
+  manOv=null; manFrame=null; manReady=false; manPend=null; manName='';
+}
+function manClose(fromBack){
+  var had=!!manOv;
+  manRemove();
+  if(!fromBack && had && manHist){ try{ window.history.back(); }catch(e){} }
+}
+window.__manClose=function(){
+  if(manOv){ manRemove(); if(manHist){ manHist=false; return true; } return true; }
+  if(manHist){ manHist=false; return true; }
+  return false;
+};
+function manShowLoading(){
+  var b=document.getElementById('manBody'); if(!b) return;
+  var old=document.getElementById('manLoad'); if(old) old.parentNode.removeChild(old);
+  var d=document.createElement('div'); d.id='manLoad'; d.textContent='بيفتح الكتيب…';
+  b.appendChild(d);
+}
+function openManual(spec, opener){
+  try{
+    spec=spec||{};
+    var tgt=null, hash='';
+    if(spec.id) tgt={id:spec.id};
+    else if(spec.q) tgt={q:spec.q};
+    else if(spec.name) tgt=manTarget(spec.name);
+    hash=manHashOf(tgt);
+    if(manOv && manFrame){
+      manOpener=opener||manOpener;
+      if(manReady) manPost({dsokyManual:'go',target:hash?hash.slice(1):''});
+      else { manPend=hash?hash.slice(1):''; }
+      return true;
+    }
+    manOpener=opener||null;
+    manName=(spec.name||spec.q||'')+'';
+    var d=document.createElement('div'); d.id='manOv';
+    var bar=document.createElement('div'); bar.id='manBar';
+    var t=document.createElement('div'); t.className='mt'; t.textContent='كتيب PEGCAD';
+    var bRun=document.createElement('button'); bRun.id='manRun'; bRun.type='button'; bRun.textContent='افتح الأداة';
+    bRun.style.display=manOpener?'inline-block':'none';
+    bRun.onclick=function(){ var o=manOpener; manClose(false); try{ if(o&&o.click) o.click(); }catch(e){} };
+    var bX=document.createElement('button'); bX.id='manX'; bX.type='button'; bX.textContent='✕'; bX.setAttribute('aria-label','رجوع للرسمة');
+    bX.onclick=function(){ manClose(false); };
+    bar.appendChild(t); bar.appendChild(bRun); bar.appendChild(bX);
+    var body=document.createElement('div'); body.id='manBody';
+    var f=document.createElement('iframe'); f.id='manFrame'; f.setAttribute('title','كتيب PEGCAD');
+    f.src=MAN_FILE+hash;
+    body.appendChild(f);
+    d.appendChild(bar); d.appendChild(body);
+    document.body.appendChild(d);
+    manOv=d; manFrame=f; manReady=false;
+    manShowLoading();
+    manHist=false;
+    try{ window.history.pushState({dsokyManual:1},''); manHist=true; }catch(e){ manHist=false; }
+    try{ clearTimeout(manTimer); }catch(e){}
+    manTimer=setTimeout(function(){
+      if(manReady) return;
+      var nm=manName, op=manOpener;
+      manClose(true);
+      try{ toast('الكتيب مش موجود في النسخة دي — ده الشرح السريع'); }catch(e){}
+      try{ if(nm) tiShow(nm, op||null); }catch(e){}
+    },5000);
+    return true;
+  }catch(e){ return false; }
+}
+window.__openManual=openManual;
+/* ⓘ الأداة في هيدر البحث + «اشرحها» في النتايج */
+document.addEventListener('click',function(ev){
+  var g=ev.target&&ev.target.closest?ev.target.closest('[data-man],[data-manq],#cadpgManBtn'):null;
+  if(!g) return;
+  ev.preventDefault(); ev.stopPropagation();
+  if(g.id==='cadpgManBtn'){ openManual({}); return; }
+  var mq=g.getAttribute('data-manq');
+  if(mq!=null){ openManual({q:mq}); return; }
+  var mi=g.getAttribute('data-man');
+  var list=window.__DSOKY_TOOLS||[];
+  var t=(mi!=null&&list[Number(mi)])?list[Number(mi)]:null;
+  openManual(t?{name:t.ar}:{}, null);
+},true);
+
 </script>
 </body>
 
