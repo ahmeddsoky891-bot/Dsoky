@@ -1,4 +1,4 @@
-# PEGCAD (Dsoky Surveyor)
+# Dsoky Surveyor (formerly PEGCAD)
 
 > Mobile AutoCAD and surveying app for Android: opens DXF/DWG drawings on site, measures distance/angle/coordinates, imports total-station point files, adjusts traverses, levels, 3D massing, satellite overlay, AutoLISP. By Ahmed El-Desouky (أحمد الدسوقي).
 
