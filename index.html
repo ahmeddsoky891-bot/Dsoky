@@ -7207,11 +7207,30 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=519;
-var APP_TAG='w139';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=521;
+var APP_TAG='w141';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
-try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
+try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
+/* ===== v520: وضع المطوّر المخفي — 7 ضغطات على رقم النسخة ===== */
+var DSOKY_DEV_KEY='dsoky_dev';
+function dsokyDev(){ try{ return localStorage.getItem(DSOKY_DEV_KEY)==='1'; }catch(e){ return false; } }
+window.dsokyDev=dsokyDev;
+try{
+  document.addEventListener('DOMContentLoaded',function(){
+    var vt=document.getElementById('verTap'); if(!vt || vt.__devTaps) return; vt.__devTaps=1;
+    var n=0,t=0;
+    vt.addEventListener('click',function(){
+      var now=Date.now(); if(now-t>3000) n=0; t=now; n++;
+      if(n>=7){
+        n=0;
+        try{ if(dsokyDev()) localStorage.removeItem(DSOKY_DEV_KEY); else localStorage.setItem(DSOKY_DEV_KEY,'1'); }catch(e){}
+        try{ toast(dsokyDev()?'وضع المطوّر اتفتح':'وضع المطوّر اتقفل'); }catch(e){}
+        if(dsokyDev()){ try{ window.aiMissPanel&&window.aiMissPanel(); }catch(e){} }
+      }
+    },true);
+  });
+}catch(e){}
 function showUpdateBar(L,force){
   try{
     if(document.getElementById('updBar')) return;
@@ -12656,7 +12675,6 @@ function featsPanel(){
     'اسأل AI التطبيق: اكتب أو اتكلم بالعامية، وهو يقولك الأداة فين ويفتحها لك على طول',
     'قاموس مصطلحات: يفهم القايم والوتد والثابتة والليفل والكوتة واللاير والبلوك والبلوت وغيرها',
     'يشرح معنى أي مصطلح بالعامية ويقولك الأداة اللي بتعمله',
-    'أسئلة مش موجودة: بيسجّل كل سؤال ملقاش له إجابة عشان نضيفه',
     'زرار 🎤: تتكلم بدل ما تكتب (محرك الموبايل، أو محرك داخلي بدون جوجل)'
   ],'#a5e6a5');
   h+=grp('Civil 3D جوه التطبيق',[
@@ -12764,7 +12782,7 @@ function morePanel(){
     '<div class="card"><button class="primary" data-act="goManual">الكتيب — شرح كل أداة في التطبيق</button>'
     +'<button data-act="manSearch" style="margin-top:6px">ابحث في الكتيب عن أي أداة</button></div>'
     +'<div class="card"><button class="primary" data-act="goAskAI">🤖 اسأل AI التطبيق — أي أداة فين وإزاي تستعملها</button>'
-    +'<button data-act="aiMiss" style="margin-top:6px">📋 أسئلة مش موجودة ('+(window.aiMissCount?window.aiMissCount():0)+')</button>'
+    +(window.dsokyDev&&window.dsokyDev()?'<button data-act="aiMiss" style="margin-top:6px">📋 أسئلة مش موجودة ('+(window.aiMissCount?window.aiMissCount():0)+')</button>':'')
     +'<button data-act="aiSettings" style="margin-top:6px">⚙ إعدادات المساعد والذكاء الاصطناعي</button></div>'
     +'<div class="card"><div class="small ar" style="margin-bottom:6px">أدوات</div>'+'<div class="row"><button onclick="document.getElementById(\'btnLisp\').click()">ليسب</button><button onclick="closePanel();window.catPanel(\'edit\')">تحرير</button><button onclick="document.getElementById(\'fileDxf\').click()">أضف رسمة</button><button onclick="document.getElementById(\'btnNum\').click();closePanel()">الترقيم</button></div><div class="row"><button onclick="closePanel();window.loadGridSample()">مثال شبكة إحداثيات</button></div></div>'+'<div class="card"><button class="primary" data-act="goSpecs">🗂 التخصصات</button>'
    +'<button data-act="goLayers">🗂 الطبقات</button>'
@@ -23291,7 +23309,7 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
       +'<textarea id="aiQ" placeholder="مثال: فين أداة الترقيم؟ / إزاي أطبع الرسمة بمقياس؟" style="height:74px"></textarea>'
       +'<div class="row" style="margin-top:6px"><button class="primary" data-act="aiAsk" data-keep="1">اسأل</button><button data-act="aiVoice" data-keep="1">🎤 اتكلم</button><button data-act="aiVoiceStop" data-keep="1" style="display:none">⏹ خلاص</button><button data-act="aiVoiceCancel" data-keep="1" class="danger" style="display:none">✖ إلغاء</button><button data-act="aiClear" data-keep="1">مسح</button></div>'
       +'<div class="row" style="margin-top:6px"><button data-act="aiSettings" style="font-size:11px">⚙ إعدادات المساعد</button>'
-      +'<button data-act="aiMiss" style="font-size:11px">📋 أسئلة مش موجودة ('+(window.aiMissCount?window.aiMissCount():0)+')</button></div>'
+      +(window.dsokyDev&&window.dsokyDev()?'<button data-act="aiMiss" style="font-size:11px">📋 أسئلة مش موجودة ('+(window.aiMissCount?window.aiMissCount():0)+')</button>':'')+'</div>'
       +'</div>'
       +'<div id="aiA" class="card"><div class="small ar">مفيش سؤال لسه. اكتب فوق ودوس «اسأل».</div></div>';
     try{ openPanel('اسأل AI التطبيق',h); }catch(e){}
@@ -23574,6 +23592,88 @@ window.__docs={list:function(){ return DOCS; },open:docOpen,close:docClose,newDo
     .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
     .replace(/[^\w\u0600-\u06FF]+/g,' ').replace(/\s+/g,' ').trim()
     .split(' ').map(function(w){ w=(window.__EGY_SYN&&window.__EGY_SYN[w])||w; return w.replace(/^ال/,''); }).join(' '); }
+  /* ===== v520: عتبة الثقة — المساعد ما يخمّنش «أقرب أداة» لو السؤال برة معرفته ===== */
+  var QSTOP2={'في':1,'من':1,'علي':1,'على':1,'عن':1,'بين':1,'الي':1,'الى':1,'مع':1,'بعد':1,'قبل':1,'نوع':1,'جزء':1,'حاجه':1,'حاجة':1,'ازاي':1,'كيف':1,'فين':1,'ايه':1,'هو':1,'هي':1,'ده':1,'دي':1,'دا':1,'عايز':1,'عاوز':1,'ممكن':1,'اللي':1,'التي':1,'the':1,'to':1,'a':1,'an':1,'is':1,'it':1,'of':1,'in':1,'on':1,'for':1,'how':1,'what':1,'where':1,'i':1,'do':1,'you':1,'me':1,'my':1,'and':1,'with':1,'this':1,'that':1,'can':1};
+  var DOMEXTRA=('اداه اداة ادوات أدوات زرار زراير شاشه شاشة قايمه قايمة تاب تابات خيار خيارات اعدادات اعداد إعدادات رقم ارقام أرقام ترقيم اوفست offset مقياس مقياسات طباعه طباعة اطبع اطبعها بلوت plot print ثابته ثابتة قمر صناعي ساتلايت satellite حفظ احفظ سيف save تصدير استيراد ليسب lisp مجسم بلوك block هاتش hatch ديمنشن dimension ابعاد ترقيم نقطه منسوب مناسيب ميزان ليفل level توتال مساحه مساحة حصر كميات حفر ردم خرسانه خرسانة حديد تسليح طبقه طبقة لاير layer رسم رسمه قياس زاويه زاوية ميل سطح كنتور بروفايل مقطع قطاع محور احداثي احداثيات تكبير تصغير زوم قوس دايره دائرة مستطيل نص فيليه شطف مرايا روتيت سكيل نسخ تحريك تراجع الغاء تكرار عمود قايم واجهه واجهة كلادينج زجاج مبنى دور سلم سقف اساس عزل شبكه شبكة مواسير كوريدور سامبل اسمبلي ليدر شيت pdf csv dxf dwg').split(/\s+/).filter(Boolean);
+  var DOMV=null;
+  function kbNorm(x){ try{ if(window.KBENG&&window.KBENG.norm) return window.KBENG.norm(String(x||'')); }catch(e){} return nrm(x); }
+  function kbStem(x){ try{ if(window.KBENG&&window.KBENG.stem) return window.KBENG.stem(String(x||'')); }catch(e){} return String(x||''); }
+  function domVocab(){
+    if(DOMV) return DOMV;
+    DOMV={};
+    function add(w){ w=kbNorm(w); if(!w||w.length<2) return; DOMV[w]=1; DOMV[kbStem(w)]=1; }
+    try{ (window.__DSOKY_TOOLS||[]).forEach(function(t){ [t.ar,t.en].concat(t.al||[]).concat([t.kw||'']).join(' ').split(/\s+/).forEach(add); }); }catch(e){}
+    DOMEXTRA.forEach(add);
+    return DOMV;
+  }
+  function kbTopScore(t){
+    try{
+      var rk=window.KBENG.rank(window.KB_IDX,kbNorm(t),window.KB_SYN,6);
+      var c=(rk&&rk.cands&&rk.cands[0])||null; return c?c.score:0;
+    }catch(e){ return 0; }
+  }
+  function toolNameHit(t){
+    var qn=' '+kbNorm(t)+' ', hit=null;
+    try{
+      (window.__DSOKY_TOOLS||[]).forEach(function(tt){
+        if(hit) return;
+        [tt.ar,tt.en].concat(tt.al||[]).forEach(function(nm){ var k=kbNorm(nm); if(k&&k.length>=4&&qn.indexOf(' '+k+' ')>=0) hit=tt; });
+      });
+    }catch(e){}
+    return hit;
+  }
+  function domHas(V,w){
+    if(V[w]||V[kbStem(w)]) return true;
+    if(w.length<3) return false;
+    for(var k in V){ if(k.length>=3 && (w.indexOf(k)>=0 || k.indexOf(w)>=0)) return true; }
+    return false;
+  }
+  window.__qConf=function(t){
+    var tk=kbNorm(t).split(' ').filter(function(w){ return w&&w.length>1&&!QSTOP2[w]; });
+    var V=domVocab(), dom=0;
+    tk.forEach(function(w){ if(domHas(V,w)) dom++; });
+    var kb=Math.round(kbTopScore(t)), tn=toolNameHit(t);
+    return {dom:dom, words:tk.length, kb:kb, tool:tn?tn.ar:null, ok:(!!tn)||(dom>=1&&kb>=30)||kb>=85};
+  };
+  var QFU=/^(اشرح|اشرحلي|اشرحها|اشرحه|اشرحهالي|فهمني|فهمهالي|وضح|وضحلي|وضحها|طيب|كمل|وبعدين|وكمان|افتحها|افتحه|هاتها|هاته|ليه|مش فاهم|الخطوه اللي بعدها|الخطوة اللي بعدها|يعني|لا|لأ|مش|غلط|قصدي|تمام|ايوه|اه|اوك|ok|شكرا|تسلم)(\s|$)/;
+  window.__qGate=function(t){
+    var s=String(t||'').trim(); if(!s) return true;
+    var n=kbNorm(s), words=n.split(' ').filter(Boolean);
+    if(words.length<=3 && QFU.test(n)) return true;
+    if(window.__dsTopic && words.length<=2) return true;
+    var c;
+    try{ c=window.__qConf(s); }catch(e){ return true; }
+    /* مسألة ميزان/مناسيب فيها أرقام: سيبها للمحرك */
+    if(/(منسوب|مناسيب|ميزان|ليفل|\bBS\b|\bFS\b|\bHI\b)/i.test(s) && /[0-9\u0660-\u0669]/.test(s)) return true;
+    return c.ok;
+  };
+  function missSuggest(t){
+    var tk=kbNorm(t).split(' ').filter(function(w){ return w&&w.length>1&&!QSTOP2[w]; });
+    var T=window.__DSOKY_TOOLS||[], out=[];
+    for(var i=0;i<T.length;i++){
+      var tt=T[i], tx=kbNorm([tt.ar,tt.en].concat(tt.al||[]).concat([tt.kw||'']).join(' ')), sc=0;
+      for(var k=0;k<tk.length;k++){ if(tk[k].length>=3 && tx.indexOf(tk[k])>=0) sc++; }
+      if(sc>0) out.push({i:i,ar:tt.ar,sc:sc});
+    }
+    out.sort(function(a,b){ return b.sc-a.sc; });
+    return out.slice(0,3);
+  }
+  window.__missAnswer=function(t){
+    try{ window.__missLog(t); }catch(e){}
+    var near=missSuggest(t);
+    var h='<div class="ar" style="font-size:13px;line-height:1.9"><b>مش لاقي إجابة للسؤال ده في معرفة التطبيق.</b><br>'
+      +'المساعد بيرد من معرفة التطبيق والخطوات الهندسية بس، ومش بيخمّن أقرب أداة.</div>';
+    if(near.length){
+      h+='<div class="small ar" style="margin-top:8px;color:#8fb2cf">يمكن تقصد واحدة من دول — اقتراح، مش إجابة:</div>';
+      near.forEach(function(x){
+        var loc=''; try{ loc=window.__locOf?window.__locOf(x.ar):''; }catch(e){}
+        h+='<div class="row" style="margin-top:4px;align-items:center"><button onclick="try{window.__runTool('+x.i+')}catch(e){}">'+esc(x.ar)+'</button>'
+          +(loc?'<span class="small ar" style="color:#8fb2cf">'+esc(loc)+'</span>':'')+'</div>';
+      });
+    }
+    h+='<div class="small ar" style="margin-top:8px;color:#8fb2cf">أو اكتب اسم الأداة نفسها («فين الترقيم»)، أو خطوة («ازاي اطبع بمقياس»)، أو مصطلح («يعني ايه اوفست»).</div>';
+    return h;
+  };
   function save(){ try{ localStorage.setItem(KEY, JSON.stringify(LOG.slice(-40))); }catch(e){} }
   var SKEY='pegcad_chat_sessions', VIEW=null;
   function sessions(){ try{ return JSON.parse(localStorage.getItem(SKEY)||'[]'); }catch(e){ return []; } }
@@ -24528,9 +24628,11 @@ try{ if(typeof module!=='undefined' && module.exports) module.exports={lNrm,cont
   }
   /* ===== أسئلة برة الهندسة: تروح للموديل زيه زي شات جي بي تي ===== */
   function generalAnswer(t){
-    try{ window.__missLog(t||window.__lastQ); }catch(e){}
-    return '<div class="ar" style="font-size:13px;line-height:1.9"><b>مش لاقي إجابة للسؤال ده في التطبيق.</b><br>'
-      +'المساعد شغال على معرفة التطبيق والخطوات الهندسية بس، من غير ذكاء اصطناعي خارجي.<br>'
+    var _q=String(t||window.__lastQ||'');
+    if(window.__missAnswer){ try{ return window.__missAnswer(_q); }catch(e){} }
+    try{ window.__missLog(_q); }catch(e){}
+    return '<div class="ar" style="font-size:13px;line-height:1.9"><b>مش لاقي إجابة للسؤال ده في معرفة التطبيق.</b><br>'
+      +'المساعد بيرد من معرفة التطبيق والخطوات الهندسية بس، ومش بيخمّن أقرب أداة.<br>'
       +'جرّب: اسم أداة («فين الترقيم»)، خطوة («ازاي اطبع بمقياس»)، مصطلح («يعني ايه اوفست»)، أو ابعت صورة الشاشة.</div>';
   }
   /* ===== معرفة الإعدادات والمفتاح واللغة ===== */
@@ -24707,6 +24809,11 @@ try{ if(typeof module!=='undefined' && module.exports) module.exports={lNrm,cont
           if(_tx0){ window.__lastGuide=1; return _tx0; }
         }
       }catch(e){}
+      /* ===== v520: عتبة الثقة — مفيش تخمين لأقرب أداة ===== */
+      if(!window.__qGate(t)){
+        G={i:-1,s:0}; CTX.q=t; window.__lastGuide=1;
+        return generalAnswer(t);
+      }
       /* المعرفة المشتركة الأول: الإجابة المضبوطة أهم من كارت أداة عام */
       try{
         var kf=window.__kbFind?window.__kbFind(t):null;
@@ -25040,7 +25147,7 @@ try{ if(typeof module!=='undefined' && module.exports) module.exports={lNrm,cont
       +'<button data-act="chatClear" data-keep="1">مسح البيانات</button>'
       +'<button data-act="chatHistory" data-keep="1">المحادثة القديمة</button>'
       +'<button data-act="chatPick" data-keep="1">📎 صورة/فيديو</button>'
-      +'<button data-act="aiMiss" data-keep="1">📋 أسئلة ناقصة ('+(window.aiMissCount?window.aiMissCount():0)+')</button>'
+      +(window.dsokyDev&&window.dsokyDev()?'<button data-act="aiMiss" data-keep="1">📋 أسئلة ناقصة ('+(window.aiMissCount?window.aiMissCount():0)+')</button>':'')
       +'</div>'
       +'<div id="chatLog"></div>'
       +'<div id="chatBar">'
