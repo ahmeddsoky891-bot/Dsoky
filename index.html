@@ -1547,13 +1547,23 @@ html[lang]:not([lang="ar"]) button,html[lang]:not([lang="ar"]) .card,html[lang]:
   window.appOk=function(t,m,o){ show(t,m,Object.assign({ok:true,ms:4000},o||{})); };
   window.appInfo=function(t,m,o){ show(t,m,Object.assign({info:true,stay:true},o||{})); };
   window.appErrHide=hide;
+  /* v518: أي كلام عن السيرفس وركر (فشل تحميل sw.js وأمثاله) مابيوصلش للشاشة —
+     ده شغل داخلي للمتصفح ومش خطأ في التطبيق. */
+  function swNoise(m,src2){
+    var t=String(m||'')+' '+String(src2||'');
+    return /(?:^|[\s\/"'])sw\.js(?:[\s?"'#]|$)/i.test(t) || /service\s*worker/i.test(t) || /serviceworker/i.test(t);
+  }
+  window.dsokySwNoise=swNoise;
   window.onerror=function(m,src2,l,c){
     try{ console.log('JS ERR',m,l); }catch(e){}
+    if(swNoise(m,src2)) return false;
     show('خطأ في التشغيل','الكود وقف عند سطر '+l+': '+m,{ms:12000});
     return false;
   };
   window.addEventListener('unhandledrejection',function(e){
-    show('خطأ في التشغيل',String((e.reason&&e.reason.message)||e.reason||''),{ms:12000});
+    var mm=String((e.reason&&e.reason.message)||e.reason||'');
+    if(swNoise(mm,'')) return;
+    show('خطأ في التشغيل',mm,{ms:12000});
   });
 })();
 </script>
@@ -7197,8 +7207,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=517;
-var APP_TAG='w137';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=518;
+var APP_TAG='w138';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', appVerLabel()+' · '); }); }catch(e){}
@@ -18248,28 +18258,37 @@ window.__dwgConv=function(ab){
     if(window.dsokyGoApk) window.dsokyGoApk(); else location.href='download.html';
   });
   window.addEventListener('load', function(){ setTimeout(gateShow, 350); });
-  /* v517·w137: السيرفس وركر بيتسجّل على طول (مش مستني load) وبنطلب منه يحمّل نسخة أوفلاين
-     فورًا، عشان التطبيق يفتح من غير نت من أول مرة. لو النسخة موجودة مش بيتعمل أي حاجة. */
-  if('serviceWorker' in navigator){
+  /* v518·w138: تسجيل السيرفس وركر بهدوء وبس:
+     · مش بنحاول أصلاً والنت مقطوع (مفيش تحميل sw.js من غير نت = مفيش رسالة حمرا).
+     · لو هو مسجل وبيتحكم في الصفحة، مش بنسجله تاني ولا بنعمل update مع كل فتحة.
+     · أي خطأ في التسجيل أو التحديث بيتكتم تمامًا.
+     · جوه نسخة الأندرويد (window.Android) مفيش سيرفس وركر خالص — كل حاجة محلية. */
+  if('serviceWorker' in navigator && !window.Android){
     (function(){
-      function dsokyWarm(){
-        try{
+      function quiet(fn){ try{ return fn(); }catch(e){ return null; } }
+      function warm(){
+        quiet(function(){
           if(navigator.onLine===false) return;
           navigator.serviceWorker.ready.then(function(reg){
             var w = reg.active || reg.waiting || reg.installing;
             if(w && w.postMessage) w.postMessage({type:'DSOKY_WARM'});
           }).catch(function(){});
-        }catch(e){}
+        });
       }
-      window.dsokyWarm=dsokyWarm;
-      try{
-        navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(reg){
-          try{ reg.update(); }catch(e){}
-          try{ setInterval(function(){ reg.update(); },1800000); }catch(e){}
-          dsokyWarm(); setTimeout(dsokyWarm, 4000); setTimeout(dsokyWarm, 15000);
-          document.addEventListener('visibilitychange', function(){ if(!document.hidden) dsokyWarm(); });
-        }).catch(function(){});
-      }catch(e){}
+      window.dsokyWarm=warm;
+      function boot(){
+        quiet(function(){
+          if(navigator.onLine===false) return;                          /* مفيش نت: مفيش محاولة */
+          if(navigator.serviceWorker.controller){ warm(); return; }     /* مسجل وبيتحكم: مفيش تسجيل تاني */
+          navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(reg){
+            quiet(function(){ reg.update(); });
+            warm(); setTimeout(warm,4000); setTimeout(warm,15000);
+          }).catch(function(){});
+        });
+      }
+      boot();
+      quiet(function(){ window.addEventListener('online', function(){ boot(); warm(); }); });
+      quiet(function(){ document.addEventListener('visibilitychange', function(){ if(!document.hidden && navigator.onLine!==false) warm(); }); });
     })();
   }
   /* ---- تحديث النسخة: إشعار + تنظيف كاش ---- */
