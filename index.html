@@ -84,6 +84,7 @@ window.__dsokyEndPickFlow=function(){
   try{ var pb=document.getElementById('pickbar'); if(pb) pb.style.display='none'; }catch(e){}
   try{ var lb=document.getElementById('lispBar'); if(lb){ lb.style.display='none'; lb.innerHTML=''; } }catch(e){}
   __pfoT=0; __pfoV=false;
+  try{ if(typeof hideLoupe==='function') hideLoupe(); }catch(e){}
   try{ if(typeof draw==='function') draw(); }catch(e){}
 };
 try{ window.__dsokyEndPickFlow=window.__dsokyEndPickFlow; }catch(e5){}
@@ -6018,7 +6019,12 @@ try{
       var w=toWorld(pc[0]-r.left, pc[1]-r.top);
       if(!w || !isFinite(w[0]) || !isFinite(w[1])) return;
       var pm=window.__pickMark;
-      window.__pickMark={x:w[0],y:w[1],centre:!!(pm&&pm.centre),label:(pm?pm.label:undefined)};
+      /* نفس النقطة المسنّبة اللي التطبيق هياخدها — عشان العدسة والصليب على نفس المكان بالظبط */
+      var _pt=null;
+      try{ var _sp=(typeof applySnap==='function')?applySnap(w[0],w[1]):null; if(_sp && isFinite(_sp[0]) && isFinite(_sp[1])) _pt=_sp; }catch(eS){}
+      if(!_pt) _pt=w;
+      window.__pickMark={x:_pt[0],y:_pt[1],centre:!!(pm&&pm.centre),label:(pm?pm.label:undefined)};
+      try{ if(typeof showLoupe==='function') showLoupe(e.clientX, e.clientY, _pt[0], _pt[1]); }catch(eL){}
       if(typeof schedDraw==='function') schedDraw(); else draw();
     }catch(e2){}
   }
@@ -6066,6 +6072,7 @@ cv.addEventListener('pointermove',e=>{
 });
 cv.addEventListener('pointerup',e=>{
   if(window.__measDrag){ try{ measDragEnd(); }catch(q){} return; }
+  try{ if(typeof pickFlowOn==='function' && pickFlowOn() && typeof hideLoupe==='function') hideLoupe(); }catch(eU){}
   if(window.__gripDrag){ try{ gripEnd(); }catch(q){} return; }
   dragging=false; loupeOn=false; hideLoupe();
   var __holdOK=window.__measHoldReady; window.__measHoldReady=false;
@@ -7358,8 +7365,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=527;
-var APP_TAG='w147';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=528;
+var APP_TAG='w148';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -22373,6 +22380,7 @@ window.__lispFix=fixParens;
         try{ window.__pickMark=null; }catch(e){}
         d.style.display='none'; d.innerHTML='';
         try{ if(window.__dsokyEndPickFlow) window.__dsokyEndPickFlow(); }catch(e2){}
+        try{ if(typeof hideLoupe==='function') hideLoupe(); }catch(e3){}
       }
       cv.addEventListener('pointerdown',dn,true); cv.addEventListener('pointermove',mv,true); cv.addEventListener('pointerup',up,true);
       okBtn.onclick=function(){ if(!cand) return; var v=cand; try{ if(window.__pickListAdd) window.__pickListAdd(v); }catch(eL2){} clean(); res(v); };
