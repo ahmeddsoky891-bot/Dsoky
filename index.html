@@ -7207,8 +7207,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=521;
-var APP_TAG='w141';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=522;
+var APP_TAG='w142';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -14572,6 +14572,19 @@ document.getElementById('btnSnap').addEventListener('click',function(e){
 document.getElementById('btnSnap').classList.add('on');
 
 var LISP_KEY='dsoky_lisp_v1';
+/* v522: اسم الأمر جوه الكود — بيقبل حروف صغيرة وكبيرة، وبيرجع null لو مفيش أمر */
+function lispCmdName(code){
+  var m=String(code||'').match(/\(defun\s+c:([^\s\)]+)/i);
+  return m?(m[1]||'').toUpperCase():null;
+}
+function lispMsgSet(msg,ok){
+  try{
+    var m=document.getElementById('lispMsg'); if(!m) return;
+    m.textContent=msg;
+    m.style.color=ok?'#7ee0a2':'#ff6b6b';
+    m.style.fontWeight='700';
+  }catch(e){}
+}
 function lispLoad(){
   try{
     var raw=localStorage.getItem(LISP_KEY);
@@ -14589,7 +14602,7 @@ function lispEditCancel(){
   lispEditIdx=-1;
   var b=document.getElementById('lispSave'); if(b) b.textContent='حفظ';
   var m=document.getElementById('lispMsg');
-  if(m) m.textContent='الصق كود الليسب هنا واحفظه — بيتخزن على الموبايل وتقدر تنسخه أي وقت';
+  if(m){ m.textContent='الصق كود الليسب هنا واحفظه — بيتخزن على الموبايل وتقدر تنسخه أي وقت'; m.style.color=''; m.style.fontWeight=''; }
 }
 function lispEditStart(i){
   var a=lispLoad(); if(!a[i]) return;
@@ -14610,6 +14623,7 @@ function lispRender(){
   a.forEach(function(it,i){
     var d=document.createElement('div'); d.className='lispItem';
     var nm=document.createElement('div'); nm.className='nm'; nm.textContent=it.name;
+    if(!lispCmdName(it.code)){ nm.textContent=it.name+' ⚠ ناقص'; nm.style.color='#ff6b6b'; }
     var e=document.createElement('button'); e.textContent='تعديل';
     e.addEventListener('click',function(){ lispEditStart(i); });
     var c=document.createElement('button'); c.textContent='نسخ';
@@ -14630,6 +14644,8 @@ function lispRunShow(){
   var r=document.getElementById('lispRunRow'); if(r) r.style.display='flex';
 }
 function lispStart(code){
+  /* v522: مفيش أمر جوه الكود = مفيش تشغيل، ورسالة واضحة بدل السكوت */
+  if(!lispCmdName(code)){ toast('الليسب ده ناقص — امسحه والصق الكود تاني'); lispMsgSet('الليسب ده ناقص — امسحه والصق الكود تاني',false); return; }
   document.getElementById('lisppanel').classList.remove('open');
   document.getElementById('btnLisp').classList.remove('on');
   document.getElementById('lispIn').value=code;
@@ -14654,7 +14670,8 @@ function lispPick(){
   var h='<div class="card">';
   a.forEach(function(it,i){
     var nm=String(it.name||('ليسب '+(i+1))).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    h+='<button class="primary" data-lisp="'+i+'" style="margin-bottom:6px;width:100%">'+nm+'</button>';
+    var _br=!lispCmdName(it.code);
+    h+='<button class="primary" data-lisp="'+i+'" style="margin-bottom:6px;width:100%'+(_br?';background:#3a1f24;border:1px solid #6b2b33;color:#ff9aa2':'')+'">'+nm+(_br?' ⚠ ناقص':'')+'</button>';
   });
   h+='</div>';
   openPanel('اختار الليسب',h);
@@ -14662,8 +14679,11 @@ function lispPick(){
   Array.prototype.forEach.call(bs,function(b){
     b.addEventListener('click',function(){
       var i=parseInt(b.getAttribute('data-lisp'),10);
+      if(!a[i]) return;
+      /* v522: لو الليسب ناقص من غير أمر، منقفلش البانل — نقول للمستخدم يمسحه */
+      if(!lispCmdName(a[i].code)){ toast('الليسب ده ناقص — امسحه والصق الكود تاني'); return; }
       closePanel();
-      if(a[i]) lispStart(a[i].code);
+      lispStart(a[i].code);
     });
   });
 }
@@ -14688,8 +14708,8 @@ document.getElementById('btnLisp').addEventListener('click', function(){
       var code=String(rd.result||'').trim();
       if(!code){ toast('الملف فاضي'); return; }
       var a=lispLoad();
-      var m=code.match(/\(defun\s+c:([^\s\)]+)/i);
-      var nm=m?m[1]:(f.name.replace(/\.(lsp|lisp|txt)$/i,'')||('ليسب '+(a.length+1)));
+      var _cn=lispCmdName(code);
+      var nm=_cn?(''+_cn):(f.name.replace(/\.(lsp|lisp|txt)$/i,'')||('ليسب '+(a.length+1)));
       var k=-1;
       for(var j=0;j<a.length;j++){ if(a[j].name===nm){ k=j; break; } }
       var rec={name:nm, code:code, ts:Date.now(), file:f.name};
@@ -14714,24 +14734,27 @@ document.getElementById('btnLisp').addEventListener('click', function(){
 
 document.getElementById('lispSave').addEventListener('click', function(){
   var t=document.getElementById('lispIn').value.trim();
-  if(!t){ toast('الصق الكود الأول'); return; }
+  if(!t){ lispMsgSet('الصق الكود الأول',false); toast('الصق الكود الأول'); return; }
+  /* v522: الكود اللي مفيهوش (defun c:NAME) ميتحفظش خالص — بدل ما يتحفظ باسم «ليسب N» ويفضل ميتشغّلش */
+  var cmd=lispCmdName(t);
+  if(!cmd){ lispMsgSet('الكود ناقص — مفيش أمر فيه. اتأكد إنك لصقت الكود كله',false); toast('الكود ناقص — مفيش أمر فيه'); return; }
   var a=lispLoad();
-  var m=t.match(/\(defun\s+c:([^\s\)]+)/i);
-  var nm=(m?m[1]:('ليسب '+(a.length+1)));
+  var nm=cmd;
   var wasEdit=(lispEditIdx>=0);
   if(wasEdit && a[lispEditIdx]){
     nm=a[lispEditIdx].name;
     a[lispEditIdx]={name:nm, code:t, ts:Date.now()};
   } else {
     var k=-1;
-    for(var j=0;j<a.length;j++){ if(a[j].name===nm){ k=j; break; } }
+    for(var j=0;j<a.length;j++){ if(String(a[j].name||'').toUpperCase()===nm){ k=j; break; } }
     if(k>=0){ a[k]={name:nm, code:t, ts:Date.now()}; wasEdit=true; }
     else a.push({name:nm, code:t, ts:Date.now()});
   }
   lispSaveAll(a);
   document.getElementById('lispIn').value='';
   lispEditCancel();
-  lispRender(); lispRunShow(); toast(wasEdit?'اتحدث':'اتحفظ');
+  lispMsgSet((wasEdit?'اتحدث باسم ':'اتحفظ باسم ')+nm,true);
+  lispRender(); lispRunShow(); toast((wasEdit?'اتحدث باسم ':'اتحفظ باسم ')+nm);
 });
 document.getElementById('lispCopy').addEventListener('click', function(){
   var t=document.getElementById('lispIn').value.trim();
