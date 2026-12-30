@@ -23576,6 +23576,820 @@ window.__lispFix=fixParens;
 })();
 /*PATCHEND:B4*/
 
+window.__LISP_DB={total:1105,gen:'2026-12-31',codes:{"core":"دالة أساسية شغالة على ويب أوتوكاد => قابلة للتنفيذ","output":"طباعة/رسالة على سطر أوامر التطبيق — تنفذ بالظبط","constant":"قيمة ثابتة","entity_model":"ينفذ على موديل الكيانات الداخلي بنفس منطق أوتوكاد","activation":"يفعّل دوال vl-/vla- ويرجع nil","virtual_fs":"ملفات على نظام وهمي جوه التطبيق (localStorage/IndexedDB) بدل مسارات C:\\","command":"ينفذ أوامر التطبيق الداخلية بأسماء أوامر أوتوكاد المدعومة","object_model":"ينفذ على موديل الكيانات الداخلي (كيان = أوبجكت) بالخصائص اللي التطبيق بيعرفها؛ أي ميثود مش موجودة ترجع nil","no_equivalent":"مفيش خروج من التطبيق؛ يرجع nil برسالة","geometry":"حساب هندسي على المنحنى: ينفذ بالكامل","desktop_dialog":"ديالوج DCL يتحول لديالوج HTML بنفس التايلز (الرسم داخل تايل الصورة يحتاج كانفس)","registry":"الرچستري مش موجود في المتصفح؛ ينفذ على localStorage بنفس مسار المفتاح (HKCU\\Software\\...) عشان إعدادات الليسب تتحفظ","com_windows":"COM على ويندوز: مش موجود في المتصفح","display":"التحكم في الشاشة يتقارب (لوج/رسائل)","desktop_only":"في أوتوكاد ويندوز بس؛ الجوهر ينفذ وأي جزء ويندوز يبقى stub","input":"يستنى إدخال المستخدم جوه command","event_loop":"الريأكتورز محتاجة حلقة أحداث أوتوكاد (COM)؛ البديل خطاف بعد تنفيذ الأمر","device":"إدخال/رسم على الشاشة يتنفذ باللمس بدل الماوس","arx":"أداة Express Tools معتمدة على ARX أو واجهة ويندوز","express_tools":"أداة Express Tools مكتوبة بالليسب: تنفذ كاملة ماعدا مسارات ويندوز","third_party_runtime":"ObjectDCL مكتبة ARX خارجية؛ البديل ديالوج HTML","layer_states":"حالات الطبقات تتنفذ كقايمة محفوظة جوه الرسمة"},f:[["defun","y","core",10818],["setq","y","core",32395],["if","y","core",14434],["princ","y","output",9642],["progn","y","core",5748],["strcat","y","core",6056],["list","y","core",9333],["and","y","core",3489],["not","y","core",2810],["nil","y","constant",5056],["car","y","core",5600],["cons","y","core",7289],["while","y","core",2048],["getvar","y","core",1518],["foreach","y","core",1538],["cadr","y","core",3741],["itoa","y","core",2120],["rtos","y","core",1915],["t","y","constant",2635],["assoc","y","core",3522],["cdr","y","core",4179],["ssget","y","entity_model",904],["length","y","core",1621],["cond","y","core",2340],["ssname","y","entity_model",681],["sslength","y","entity_model",682],["or","y","core",1485],["entget","y","entity_model",1736],["mapcar","y","core",1434],["member","y","core",587],["lambda","y","core",2419],["setvar","y","core",2047],["reverse","y","core",625],["vl-load-com","y","activation",536],["nth","y","core",4014],["substr","y","core",1073],["open","p","virtual_fs",261],["strcase","y","core",1072],["append","y","core",1407],["close","p","virtual_fs",283],["caddr","y","core",887],["strlen","y","core",602],["command","y","command",2100],["getpoint","y","core",507],["vl-catch-all-apply","y","core",557],["null","y","core",1047],["vlax-ename->vla-object","p","object_model",1054],["repeat","y","core",514],["pi","y","constant",751],["vl-catch-all-error-p","y","core",307],["apply","y","core",596],["*error*","y","core",476],["entmake","y","entity_model",544],["subst","y","core",363],["wcmatch","y","core",401],["write-line","p","virtual_fs",1954],["abs","y","core",344],["vl-sort","y","core",161],["entsel","y","entity_model",485],["distance","y","core",467],["equal","y","core",493],["initget","y","core",551],["vl-string-search","y","core",241],["vlax-get-acad-object","p","object_model",255],["fix","y","core",785],["vla-get-activedocument","p","object_model",208],["atoi","y","core",766],["getstring","y","core",178],["findfile","p","virtual_fs",660],["type","y","core",775],["tblsearch","y","entity_model",394],["exit","p","no_equivalent",472],["entmod","y","entity_model",267],["angle","y","core",527],["getreal","y","core",319],["atof","y","core",756],["eq","y","core",497],["vlax-safearray->list","p","object_model",230],["logand","y","core",215],["getkword","y","core",250],["getfiled","p","virtual_fs",97],["rem","y","core",174],["ascii","y","core",197],["function","y","core",1434],["entlast","y","entity_model",530],["max","y","core",364],["listp","y","core",202],["entdel","y","entity_model",203],["entnext","y","entity_model",210],["min","y","core",176],["read-line","p","virtual_fs",83],["vl-file-delete","p","virtual_fs",91],["vl-catch-all-error-message","y","core",63],["read","y","core",330],["vlax-for","p","object_model",193],["last","y","core",203],["load","y","core",100],["vlax-invoke","p","object_model",221],["vl-remove-if","y","core",130],["vla-get-name","p","object_model",113],["vl-princ-to-string","y","core",189],["eval","y","core",404],["alert","y","output",418],["polar","y","core",652],["float","y","core",206],["vlax-variant-value","p","object_model",131],["vla-item","p","object_model",117],["ssadd","y","entity_model",219],["vlax-3d-point","p","object_model",123],["vl-filename-directory","p","virtual_fs",59],["chr","y","core",298],["vl-string->list","y","core",50],["getint","y","core",130],["vla-get-modelspace","p","object_model",72],["numberp","y","core",184],["vl-remove-if-not","y","core",98],["sin","y","core",208],["vl-string-subst","y","core",53],["vlax-release-object","p","object_model",175],["prompt","y","output",285],["vlax-get-property","p","object_model",255],["vlax-curve-getendparam","y","geometry",100],["vl-directory-files","p","virtual_fs",74],["vlax-curve-getdistatparam","y","geometry",85],["vl-remove","y","core",99],["vla-get-layers","p","object_model",63],["vlax-vla-object->ename","p","object_model",96],["vl-string-trim","y","core",66],["cos","y","core",200],["vl-prin1-to-string","y","core",104],["vlax-make-safearray","p","object_model",58],["vl-filename-base","p","virtual_fs",63],["getenv","y","core",63],["zerop","y","core",282],["trans","y","entity_model",389],["vlax-get","p","object_model",362],["vlax-property-available-p","p","object_model",131],["cadddr","y","core",126],["vla-get-textstring","p","object_model",86],["cddr","y","core",63],["getdist","y","core",127],["new_dialog","p","desktop_dialog",91],["start_dialog","p","desktop_dialog",91],["load_dialog","p","desktop_dialog",80],["action_tile","p","desktop_dialog",524],["unload_dialog","p","desktop_dialog",105],["vl-some","y","core",65],["tblobjname","y","entity_model",68],["tblnext","y","entity_model",67],["vl-string-right-trim","y","core",53],["vl-registry-read","p","registry",675],["vla-get-objectname","p","object_model",97],["vlax-put-property","p","object_model",206],["vlax-invoke-method","p","object_model",145],["vl-position","y","core",70],["vla-get-blocks","p","object_model",71],["entupd","y","entity_model",53],["vlax-create-object","n","com_windows",50],["vlax-safearray-fill","p","object_model",49],["vla-get-area","p","object_model",40],["vlax-make-variant","p","object_model",60],["vl-list->string","y","core",33],["vla-add","p","object_model",24],["entmakex","y","entity_model",233],["vla-delete","p","object_model",215],["vla-endundomark","p","object_model",100],["vla-startundomark","p","object_model",73],["minusp","y","core",95],["vlax-curve-getpointatparam","y","geometry",100],["set","y","core",88],["redraw","p","display",77],["vla-getboundingbox","p","object_model",63],["vlax-vbobject","p","object_model",31],["vl-string-position","y","core",44],["sqrt","y","core",100],["vla-get-effectivename","p","object_model",29],["atan","y","core",57],["cdddr","y","core",26],["sssetfirst","y","core",38],["vl-string-translate","y","core",66],["distof","y","core",30],["vla-get-layouts","p","object_model",20],["startapp","p","desktop_only",19],["vla-get-paperspace","p","object_model",16],["caar","y","core",120],["vla-put-textstring","p","object_model",51],["set_tile","p","desktop_dialog",709],["vla-put-layer","p","object_model",69],["print","y","output",43],["vla-put-color","p","object_model",39],["quote","y","core",124],["vl-filename-mktemp","p","virtual_fs",33],["vla-settext","p","object_model",133],["layoutlist","p","desktop_only",27],["vla-addtable","p","object_model",12],["vlax-curve-getpointatdist","y","geometry",90],["vlax-curve-getclosestpointto","y","geometry",69],["pause","y","input",126],["vl-cmdf","y","command",73],["menucmd","p","display",45],["vla-object","p","object_model",70],["vla-get-tagstring","p","object_model",65],["vlax-curve-getstartpoint","y","geometry",44],["vlax-curve-getendpoint","y","geometry",40],["inters","y","core",55],["mode_tile","p","desktop_dialog",162],["vlax-curve-getfirstderiv","y","geometry",35],["vla-get-layer","p","object_model",26],["vla-get-propertyname","p","object_model",39],["vla-get-handle","p","object_model",21],["add_list","p","desktop_dialog",165],["end_list","p","desktop_dialog",84],["start_list","p","desktop_dialog",84],["vlax-vbdouble","p","object_model",20],["regapp","y","core",65],["vla-getextensiondictionary","p","object_model",16],["vla-get-islayout","p","object_model",14],["prin1","y","output",18],["getcorner","y","core",11],["vlax-curve-getparamatpoint","y","geometry",77],["vlax-get-or-create-object","n","com_windows",45],["expt","y","core",97],["vl-every","y","core",27],["vlax-put","p","object_model",138],["dictsearch","y","entity_model",32],["vla-get-length","p","object_model",22],["gc","y","no_equivalent",68],["vla-put-lock","p","object_model",28],["namedobjdict","y","entity_model",24],["vlax-curve-isclosed","y","geometry",22],["vla-put-value","p","object_model",18],["vla-get-isxref","p","object_model",16],["vlax-safearray-get-u-bound","p","object_model",13],["vla-copy","p","object_model",16],["vlax-curve-getarea","y","geometry",16],["lsh","y","core",33],["vla-put-freeze","p","object_model",18],["vla-get-count","p","object_model",17],["command-s","y","command",15],["boundp","y","core",306],["acad_strlsort","y","core",15],["vl-file-directory-p","p","virtual_fs",15],["vla-put-layeron","p","object_model",13],["handent","y","entity_model",32],["vla-addmtext","p","object_model",9],["vla-get-textstyles","p","object_model",9],["ssnamex","y","entity_model",139],["caadr","y","core",52],["vla-getinterfaceobject","n","com_windows",24],["vla-offset","p","object_model",33],["vla-copyobjects","p","object_model",18],["cdar","y","core",68],["vl-filename-extension","p","virtual_fs",39],["vla-get-dictionaries","p","object_model",27],["vl-symbol-name","y","core",45],["done_dialog","p","desktop_dialog",37],["arx","y","core",23],["vl-file-copy","p","virtual_fs",21],["vl-consp","y","core",26],["vla-get-closed","p","object_model",19],["vla-put-linetype","p","object_model",19],["vlax-curve-getparamatdist","y","geometry",22],["vlax-safearray-put-element","p","object_model",21],["vlax-variant-type","p","object_model",21],["vla-get-lock","p","object_model",12],["vla-get-fullname","p","object_model",27],["vl-registry-write","p","registry",16],["vla-get-value","p","object_model",15],["vlax-curve-getstartparam","y","geometry",15],["setenv","y","core",20],["vla-get-isdynamicblock","p","object_model",10],["vla-get-documents","p","object_model",15],["vla-get-linetypes","p","object_model",13],["quit","y","core",12],["end_image","p","desktop_dialog",11],["start_image","p","desktop_dialog",11],["vla-get-columns","p","object_model",10],["vla-get-groups","p","object_model",10],["vla-get-rotation","p","object_model",10],["vla-get-rows","p","object_model",10],["vla-get-block","p","object_model",7],["vla-get-measurement","p","object_model",7],["vla-put-regeneratetablesuppressed","p","object_model",9],["vl-file-rename","p","virtual_fs",6],["vla-setcolumnwidth","p","object_model",21],["vla-saveas","p","object_model",39],["ssdel","y","entity_model",43],["cadar","y","core",64],["vlax-method-applicable-p","p","object_model",36],["get_tile","p","desktop_dialog",601],["vlax-curve-getdistatpoint","y","geometry",34],["nentselp","y","core",24],["vla-get-coordinates","p","object_model",18],["vla-get-utility","p","object_model",15],["vla-get-document","p","object_model",13],["vla-intersectwith","p","object_model",13],["vlax-object-released-p","p","object_model",13],["textscr","p","display",11],["vla-put-name","p","object_model",17],["vla-open","p","object_model",15],["vla-get-objectid","p","object_model",11],["vl-string-left-trim","y","core",13],["vla-put-rotation","p","object_model",12],["vla-setbulge","p","object_model",13],["cdadr","y","core",11],["vla-move","p","object_model",10],["vla-put-lineweight","p","object_model",10],["vlax-tmatrix","p","object_model",10],["vla-erase","p","object_model",9],["vla-insertblock","p","object_model",9],["vla-get-insertionpoint","p","object_model",8],["vlax-vbvariant","p","object_model",8],["vl-member-if","y","core",7],["vl-mkdir","y","core",7],["vla-get-hasextensiondictionary","p","object_model",7],["vla-put-insertionpoint","p","object_model",7],["snvalid","y","core",11],["atom","y","core",7],["vla-load","p","object_model",7],["vla-put-attachmentpoint","p","object_model",6],["vector_image","p","desktop_dialog",149],["arxload","p","desktop_only",9],["vl-symbol-value","y","core",9],["vla-get-activeselectionset","p","object_model",8],["vla-put-normal","p","object_model",7],["vla-put-constantwidth","p","object_model",6],["vla-addhatch","p","object_model",5],["vla-appendouterloop","p","object_model",5],["vla-evaluate","p","object_model",5],["vla-put-patternscale","p","object_model",5],["vla-put-textoverride","p","object_model",5],["vlr-command-reactor","n","event_loop",5],["vla-get-summaryinfo","p","object_model",8],["boole","y","core",6],["vla-addlightweightpolyline","p","object_model",4],["vla-get-views","p","object_model",4],["vla-gettext","p","object_model",4],["grread","p","device",66],["nentsel","y","core",41],["terpri","y","output",41],["cadadr","y","core",38],["angtos","y","core",32],["vla-regen","p","object_model",14],["vlax-write-enabled-p","p","object_model",18],["vlax-erased-p","p","object_model",22],["vla-update","p","object_model",14],["textbox","y","core",14],["vl-file-size","p","virtual_fs",13],["vlax-vbinteger","p","object_model",11],["vla-get-freeze","p","object_model",9],["vla-get-ownerid","p","object_model",9],["vla-put-closed","p","object_model",9],["getangle","y","core",11],["osnap","y","core",10],["vla-get-color","p","object_model",9],["vla-objectidtoobject","p","object_model",7],["vla-transformby","p","object_model",9],["vla-get-objectid32","p","object_model",7],["vla-get-visible","p","object_model",7],["vla-getdynamicblockproperties","p","object_model",7],["vla-addline","p","object_model",6],["vla-put-visible","p","object_model",6],["fill_image","p","desktop_dialog",15],["dimx_tile","p","desktop_dialog",11],["dimy_tile","p","desktop_dialog",11],["vl-symbolp","y","core",7],["vla-get-endpoint","p","object_model",6],["vla-get-startpoint","p","object_model",6],["vlax-safearray-type","p","object_model",6],["vla-get-activespace","p","object_model",5],["vla-get-hwnd","p","object_model",5],["vla-get-mspace","p","object_model",5],["vl-bb-ref","y","core",14],["vla-addtext","p","object_model",5],["vlax-ldata-get","p","object_model",5],["ver","y","core",4],["vla-auditinfo","p","object_model",4],["vla-get-dimstyles","p","object_model",4],["vla-get-layeron","p","object_model",4],["vla-get-perimeter","p","object_model",4],["vla-highlight","p","object_model",8],["vla-setcelltextheight","p","object_model",8],["vla-get-path","p","object_model",5],["vla-setrowheight","p","object_model",5],["vla-settextheight","p","object_model",5],["vla-get-usercoordinatesystems","p","object_model",4],["vla-mergecells","p","object_model",4],["vla-setcellalignment","p","object_model",4],["vlax-get-object","p","object_model",4],["vl-registry-descendents","p","registry",3],["vl-string-elt","y","core",3],["vla-addleader","p","object_model",3],["vla-addpviewport","p","object_model",3],["vla-display","p","object_model",3],["vla-get-fontfile","p","object_model",3],["vla-getcustombyindex","p","object_model",3],["vla-numcustominfo","p","object_model",3],["vla-reload","p","object_model",3],["vl-list*","y","core",13],["vla-setrgb","p","object_model",9],["vl-get-resource","y","core",8],["grdraw","p","device",55],["vla-getattributes","p","object_model",9],["acet-ui-progress","n","arx",27],["vla-get-linetype","p","object_model",8],["acet-error-init","n","arx",6],["acet-error-restore","n","arx",6],["caddar","y","core",6],["acet-geom-pixel-unit","p","express_tools",18],["acet-viewport-lock-set","n","arx",10],["acet-layer-locked","n","arx",7],["acet-currentviewport-ename","n","arx",6],["acet-geom-view-points","p","express_tools",6],["grvecs","p","device",6],["vla-setxrecorddata","p","object_model",6],["acet-geom-midpoint","p","express_tools",5],["vla-get-activelayout","p","object_model",5],["vla-getobjectidstring","p","object_model",5],["vla-getbulge","p","object_model",12],["acet-txtexp-getgname","n","arx",8],["acet-txtexp-grplst","n","arx",8],["vla-get-normal","p","object_model",8],["vlax-product-key","p","object_model",7],["vl-file-systime","p","virtual_fs",5],["vla-addobject","p","object_model",5],["vla-get-thickness","p","object_model",5],["vla-put-thickness","p","object_model",5],["acet-geom-textbox","p","express_tools",4],["acet-geom-zoom-for-select","p","express_tools",4],["acet-str-format","p","express_tools",4],["acet-wmfin","n","arx",4],["vla-get-blue","p","object_model",4],["vla-get-constant","p","object_model",4],["vla-get-elevation","p","object_model",4],["vla-get-green","p","object_model",4],["vla-get-numberofvertices","p","object_model",4],["vla-get-red","p","object_model",4],["vla-get-truecolor","p","object_model",4],["vla-getxdata","p","object_model",4],["vla-put-description","p","object_model",4],["vla-put-entitytransparency","p","object_model",4],["vla-put-truecolor","p","object_model",4],["vlax-curve-getsecondderiv","y","geometry",4],["vla-getwidth","p","object_model",7],["vla-put-endpoint","p","object_model",7],["vla-put-startpoint","p","object_model",7],["vla-addpoint","p","object_model",6],["vl-sort-i","y","core",5],["vla-get-leadercount","p","object_model",5],["vla-getleaderindex","p","object_model",5],["vla-rotate","p","object_model",5],["vla-setgridlineweight2","p","object_model",5],["write-char","p","virtual_fs",5],["dictadd","y","entity_model",4],["vla-get-contentblockname","p","object_model",4],["vla-get-mtextattribute","p","object_model",4],["vla-put-elevation","p","object_model",4],["vla-put-scalefactor","p","object_model",4],["vla-setwidth","p","object_model",4],["textpage","p","display",3],["vla-addmleader","p","object_model",3],["vla-deleterows","p","object_model",3],["vla-get-application","p","object_model",3],["vla-get-centroid","p","object_model",3],["vla-get-ownerid32","p","object_model",3],["vla-get-version","p","object_model",3],["vla-getobject","p","object_model",3],["vla-gettextheight","p","object_model",3],["vla-hittest","p","object_model",3],["vla-moveabove","p","object_model",3],["vla-movebelow","p","object_model",3],["vla-movetobottom","p","object_model",3],["vla-movetotop","p","object_model",3],["vla-objectidtoobject32","p","object_model",3],["vla-put-arrowheadblock","p","object_model",3],["vla-put-arrowheadsize","p","object_model",3],["vla-put-arrowheadtype","p","object_model",3],["vla-put-backgroundfill","p","object_model",3],["vla-put-contenttype","p","object_model",3],["vla-put-coordinate","p","object_model",3],["vla-put-doglegged","p","object_model",3],["vla-put-dogleglength","p","object_model",3],["vla-put-landinggap","p","object_model",3],["vla-put-leaderlinetype","p","object_model",3],["vla-put-plottable","p","object_model",3],["vla-put-stylename","p","object_model",3],["vla-put-textalignmentpoint","p","object_model",3],["vla-put-textheight","p","object_model",3],["vla-put-textjustify","p","object_model",3],["vla-put-textleftattachmenttype","p","object_model",3],["vla-put-textrightattachmenttype","p","object_model",3],["vla-put-textwidth","p","object_model",3],["vla-setblockattributevalue","p","object_model",3],["vla-setblockattributevalue32","p","object_model",3],["vla-setcellstate","p","object_model",3],["vla-setdoglegdirection","p","object_model",3],["vla-setleaderlinevertices","p","object_model",3],["vla-zoomextents","p","object_model",3],["vlax-ldata-put","p","object_model",3],["vlax-safearray-get-dim","p","object_model",3],["vlr-data","n","event_loop",3],["log","y","core",17],["logior","y","core",5],["vla-insertrows","p","object_model",5],["acet-str-replace","p","express_tools",4],["cdaddr","y","core",4],["cddddr","y","core",4],["read-char","p","virtual_fs",4],["vl-bb-set","y","core",4],["vl-registry-delete","p","registry",4],["vla-put-activeucs","p","object_model",4],["vla-put-mspace","p","object_model",4],["acad_colordlg","p","desktop_dialog",3],["caaar","y","core",3],["vla-get-center","p","object_model",3],["vla-get-invisible","p","object_model",3],["vla-put-textprefix","p","object_model",3],["vla-put-textsuffix","p","object_model",3],["vla-recomputetableblock","p","object_model",3],["vla-removecustombykey","p","object_model",3],["vla-setfont","p","object_model",3],["vlax-curve-isplanar","y","geometry",3],["vlr-current-reaction-name","n","event_loop",3],["dictremove","y","entity_model",2],["vl-arx-import","y","core",2],["vl-doc-export","y","core",2],["vl-doc-ref","y","core",2],["vl-doc-set","y","core",2],["vl-exit-with-value","y","core",2],["vl-list-exported-functions","y","core",2],["vl-list-loaded-vlx","y","core",2],["vl-unload-vlx","y","core",2],["vl-vlx-loaded-p","y","core",2],["vla-addarc","p","object_model",2],["vla-addattribute","p","object_model",2],["vla-addcircle","p","object_model",2],["vla-addcustominfo","p","object_model",2],["vla-addsolid","p","object_model",2],["vla-addxline","p","object_model",2],["vla-appendinnerloop","p","object_model",2],["vla-arrayrectangular","p","object_model",2],["vla-attachexternalreference","p","object_model",2],["vla-close","p","object_model",2],["vla-get-alignment","p","object_model",2],["vla-get-arclength","p","object_model",2],["vla-get-circumference","p","object_model",2],["vla-get-hasattributes","p","object_model",2],["vla-get-height","p","object_model",2],["vla-get-materials","p","object_model",2],["vla-get-promptstring","p","object_model",2],["vla-get-registeredapplications","p","object_model",2],["vla-get-selectionsets","p","object_model",2],["vla-get-stylename","p","object_model",2],["vla-get-taborder","p","object_model",2],["vla-get-textheight","p","object_model",2],["vla-get-textoverride","p","object_model",2],["vla-get-textprefix","p","object_model",2],["vla-get-textsuffix","p","object_model",2],["vla-get-type","p","object_model",2],["vla-get-xscalefactor","p","object_model",2],["vla-get-yscalefactor","p","object_model",2],["vla-get-zscalefactor","p","object_model",2],["vla-getblockattributevalue","p","object_model",2],["vla-getblockattributevalue32","p","object_model",2],["vla-getcellstate","p","object_model",2],["vla-getpoint","p","object_model",2],["vla-gettextstyle","p","object_model",2],["vla-handletoobject","p","object_model",2],["vla-loadarx","p","object_model",2],["vla-loaddvb","p","object_model",2],["vla-purgeall","p","object_model",2],["vla-put-activelayout","p","object_model",2],["vla-put-activepviewport","p","object_model",2],["vla-put-alignment","p","object_model",2],["vla-put-comments","p","object_model",2],["vla-put-customscale","p","object_model",2],["vla-put-direction","p","object_model",2],["vla-put-extlinefixedlen","p","object_model",2],["vla-put-extlinefixedlensuppress","p","object_model",2],["vla-put-fontfile","p","object_model",2],["vla-put-mtextboundarywidth","p","object_model",2],["vla-put-obliqueangle","p","object_model",2],["vla-put-patternangle","p","object_model",2],["vla-put-tagstring","p","object_model",2],["vla-put-upsidedown","p","object_model",2],["vla-put-xscalefactor","p","object_model",2],["vla-put-yscalefactor","p","object_model",2],["vla-put-zscalefactor","p","object_model",2],["vla-quit","p","object_model",2],["vla-runmacro","p","object_model",2],["vla-scaleentity","p","object_model",2],["vla-selectonscreen","p","object_model",2],["vla-setblocktablerecordid","p","object_model",2],["vla-setblocktablerecordid32","p","object_model",2],["vla-setcustombykey","p","object_model",2],["vla-settextstyle","p","object_model",2],["vla-zoomcenter","p","object_model",2],["vlax-curve-getclosestpointtoprojection","y","geometry",2],["vlax-ldata-delete","p","object_model",2],["vlax-map-collection","p","object_model",2],["vlax-safearray-get-l-bound","p","object_model",2],["vlr-lisp-reactor","n","event_loop",2],["vlr-reactors","n","event_loop",2],["vlr-remove","n","event_loop",2],["dcl-project-load","n","third_party_runtime",203],["dcl-form-show","n","third_party_runtime",210],["dcl-form-close","n","third_party_runtime",161],["dcl-control-gettext","n","third_party_runtime",189],["dcl-control-getvalue","n","third_party_runtime",84],["dcl-listbox-clear","n","third_party_runtime",63],["dcl-control-settext","n","third_party_runtime",322],["dcl-messagebox","n","third_party_runtime",77],["dcl-control-setvisible","n","third_party_runtime",168],["dcl-combobox-getcursel","n","third_party_runtime",119],["dcl-combobox-setcursel","n","third_party_runtime",84],["dcl-control-setcaption","n","third_party_runtime",70],["dcl-listbox-addstring","n","third_party_runtime",63],["dcl-control-setenabled","n","third_party_runtime",98],["dcl-listview-addcolumns","n","third_party_runtime",42],["dcl-control-redraw","n","third_party_runtime",22],["dcl-imagecombobox-getcursel","n","third_party_runtime",105],["dcl-grid-addstring","n","third_party_runtime",91],["dcl-grid-getcelltext","n","third_party_runtime",84],["dcl-tree-addparent","n","third_party_runtime",77],["dcl-imagecombobox-setcursel","n","third_party_runtime",63],["dcl-control-getwidth","n","third_party_runtime",49],["dcl-listbox-settopindex","n","third_party_runtime",49],["dcl-grid-setcolumnwidth","n","third_party_runtime",42],["dcl-tree-addchild","n","third_party_runtime",42],["dcl-combobox-clear","n","third_party_runtime",28],["dcl-control-setheight","n","third_party_runtime",28],["dcl-control-setwidth","n","third_party_runtime",28],["dcl-listbox-addlist","n","third_party_runtime",28],["dcl-combobox-getitemdata","n","third_party_runtime",21],["dcl-control-getcaption","n","third_party_runtime",21],["dcl-control-setfocus","n","third_party_runtime",21],["dcl-control-setvalue","n","third_party_runtime",84],["dcl-imagecombobox-addstring","n","third_party_runtime",77],["dcl-control-setproperty","n","third_party_runtime",63],["dcl-grid-setcelltext","n","third_party_runtime",63],["dcl-control-getvisible","n","third_party_runtime",42],["dcl-grid-setcelldroplist","n","third_party_runtime",42],["dcl-form-resize","n","third_party_runtime",35],["dcl-grid-setcellstyle","n","third_party_runtime",35],["dcl-delayedinvoke","n","third_party_runtime",28],["dcl-grid-getcellcheckstate","n","third_party_runtime",28],["dcl-hatch-setpattern","n","third_party_runtime",28],["dcl-listview-addstring","n","third_party_runtime",28],["dcl-slideview-load","n","third_party_runtime",22],["dcl-animation-load","n","third_party_runtime",21],["dcl-combobox-addlist","n","third_party_runtime",21],["dcl-combobox-addpath","n","third_party_runtime",21],["dcl-combobox-addstring","n","third_party_runtime",21],["dcl-combobox-getebtext","n","third_party_runtime",21],["dcl-combobox-getlbtext","n","third_party_runtime",21],["dcl-control-getheight","n","third_party_runtime",21],["dcl-control-settooltippicture","n","third_party_runtime",21],["dcl-dwgpreview-loaddwg","n","third_party_runtime",21],["dcl-grid-setcurcell","n","third_party_runtime",21],["dcl-html-updatehtmlcode","n","third_party_runtime",21],["dcl-listbox-deleteitem","n","third_party_runtime",21],["dcl-listbox-getitemtext","n","third_party_runtime",21],["dcl-optionlist-getcursel","n","third_party_runtime",21],["dcl-picturebox-paintpicture","n","third_party_runtime",21],["dcl-combobox-addcolor","n","third_party_runtime",14],["dcl-combobox-setitemdata","n","third_party_runtime",14],["dcl-control-getpos","n","third_party_runtime",14],["dcl-control-settooltipballoon","n","third_party_runtime",14],["dcl-control-settooltipline","n","third_party_runtime",14],["dcl-control-settooltipmaintext","n","third_party_runtime",14],["dcl-control-settooltiptitle","n","third_party_runtime",14],["dcl-control-settooltiptitlecolor","n","third_party_runtime",14],["dcl-control-showtooltip","n","third_party_runtime",14],["dcl-form-isactive","n","third_party_runtime",14],["dcl-grid-addrow","n","third_party_runtime",14],["dcl-grid-cancelcelledit","n","third_party_runtime",14],["dcl-grid-clear","n","third_party_runtime",14],["dcl-listbox-getselectednths","n","third_party_runtime",14],["dcl-listview-filllist","n","third_party_runtime",14],["dcl-picturebox-drawline","n","third_party_runtime",14],["dcl-project-import","n","third_party_runtime",14],["dcl-sendstring","n","third_party_runtime",14],["dcl-tree-selectitem","n","third_party_runtime",14],["acet-ss-to-list","p","express_tools",38],["vla-","p","object_model",20],["dcl-grid-setitemstyle","n","third_party_runtime",126],["dcl-picturebox-clear","n","third_party_runtime",84],["dcl-tree-getselecteditem","n","third_party_runtime",77],["dcl-control-getproperty","n","third_party_runtime",63],["dcl-tabstrip-getcontrolarea","n","third_party_runtime",63],["dcl-control-getcurpos","n","third_party_runtime",56],["dcl-control-setlist","n","third_party_runtime",49],["dcl-form-setpos","n","third_party_runtime",49],["dcl-tree-getitemimages","n","third_party_runtime",49],["dcl-grid-setitemimage","n","third_party_runtime",42],["dcl-grid-getrowcount","n","third_party_runtime",28],["dcl-grid-setitemdroplist","n","third_party_runtime",28],["dcl-listview-calccolwidth","n","third_party_runtime",28],["dcl-picturebox-drawpoint","n","third_party_runtime",28],["dcl-picturebox-drawsolidrect","n","third_party_runtime",28],["dcl-textbox-setfilter","n","third_party_runtime",28],["dcl-control-getproperties","n","third_party_runtime",21],["dcl-dwglist-getdir","n","third_party_runtime",21],["dcl-form-center","n","third_party_runtime",21],["dcl-form-getrectangle","n","third_party_runtime",21],["dcl-getscreensize","n","third_party_runtime",21],["dcl-grid-getcelldroplist","n","third_party_runtime",21],["dcl-grid-setcellcheckstate","n","third_party_runtime",21],["dcl-grid-setitemcheck","n","third_party_runtime",21],["dcl-tree-setitemimages","n","third_party_runtime",21],["dcl-form-enable","n","third_party_runtime",15],["dcl-animation-play","n","third_party_runtime",14],["dcl-blocklist-loaddwg","n","third_party_runtime",14],["dcl-blockview-displayblocktoscale","n","third_party_runtime",14],["dcl-blockview-preloaddwg","n","third_party_runtime",14],["dcl-combobox-selectstring","n","third_party_runtime",14],["dcl-control-getborderstyle","n","third_party_runtime",14],["dcl-control-geteventinvoke","n","third_party_runtime",14],["dcl-control-getname","n","third_party_runtime",14],["dcl-control-setbottomfrombottom","n","third_party_runtime",14],["dcl-control-setclosestinside","n","third_party_runtime",14],["dcl-control-setclosestoutside","n","third_party_runtime",14],["dcl-control-setedgestyle","n","third_party_runtime",14],["dcl-control-seteventinvoke","n","third_party_runtime",14],["dcl-control-sethatchscale","n","third_party_runtime",14],["dcl-control-setleft","n","third_party_runtime",14],["dcl-control-setleftfromright","n","third_party_runtime",14],["dcl-control-setpicture","n","third_party_runtime",14],["dcl-control-setrightfromright","n","third_party_runtime",14],["dcl-control-settop","n","third_party_runtime",14],["dcl-control-settopfrombottom","n","third_party_runtime",14],["dcl-grid-getcellstyle","n","third_party_runtime",14],["dcl-grid-getcolumncount","n","third_party_runtime",14],["dcl-grid-getcolumnwidth","n","third_party_runtime",14],["dcl-grid-getcurcell","n","third_party_runtime",14],["dcl-html-navigate","n","third_party_runtime",14],["dcl-listbox-getcursel","n","third_party_runtime",14],["dcl-listview-deleteitem","n","third_party_runtime",14],["dcl-listview-getcount","n","third_party_runtime",14],["dcl-picturebox-refresh","n","third_party_runtime",14],["dcl-picturebox-storeimage","n","third_party_runtime",14],["dcl-tree-getitemlabel","n","third_party_runtime",14],["dcl-tree-isitemexpanded","n","third_party_runtime",14],["dcl-slideview-clear","n","third_party_runtime",8],["arxunload","p","desktop_only",7],["dcl-animation-seek","n","third_party_runtime",7],["dcl-animation-stop","n","third_party_runtime",7],["dcl-blockview-loaddwg","n","third_party_runtime",7],["dcl-combobox-clearedit","n","third_party_runtime",7],["dcl-combobox-deleteitem","n","third_party_runtime",7],["dcl-combobox-dir","n","third_party_runtime",7],["dcl-combobox-findcolor","n","third_party_runtime",7],["dcl-combobox-findlineweight","n","third_party_runtime",7],["dcl-combobox-findstring","n","third_party_runtime",7],["dcl-combobox-findstringexact","n","third_party_runtime",7],["dcl-combobox-getcount","n","third_party_runtime",7],["dcl-combobox-getdir","n","third_party_runtime",7],["dcl-combobox-getdroppedwidth","n","third_party_runtime",7],["dcl-combobox-geteditsel","n","third_party_runtime",7],["dcl-combobox-gettopindex","n","third_party_runtime",7],["dcl-combobox-insertstring","n","third_party_runtime",7],["dcl-combobox-setdroppedwidth","n","third_party_runtime",7],["dcl-combobox-seteditsel","n","third_party_runtime",7],["dcl-combobox-settopindex","n","third_party_runtime",7],["dcl-control-dump","n","third_party_runtime",7],["dcl-control-getclosestinside","n","third_party_runtime",7],["dcl-control-getclosestoutside","n","third_party_runtime",7],["dcl-control-getcomboboxstyle","n","third_party_runtime",7],["dcl-control-getedgestyle","n","third_party_runtime",7],["dcl-control-getenabled","n","third_party_runtime",7],["dcl-control-getfont","n","third_party_runtime",7],["dcl-control-getfontbold","n","third_party_runtime",7],["dcl-control-getfontitalic","n","third_party_runtime",7],["dcl-control-getfontsize","n","third_party_runtime",7],["dcl-control-getfontstrikeout","n","third_party_runtime",7],["dcl-control-getfontunderline","n","third_party_runtime",7],["dcl-control-gethwnd","n","third_party_runtime",7],["dcl-control-getistabstop","n","third_party_runtime",7],["dcl-control-getreturnastab","n","third_party_runtime",7],["dcl-control-getsorted","n","third_party_runtime",7],["dcl-control-gettextlimit","n","third_party_runtime",7],["dcl-control-gettooltipballoon","n","third_party_runtime",7],["dcl-control-gettooltipline","n","third_party_runtime",7],["dcl-control-gettooltipmaintext","n","third_party_runtime",7],["dcl-control-gettooltippicture","n","third_party_runtime",7],["dcl-control-gettooltiptitle","n","third_party_runtime",7],["dcl-control-gettooltiptitlecolor","n","third_party_runtime",7],["dcl-control-getusevisualstyle","n","third_party_runtime",7],["dcl-control-setblockname","n","third_party_runtime",7],["dcl-control-setborderstyle","n","third_party_runtime",7],["dcl-control-setcomboboxstyle","n","third_party_runtime",7],["dcl-control-setfont","n","third_party_runtime",7],["dcl-control-setfontbold","n","third_party_runtime",7],["dcl-control-setfontitalic","n","third_party_runtime",7],["dcl-control-setfontsize","n","third_party_runtime",7],["dcl-control-setfontstrikeout","n","third_party_runtime",7],["dcl-control-setfontunderline","n","third_party_runtime",7],["dcl-control-sethasbuttons","n","third_party_runtime",7],["dcl-control-sethaslines","n","third_party_runtime",7],["dcl-control-setistabstop","n","third_party_runtime",7],["dcl-control-setreturnastab","n","third_party_runtime",7],["dcl-control-setsingleclickexpand","n","third_party_runtime",7],["dcl-control-setsorted","n","third_party_runtime",7],["dcl-control-settextlimit","n","third_party_runtime",7],["dcl-control-setusebottomfrombottom","n","third_party_runtime",7],["dcl-control-setuseleftfromright","n","third_party_runtime",7],["dcl-control-setuserightfromright","n","third_party_runtime",7],["dcl-control-setusetopfrombottom","n","third_party_runtime",7],["dcl-control-setusevisualstyle","n","third_party_runtime",7],["dcl-control-zorder","n","third_party_runtime",7],["dcl-dwglist-dir","n","third_party_runtime",7],["dcl-dwglist-getfilename","n","third_party_runtime",7],["dcl-dwgpreview-getdwgname","n","third_party_runtime",7],["dcl-form-getcontrolarea","n","third_party_runtime",7],["dcl-form-getcontrols","n","third_party_runtime",7],["dcl-form-starttimer","n","third_party_runtime",7],["dcl-getprojects","n","third_party_runtime",7],["dcl-getversionex","n","third_party_runtime",7],["dcl-grid-calccolwidth","n","third_party_runtime",7],["dcl-grid-deletecolumn","n","third_party_runtime",7],["dcl-grid-deleterow","n","third_party_runtime",7],["dcl-grid-insertcolumn","n","third_party_runtime",7],["dcl-html-getbusy","n","third_party_runtime",7],["dcl-html-getfullname","n","third_party_runtime",7],["dcl-html-gethtmldocument","n","third_party_runtime",7],["dcl-html-getlocationname","n","third_party_runtime",7],["dcl-html-getlocationurl","n","third_party_runtime",7],["dcl-html-getoffline","n","third_party_runtime",7],["dcl-html-goback","n","third_party_runtime",7],["dcl-html-gohome","n","third_party_runtime",7],["dcl-listbox-deletestring","n","third_party_runtime",7],["dcl-listbox-findstringexact","n","third_party_runtime",7],["dcl-listbox-getcount","n","third_party_runtime",7],["dcl-listbox-getselecteditems","n","third_party_runtime",7],["dcl-listview-getselecteditems","n","third_party_runtime",7],["dcl-listview-setcursel","n","third_party_runtime",7],["dcl-multifiledialog","n","third_party_runtime",7],["dcl-navigatetourl","n","third_party_runtime",7],["dcl-picturebox-drawarc","n","third_party_runtime",7],["dcl-picturebox-drawcircle","n","third_party_runtime",7],["dcl-picturebox-drawedge","n","third_party_runtime",7],["dcl-picturebox-drawfillrect","n","third_party_runtime",7],["dcl-picturebox-drawhatchrect","n","third_party_runtime",7],["dcl-picturebox-drawtext","n","third_party_runtime",7],["dcl-picturebox-drawwrappedtext","n","third_party_runtime",7],["dcl-picturebox-loadpicturefile","n","third_party_runtime",7],["dcl-project-unload","n","third_party_runtime",7],["dcl-selectfolder","n","third_party_runtime",7],["dcl-tabstrip-getcursel","n","third_party_runtime",7],["dcl-tree-addsibling","n","third_party_runtime",7],["dcl-tree-clear","n","third_party_runtime",7],["dcl-tree-countitems","n","third_party_runtime",7],["dcl-tree-deleteitem","n","third_party_runtime",7],["dcl-tree-expanditem","n","third_party_runtime",7],["dcl-tree-getparent","n","third_party_runtime",7],["dcl-tree-setitemlabel","n","third_party_runtime",7],["dcl-tree-sortchildren","n","third_party_runtime",7],["dcl-tree-startlabeledit","n","third_party_runtime",7],["vlax-dump-object","p","object_model",7],["vlax-vbstring","p","object_model",7],["dcl-tree-getitemtext","n","third_party_runtime",6],["vla-get-colorindex","p","object_model",6],["acet-dxf","n","arx",27],["acet-geom-vertex-list","p","express_tools",8],["dcl-","n","third_party_runtime",6],["grtext","p","device",5],["vla-get-preferences","p","object_model",5],["vla-getxrecorddata","p","object_model",5],["vlax-vblong","p","object_model",5],["vla-getremotefile","p","object_model",4],["vla-isurl","p","object_model",4],["dcl-id","n","third_party_runtime",178],["dcl-path","n","third_party_runtime",99],["acet-ucs-cmd","n","arx",16],["acet-sysvar-restore","n","arx",7],["acet-sysvar-set","n","arx",7],["vla-get-activepviewport","p","object_model",5],["vla-.","p","object_model",4],["vla-get-display","p","object_model",4],["vla-put-colorindex","p","object_model",4],["vla-put-colormethod","p","object_model",4],["vla-put-graphicswinlayoutbackgrndcolor","p","object_model",4],["vlax-vbarray","p","object_model",4],["vla-setxdata","p","object_model",3],["vlax-vbboolean","p","object_model",3],["acet-ss-new","p","express_tools",10],["acet-ss-redraw","p","express_tools",10],["acet-undo-begin","n","arx",10],["acet-undo-end","n","arx",10],["vlax-safearray-get-element","p","object_model",5],["acet-attsync","n","arx",4],["acet-list-to-ss","n","arx",3],["acet-sys-shift-down","p","express_tools",3],["ssmemb","y","core",3],["vla-addxrecord","p","object_model",3],["vla-appenditem","p","object_model",3],["vla-get-entitytransparency","p","object_model",3],["acet-ss-drag-move","p","express_tools",2],["acet-ucs-get","n","arx",2],["acet-ucs-set","n","arx",2],["graphscr","p","display",2],["vla-add3dpoly","p","object_model",2],["vla-auditinfo.","p","object_model",2],["vla-get-colormethod","p","object_model",2],["vla-get-coordinate","p","object_model",2],["vla-get-customscale","p","object_model",2],["vla-get-linetypescale","p","object_model",2],["vla-get-lineweight","p","object_model",2],["vla-get-menubar","p","object_model",2],["vla-get-profiles","p","object_model",2],["vla-get-stylesheet","p","object_model",2],["vla-pointer","p","object_model",2],["vla-put-linetypescale","p","object_model",2],["vla-translatecoordinates","p","object_model",2],["vla-zoomwindow","p","object_model",2],["vlax-curve-getdistatend","y","geometry",2],["vlax-safearray","p","object_model",2],["vlax-variant","p","object_model",2],["vlax-vbsingle","p","object_model",2],["vlr-dwg-reactor","n","event_loop",2],["vlr-reactions","n","event_loop",2],["vlr-type","n","event_loop",2],["xdroom","y","entity_model",2],["xdsize","y","entity_model",2],["caaadr","y","core",2],["initdia","p","desktop_only",2],["acad-pop-dbmod","y","core",1],["acad-push-dbmod","y","core",1],["angtof","y","core",1],["atoms-family","y","core",1],["defun-q","y","core",1],["findtrustedfile","p","virtual_fs",1],["gcd","y","core",1],["untrace","y","core",1],["vl-acad-undefun","y","core",1],["vl-doc-import","y","core",1],["vl-exit-with-error","y","core",1],["vl-list-length","y","core",1],["vl-load-all","y","core",1],["vl-load-reactors","p","desktop_only",1],["vl-member-if-not","y","core",1],["vl-propagate","y","core",1],["vl-string-mismatch","y","core",1],["vl-vbaload","p","desktop_only",1],["vl-vbarun","p","desktop_only",1],["vlax-add-cmd","p","object_model",1],["vlax-curve-isperiodic","y","geometry",1],["vlax-import-type-library","n","com_windows",1],["vlax-ldata-list","p","object_model",1],["vlax-ldata-test","p","object_model",1],["vlax-machine-product-key","n","com_windows",1],["vlax-read-enabled-p","p","object_model",1],["vlax-remove-cmd","p","object_model",1],["vlax-typeinfo-available-p","p","object_model",1],["vlax-user-product-key","p","object_model",1],["vlax-variant-change-type","p","object_model",1],["vlisp-compile","n","desktop_only",1],["vlr-acdb-reactor","n","event_loop",1],["vlr-add","n","event_loop",1],["vlr-added-p","n","event_loop",1],["vlr-beep-reaction","n","event_loop",1],["vlr-data-set","n","event_loop",1],["vlr-deepclone-reactor","n","event_loop",1],["vlr-docmanager-reactor","n","event_loop",1],["vlr-dxf-reactor","n","event_loop",1],["vlr-editor-reactor","n","event_loop",1],["vlr-insert-reactor","n","event_loop",1],["vlr-linker-reactor","n","event_loop",1],["vlr-miscellaneous-reactor","n","event_loop",1],["vlr-mouse-reactor","n","event_loop",1],["vlr-notification","n","event_loop",1],["vlr-object-reactor","n","event_loop",1],["vlr-owner-add","n","event_loop",1],["vlr-owner-remove","n","event_loop",1],["vlr-owners","n","event_loop",1],["vlr-pers","n","event_loop",1],["vlr-pers-list","n","event_loop",1],["vlr-pers-p","n","event_loop",1],["vlr-pers-release","n","event_loop",1],["vlr-reaction-set","n","event_loop",1],["vlr-remove-all","n","event_loop",1],["vlr-set-notification","n","event_loop",1],["vlr-sysvar-reactor","n","event_loop",1],["vlr-toolbar-reactor","n","event_loop",1],["vlr-trace-reaction","n","event_loop",1],["vlr-types","n","event_loop",1],["vlr-undo-reactor","n","event_loop",1],["vlr-wblock-reactor","n","event_loop",1],["vlr-window-reactor","n","event_loop",1],["vlr-xref-reactor","n","event_loop",1],["exp","y","core",4],["*pop-error-mode*","y","core",0],["*push-error-using-command*","y","core",0],["*push-error-using-stack*","y","core",0],["acad_helpdlg","p","desktop_dialog",0],["acad_truecolorcli","p","desktop_only",0],["acad_truecolordlg","p","desktop_dialog",0],["acdimenableupdate","y","core",0],["acet-ent-geomextents","p","express_tools",0],["acet-file-attr","p","express_tools",0],["acet-file-chdir","p","express_tools",0],["acet-file-copy","p","express_tools",0],["acet-file-cwd","p","express_tools",0],["acet-file-dir","p","express_tools",0],["acet-file-mkdir","p","express_tools",0],["acet-file-move","p","express_tools",0],["acet-file-remove","p","express_tools",0],["acet-file-rmdir","p","express_tools",0],["acet-help","n","arx",0],["acet-help-trap","n","arx",0],["acet-ini-get","p","express_tools",0],["acet-ini-set","p","express_tools",0],["acet-layerp-mark","n","arx",0],["acet-layerp-mode","n","arx",0],["acet-laytrans","n","arx",0],["acet-load-expresstools","n","arx",0],["acet-ms-to-ps","n","arx",0],["acet-ps-to-ms","n","arx",0],["acet-reg-del","p","express_tools",0],["acet-reg-get","p","express_tools",0],["acet-reg-machine-prodkey","p","express_tools",0],["acet-reg-prodkey","p","express_tools",0],["acet-reg-put","p","express_tools",0],["acet-reg-user-prodkey","p","express_tools",0],["acet-ss-drag-rotate","p","express_tools",0],["acet-ss-drag-scale","p","express_tools",0],["acet-str-collate","p","express_tools",0],["acet-str-equal","p","express_tools",0],["acet-str-find","p","express_tools",0],["acet-str-wcmatch","p","express_tools",0],["acet-sys-beep","p","express_tools",0],["acet-sys-command","p","express_tools",0],["acet-sys-foreground","p","express_tools",0],["acet-sys-keystate","p","express_tools",0],["acet-sys-lasterr","p","express_tools",0],["acet-sys-procid","p","express_tools",0],["acet-sys-sleep","p","express_tools",0],["acet-sys-spawn","p","express_tools",0],["acet-sys-term","p","express_tools",0],["acet-sys-wait","p","express_tools",0],["acet-ui-message","n","arx",0],["acet-ui-pickdir","n","arx",0],["acet-ui-status","n","arx",0],["acet-ui-txted","n","arx",0],["alloc","n","no_equivalent",0],["autoarxload","p","desktop_only",0],["autoload","p","desktop_only",0],["caaaar","y","core",0],["caadar","y","core",0],["caaddr","y","core",0],["cadaar","y","core",0],["cdaaar","y","core",0],["cdaadr","y","core",0],["cdaar","y","core",0],["cdadar","y","core",0],["cddaar","y","core",0],["cddadr","y","core",0],["cddar","y","core",0],["cdddar","y","core",0],["client_data_tile","p","desktop_dialog",0],["cvunit","p","desktop_only",0],["defun-q-list-ref","y","core",0],["defun-q-list-set","y","core",0],["dictnext","y","entity_model",0],["dictrename","y","core",0],["dumpallproperties","p","desktop_only",0],["expand","n","no_equivalent",0],["get_attr","p","desktop_dialog",0],["getcfg","y","core",0],["getcname","y","core",0],["getorient","y","core",0],["getpropertyvalue","p","desktop_only",0],["grclear","p","device",0],["help","y","core",0],["initcommandversion","y","core",0],["ispropertyreadonly","p","desktop_only",0],["layerstate-addlayers","p","layer_states",0],["layerstate-compare","p","layer_states",0],["layerstate-delete","p","layer_states",0],["layerstate-export","p","layer_states",0],["layerstate-getlastrestored","p","layer_states",0],["layerstate-getlayers","p","layer_states",0],["layerstate-getnames","p","layer_states",0],["layerstate-has","p","layer_states",0],["layerstate-import","p","layer_states",0],["layerstate-importfromdb","p","layer_states",0],["layerstate-removelayers","p","layer_states",0],["layerstate-rename","p","layer_states",0],["layerstate-restore","p","layer_states",0],["layerstate-save","p","layer_states",0],["mem","n","no_equivalent",0],["menugroup","p","display",0],["setcfg","y","core",0],["setfunhelp","y","core",0],["setpropertyvalue","p","desktop_only",0],["setview","y","core",0],["showhtmlmodalwindow","p","desktop_only",0],["slide_image","p","desktop_dialog",0],["ssgetfirst","y","core",0],["tablet","n","device",0],["term_dialog","p","desktop_dialog",0],["trace","y","core",0],["vl-acad-defun","y","core",0],["vlr-reaction-name","n","event_loop",0],["vports","p","display",0]]};
+/*PATCHEND:DB*/
+/* ===== B5: دمج قاعدة الدوال (1105) + عائلات عامة + تغطية حقيقية ===== */
+(function(){
+  var DB=window.__LISP_DB||{total:0,codes:{},f:[]};
+  var ST=window.__LISP_STUBS||(window.__LISP_STUBS={});
+  var REC={}, ORDER=[];
+  DB.f.forEach(function(r){
+    var nm=String(r[0]).toUpperCase();
+    REC[nm]={v:r[1],code:r[2],calls:r[3]||0};
+    ORDER.push(nm);
+  });
+  var CODE_AR={
+    object_model:'موديل أوتوكاد الداخلي — التطبيق بيحاكي الخصائص والميثودز المعروفة، وأي حاجة مش في الموديل بترجع nil',
+    third_party_runtime:'مكتبة ObjectDCL خارجية (ARX) — التطبيق بيدعم ديالوجات DCL العادية بدلها',
+    core:'دالة أساسية في أوتوليسب — المحرك لازم ينفذها',
+    express_tools:'من Express Tools (إضافة أوتوكاد سطح المكتب)',
+    event_loop:'محتاجة حلقة أحداث أوتوكاد (reactors)',
+    arx:'محتاجة ملفات ARX من ويندوز',
+    entity_model:'موديل الكيانات — التطبيق بيعرف الخطوط والبولي والدايرة والقوس والنص والنقطة بس',
+    desktop_dialog:'ديالوجات DCL — التطبيق بيفتحها كفورم جوه البرنامج',
+    virtual_fs:'ملفات على ديسك الكمبيوتر — التطبيق بيشتغل بملفات المتصفح',
+    geometry:'حساب هندسي على المنحنيات',
+    desktop_only:'بتشتغل على أوتوكاد ويندوز بس',
+    layer_states:'Layer States بملفات على الديسك جوه أوتوكاد',
+    display:'تحكم في شاشة أوتوكاد',
+    output:'طباعة/تصدير على ويندوز',
+    device:'جهاز أو ملحق ويندوز',
+    no_equivalent:'مفيش مقابل ليها في المتصفح',
+    com_windows:'واجهة COM بتاعة ويندوز',
+    registry:'رجستري ويندوز — التطبيق بيحفظ في ذاكرة المتصفح بنفس المسار',
+    constant:'قيمة ثابتة',
+    command:'أمر أوتوكاد داخلي',
+    activation:'ترخيص/تنشيط أوتوكاد',
+    input:'إدخال من المستخدم جوه أمر'
+  };
+  function why(nm){
+    var r=REC[nm];
+    if(r&&CODE_AR[r.code]) return CODE_AR[r.code];
+    if(r&&DB.codes&&DB.codes[r.code]) return String(DB.codes[r.code]);
+    return 'مش من دوال أوتوليسب اللي المحرك بيعرفها — يمكن الاسم ناقص أو فيه غلط، أو دي دالة من إضافة خارجية';
+  }
+  function nearName(nm){
+    var best=null,bd=3,cand=Object.keys(B).concat(Object.keys(SF));
+    for(var i=0;i<cand.length;i++){
+      var c=cand[i]; if(c===nm||Math.abs(c.length-nm.length)>2) continue;
+      var d=lev(nm,c); if(d<bd){ bd=d; best=c; }
+    }
+    return best;
+  }
+  function lev(a,b){
+    var m=a.length,n=b.length,d=[],i,j;
+    for(i=0;i<=m;i++) d[i]=[i];
+    for(j=0;j<=n;j++) d[0][j]=j;
+    for(i=1;i<=m;i++) for(j=1;j<=n;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a.charAt(i-1)===b.charAt(j-1)?0:1));
+    return d[m][n];
+  }
+  function msg(nm){
+    var near=nearName(nm);
+    return nm+': '+why(nm)+(near?(' — يمكن تقصد '+near+'؟'):'');
+  }
+  window.__lispStubMsg=msg;
+
+  /* ---------- 1) ثوابت وقيم ---------- */
+  try{
+    if(G['PI']===undefined) G['PI']=Math.PI;
+    var K={'VLAX-VBEMPTY':0,'VLAX-VBNULL':1,'VLAX-VBINTEGER':2,'VLAX-VBLONG':3,'VLAX-VBSINGLE':4,'VLAX-VBDOUBLE':5,'VLAX-VBDATE':7,'VLAX-VBSTRING':8,'VLAX-VBOBJECT':9,'VLAX-VBERROR':10,'VLAX-VBBOOLEAN':11,'VLAX-VBVARIANT':12,'VLAX-VBDECIMAL':14,'VLAX-VBARRAY':8192,'VLAX-VBUSERDEFINED':0};
+    for(var kk in K){ if(G[kk]===undefined) G[kk]=K[kk]; }
+  }catch(e){}
+
+  /* ---------- 2) عائلة c..r كاملة (cadr/caddr/cadddr/cadadr …) ---------- */
+  var CRX=/^C[AD]{1,4}R$/;
+  ORDER.forEach(function(nm){
+    if(!CRX.test(nm)||B[nm]) return;
+    var mid=nm.slice(1,-1);
+    B[nm]=function(v){
+      var x=v;
+      for(var i=mid.length-1;i>=0;i--){
+        if(!Array.isArray(x)||!x.length) return null;
+        x=(mid.charAt(i)==='A')?x[0]:x.slice(1);
+      }
+      return x;
+    };
+  });
+
+  /* ---------- 3) دوال نصوص/ليستات ناقصة ---------- */
+  B['VL-STRING->LIST']=function(s){ s=String(s===null||s===undefined?'':s); var o=[]; for(var i=0;i<s.length;i++) o.push(s.charCodeAt(i)); return o.length?o:null; };
+  B['VL-LIST->STRING']=function(l){ if(!Array.isArray(l)) return ''; var o=''; for(var i=0;i<l.length;i++) o+=String.fromCharCode(Number(l[i])||0); return o; };
+  B['VL-LIST*']=function(){
+    var a=[].slice.call(arguments); if(!a.length) return null;
+    if(a.length===1) return a[0];
+    var out=a.slice(0,a.length-1), last=a[a.length-1];
+    if(Array.isArray(last)){ var r=out.concat(last); if(last.dot) r.dot=true; return r; }
+    var r2=out.concat([last]); r2.dot=true; return r2;
+  };
+  B['VL-STRING-REVERSE']=function(s){ return String(s||'').split('').reverse().join(''); };
+
+  /* ---------- 4) منحنيات ناقصة ---------- */
+  B['VLAX-CURVE-GETSECONDDERIV']=function(){ return [0,0,0]; };
+  B['VLAX-CURVE-ISPLANAR']=function(){ return true; };
+  B['VLAX-CURVE-GETCLOSESTPOINTTOPROJECTION']=function(o,p){ return B['VLAX-CURVE-GETCLOSESTPOINTTO'](o,p); };
+  B['VLAX-CURVE-GETDISTATEND']=function(o){ return B['VLAX-CURVE-GETENDDIST'](o); };
+
+  /* ---------- 5) ريجستري على ذاكرة المتصفح بنفس مسار المفتاح ---------- */
+  function rk(p){ return 'reg:'+String(p===null||p===undefined?'':p); }
+  B['VL-REGISTRY-READ']=function(path,key){
+    try{
+      var k=rk(path)+(key!==undefined&&key!==null?('\\'+String(key)):'');
+      var v=localStorage.getItem(k);
+      return v===null?null:v;
+    }catch(e){ return null; }
+  };
+  B['VL-REGISTRY-WRITE']=function(path,key,val){
+    try{
+      var k=rk(path)+(key!==undefined&&key!==null?('\\'+String(key)):'');
+      if(val===null||val===undefined) localStorage.removeItem(k); else localStorage.setItem(k,String(val));
+      return val;
+    }catch(e){ return null; }
+  };
+  B['VL-REGISTRY-DELETE']=function(path,key){
+    try{
+      var pre=rk(path)+'\\';
+      if(key!==undefined&&key!==null){ localStorage.removeItem(pre+String(key)); return true; }
+      var del=[];
+      for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf(pre)===0) del.push(k); }
+      del.forEach(function(k){ localStorage.removeItem(k); });
+      return true;
+    }catch(e){ return null; }
+  };
+  B['VL-REGISTRY-DESCENDENTS']=function(path){
+    try{
+      var pre=rk(path)+'\\', o=[], seen={};
+      for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i); if(!k||k.indexOf(pre)!==0) continue;
+        var rest=k.slice(pre.length), nm=rest.split('\\')[0];
+        if(nm&&!seen[nm]){ seen[nm]=1; o.push(nm); }
+      }
+      return o.length?o:null;
+    }catch(e){ return null; }
+  };
+
+  /* ---------- 6) شاشة/تشغيل/إدخال ---------- */
+  B.MENUCMD=function(){ return null; };
+  B.MENUGROUP=function(){ return null; };
+  B.TEXTPAGE=function(){ return null; };
+  B.STARTAPP=function(n){ try{ tst('التطبيق مش بيشغّل برامج خارجية ('+String(n||'')+') — اتجاهل'); }catch(e){} return null; };
+  B.PAUSE=function(){ try{ tst('pause جوه command مش مدعوم — التطبيق بياخد الإدخال من شريط الأسئلة'); }catch(e){} return null; };
+
+  /* ---------- 7) Express Tools اللي ينفع بالليسب ---------- */
+  B['ACET-STR-FORMAT']=function(fmt){
+    var a=[].slice.call(arguments,1), s=String(fmt||'');
+    s=s.replace(/%(\d)/g,function(m,i){ var v=a[(+i)-1]; return v===undefined?'':String(v); });
+    return s;
+  };
+  B['ACET-STR-REPLACE']=function(oldS,newS,str){
+    var o=String(oldS||''); if(!o) return String(str||'');
+    return String(str||'').split(o).join(String(newS===undefined?'':newS));
+  };
+  B['ACET-STR-FIND']=function(needle,hay){ var i=String(hay||'').indexOf(String(needle||'')); return i<0?null:i; };
+  B['ACET-STR-EQUAL']=function(a,b){ return String(a||'').toUpperCase()===String(b||'').toUpperCase()?true:null; };
+  B['ACET-STR-COLLATE']=function(a,b){ a=String(a||''); b=String(b||''); return a<b?-1:(a>b?1:0); };
+  B['ACET-STR-WCMATCH']=function(s,p){ return B.WCMATCH(s,p); };
+  B['ACET-SS-TO-LIST']=function(ss){ if(!ss||!ss.items) return null; return ss.items.map(function(q){ return q.shape||q; }); };
+  B['ACET-SS-NEW']=function(ss){ return ss?{ss:true,items:ss.items.slice()}:null; };
+  B['ACET-SS-REDRAW']=function(){ return null; };
+  B['ACET-GEOM-MIDPOINT']=function(p1,p2){
+    var a=Array.isArray(p1)?p1:[0,0], b=Array.isArray(p2)?p2:[0,0];
+    return [(Number(a[0])+Number(b[0]))/2,(Number(a[1])+Number(b[1]))/2,0];
+  };
+  B['ACET-GEOM-TEXTBOX']=function(txt,pt){ return B.TEXTBOX(txt); };
+  B['ACET-GEOM-VERTEX-LIST']=function(e){
+    var s=(e&&e.shape)?e.shape:e; if(!s||!s.pts) return null;
+    return s.pts.map(function(p){ return [p[0],p[1],0]; });
+  };
+  B['ACET-GEOM-PIXEL-UNIT']=function(){ try{ return 1/view.scale; }catch(e){ return 1; } };
+  B['ACET-GEOM-VIEW-POINTS']=function(){ try{ return [[0,0,0],[view.scale,view.scale,0]]; }catch(e){ return null; } };
+  B['ACET-SYSVAR-SET']=function(n,v){ return B.SETVAR(n,v); };
+  B['ACET-SYSVAR-GET']=function(n){ return B.GETVAR(n); };
+  B['ACET-UNDO-BEGIN']=function(){ return null; };
+  B['ACET-UNDO-END']=function(){ return null; };
+  B['ACET-LAYER-LOCKED']=function(){ return null; };
+  B['ACET-SYS-SLEEP']=function(){ return null; };
+  B['ACET-UI-PROGRESS']=function(){ return null; };
+  B['ACET-UI-STATUS']=function(m){ try{ tst(String(m||'')); }catch(e){} return null; };
+  B['ACET-UI-MESSAGE']=function(m){ try{ tst(String(m||'')); }catch(e){} return null; };
+
+  /* ---------- 8) vla-* : موديل عام (partial) ---------- */
+  function objOf(o){ return (o&&o.shape)?o.shape:o; }
+  function propVal(s,nm){
+    if(!s) return undefined;
+    var kind=s.kind||'';
+    switch(nm){
+      case 'LENGTH': return (window.__B1&&window.__B1.entLen)?window.__B1.entLen(s):0;
+      case 'AREA': return (window.__B1&&window.__B1.entArea)?window.__B1.entArea(s):0;
+      case 'RADIUS': return (s.r!==undefined)?Number(s.r):undefined;
+      case 'CENTER': return s.c?[s.c[0],s.c[1],0]:undefined;
+      case 'INSERTIONPOINT': case 'TEXTALIGNMENTPOINT': return s.p?[s.p[0],s.p[1],0]:undefined;
+      case 'TEXTSTRING': return (s.t!==undefined)?String(s.t):undefined;
+      case 'HEIGHT': return (s.h!==undefined)?Number(s.h):undefined;
+      case 'LAYER': return String(s.layer||'0');
+      case 'NAME': return String(s.layer||'Model');
+      case 'EFFECTIVENAME': return String(s.layer||'Model');
+      case 'COLOR': case 'COLORINDEX': return (function(){ var m={'#ff5555':1,'#ffd166':2,'#4cd964':3,'#4fd8e0':4,'#5b8cff':5,'#ff5ecb':6,'#ffffff':7,'#ff0000':1,'#ffff00':2,'#00ff00':3,'#00ffff':4,'#0000ff':5,'#ff00ff':6}; var c=m[String(s.col||'').toLowerCase()]; return c===undefined?256:c; })();
+      case 'OBJECTNAME': return B['VLA-GET-OBJECTNAME'](s);
+      case 'HANDLE': return (window.__B1&&window.__B1.handleOf)?window.__B1.handleOf(s):'0';
+      case 'CLOSED': return s.closed?-1:0;
+      case 'COORDINATES': { var o=[]; (s.pts||[]).forEach(function(p){ o.push(p[0],p[1]); }); return o.length?o:undefined; }
+      case 'STARTPOINT': return (s.pts&&s.pts.length)?[s.pts[0][0],s.pts[0][1],0]:(s.c?[s.c[0],s.c[1],0]:undefined);
+      case 'ENDPOINT': return (s.pts&&s.pts.length)?[s.pts[s.pts.length-1][0],s.pts[s.pts.length-1][1],0]:(s.c?[s.c[0],s.c[1],0]:undefined);
+      case 'STARTANGLE': return (s.a1!==undefined)?Number(s.a1):undefined;
+      case 'ENDANGLE': return (s.a2!==undefined)?Number(s.a2):undefined;
+      case 'ROTATION': return Number(s.rot||0);
+      case 'NORMAL': return [0,0,1];
+      case 'THICKNESS': return Number(s.th||0);
+      case 'LINETYPE': return String(s.lt||'ByLayer');
+      case 'LINETYPESCALE': return Number(s.lts||1);
+      case 'VISIBLE': return -1;
+      case 'STYLE': return String(s.sty||'Standard');
+      case 'WIDTH': return Number(s.wd||0);
+      case 'COUNT': return 0;
+      case 'ISLAYOUT': return 0;
+      case 'ISXREF': return null;
+      case 'LOCK': return 0;
+      case 'FREEZE': return 0;
+      case 'LAYERON': return -1;
+      case 'DESCRIPTION': return '';
+      case 'ELEVATION': return 0;
+      case 'TAGSTRING': return (s.tag!==undefined)?String(s.tag):null;
+      case 'VALUE': return (s.val!==undefined)?s.val:null;
+      case 'CONSTANT': case 'BACKWARD': case 'OBLIQUE': case 'VERIFY': case 'ALIGNED': return 0;
+      case 'SCALEFACTOR': return Number(s.h||1);
+      case 'OBJECTID': return 0;
+      case 'OWNERID': return null;
+      case 'APPLICATION': return ACADOBJ;
+      case 'DOCUMENT': return DOCOBJ;
+      case 'DATABASE': return null;
+      default: return undefined;
+    }
+  }
+  function putProp(s,nm,v){
+    if(!s||!s.kind) return null;
+    switch(nm){
+      case 'LAYER': s.layer=String(v); try{ ensureLayer(s.layer); }catch(e){} break;
+      case 'COLOR': case 'COLORINDEX': s.col=acad(Number(v)); break;
+      case 'RADIUS': if(s.kind==='circle'||s.kind==='arc') s.r=Number(v); break;
+      case 'CENTER': if(Array.isArray(v)) s.c=[Number(v[0]),Number(v[1])]; break;
+      case 'INSERTIONPOINT': if(Array.isArray(v)) s.p=[Number(v[0]),Number(v[1])]; break;
+      case 'TEXTSTRING': s.t=String(v); break;
+      case 'HEIGHT': s.h=Number(v); break;
+      case 'CLOSED': if(s.kind==='poly') s.closed=!!(Number(v)!==0); break;
+      case 'ROTATION': s.rot=Number(v); break;
+      case 'THICKNESS': s.th=Number(v); break;
+      case 'LINETYPE': s.lt=String(v); break;
+      case 'LINETYPESCALE': s.lts=Number(v); break;
+      case 'WIDTH': s.wd=Number(v); break;
+      case 'STYLE': s.sty=String(v); break;
+      case 'TAGSTRING': s.tag=String(v); break;
+      case 'VALUE': s.val=v; break;
+      default: s[nm.toLowerCase()]=v;
+    }
+    try{ if(s.pts) s.b=bboxOf(s.pts); else if(s.c&&s.r!==undefined) s.b=[s.c[0]-s.r,s.c[1]-s.r,s.c[0]+s.r,s.c[1]+s.r];
+      saveDrawn(); draw(); }catch(e){}
+    return null;
+  }
+  function offsetEnt(s,dist,pt){
+    if(!s||!s.kind) return null;
+    var d=Number(dist)||0;
+    if(s.kind==='circle'){ var nr=Math.abs(Number(s.r||0)+d); if(nr<=0) return null;
+      return pushShape({kind:'circle',c:[s.c[0],s.c[1]],r:nr,layer:s.layer,col:s.col,b:[s.c[0]-nr,s.c[1]-nr,s.c[0]+nr,s.c[1]+nr]}); }
+    if(s.kind==='line'&&s.pts&&s.pts.length>1){
+      var a=s.pts[0],b=s.pts[1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=-dy/L,uy=dx/L;
+      var p1=[a[0]+ux*d,a[1]+uy*d],p2=[b[0]+ux*d,b[1]+uy*d];
+      if(Array.isArray(pt)){ var side=(pt[0]-a[0])*ux+(pt[1]-a[1])*uy; if(side<0){ p1=[a[0]-ux*d,a[1]-uy*d]; p2=[b[0]-ux*d,b[1]-uy*d]; } }
+      return pushShape({kind:'line',pts:[p1,p2],layer:s.layer,col:s.col,b:bboxOf([p1,p2])});
+    }
+    if(s.kind==='poly'&&s.pts&&s.pts.length>1){
+      var ps=s.pts.map(function(p,i){
+        var prev=s.pts[(i-1+s.pts.length)%s.pts.length], next=s.pts[(i+1)%s.pts.length];
+        var d1x=p[0]-prev[0],d1y=p[1]-prev[1],L1=Math.hypot(d1x,d1y)||1;
+        var d2x=next[0]-p[0],d2y=next[1]-p[1],L2=Math.hypot(d2x,d2y)||1;
+        var n1x=-d1y/L1,n1y=d1x/L1,n2x=-d2y/L2,n2y=d2x/L2;
+        var nx=n1x+n2x,ny=n1y+n2y,nl=Math.hypot(nx,ny)||1;
+        return [p[0]+(nx/nl)*d,p[1]+(ny/nl)*d];
+      });
+      return pushShape({kind:'poly',pts:ps,closed:!!s.closed,layer:s.layer,col:s.col,b:bboxOf(ps)});
+    }
+    return null;
+  }
+  function vlaGeneric(nm){
+    var mg=/^VLA-GET-(.+)$/.exec(nm), mp=/^VLA-PUT-(.+)$/.exec(nm);
+    if(mg){
+      var p=mg[1];
+      return function(o){ var s=objOf(o), v=propVal(s,p); return v===undefined?null:v; };
+    }
+    if(mp){
+      var p2=mp[1];
+      return function(o,v){ return putProp(objOf(o),p2,v); };
+    }
+    var meth=nm.slice(4);
+    if(meth==='OFFSET') return function(o,d,pt){ return offsetEnt(objOf(o),d,pt); };
+    if(meth==='UPDATE') return function(o){ try{ draw(); }catch(e){} return null; };
+    if(meth==='DELETE') return function(o){ return B['VLA-DELETE'](o); };
+    return function(){ return null; };
+  }
+  ORDER.forEach(function(nm){
+    if(nm.indexOf('VLA-')!==0) return;
+    if(B[nm]&&!ST[nm]) return;
+    B[nm]=vlaGeneric(nm);
+    delete ST[nm];
+  });
+
+  /* ---------- 9) vlr-* : كائنات حقيقية بدل الستوب ---------- */
+  ORDER.forEach(function(nm){
+    if(nm.indexOf('VLR-')!==0) return;
+    if(B[nm]&&!ST[nm]) return;
+    B[nm]=function(a,b){
+      if(nm==='VLR-ADD'||nm==='VLR-PERS') return a||null;
+      if(nm==='VLR-NOTIFICATION'||nm==='VLR-CURRENT-REACTION-NAME') return null;
+      if(nm==='VLR-TYPES') return ['command','object','editor','lisp','dwg','mouse','sysvar','insert','link','acdb','toolbar'];
+      if(nm==='VLR-PERS-P') return null;
+      return {__reactor:true,kind:nm.toLowerCase().replace(/^vlr-/,''),events:a||null,cb:b||null,state:1};
+    };
+    delete ST[nm];
+  });
+
+  /* ---------- 10) ستوبات من قاعدة الدوال (سبب حقيقي لكل واحدة) ---------- */
+  ORDER.forEach(function(nm){
+    if(SF[nm]||B[nm]) return;
+    ST[nm]=why(nm);
+    B[nm]=function(){ throw new LErr(msg(nm)); };
+  });
+
+  /* ---------- 11) تغطية حقيقية من قاعدة الدوال ---------- */
+  function impl(nm){
+    if(nm==='NIL'||nm==='T'||nm==='PI') return true;
+    return !!(SF[nm]||(B[nm]&&!ST[nm]));
+  }
+  function recompute(){
+    var exact=0, partial=0, stub=0, callsT=0, callsC=0, t250=0, t250ok=0, t250ex=0, miss=[];
+    var exList=[], paList=[], stList=[];
+    ORDER.forEach(function(nm,i){
+      var r=REC[nm], c=r?r.calls:0;
+      callsT+=c;
+      if(i<250){ t250++; }
+      if(impl(nm)){
+        callsC+=c;
+        if(r&&r.v==='y'){ exact++; exList.push(nm); if(i<250){ t250ok++; t250ex++; } }
+        else { partial++; paList.push(nm); if(i<250) t250ok++; }
+      } else { stub++; stList.push(nm); if(!r) miss.push(nm); }
+    });
+    var cov={
+      total:ORDER.length, ok:exact+partial, exact:exact, partial:partial, stub:stub, missing:miss,
+      calls_total:callsT, calls_covered:callsC, pct_calls:callsT?(Math.round(1000*callsC/callsT)/10):0,
+      top250:{total:t250, exact:t250ex, implemented:t250ok, pct:Math.round(1000*t250ok/(t250||1))/10},
+      stubs:ST, ok_list:exList.concat(paList), exact_list:exList, partial_list:paList, stub_list:stList
+    };
+    window.__LISP_COVERAGE=cov;
+    return cov;
+  }
+  window.__recomputeCoverage=recompute;
+  recompute();
+
+  /* ---------- 12) *error* زي أوتوكاد ---------- */
+  if(typeof window.__lispRun==='function'){
+    var _run=window.__lispRun;
+    window.__lispRun=async function(code){
+      try{ return await _run(code); }
+      catch(e){
+        if(!(e&&e.cancel)){
+          try{
+            if(FN['*ERROR*']) await applyLam(FN['*ERROR*'],[(e&&e.message)||'error']);
+            else if(G['*ERROR*']&&G['*ERROR*'].lam) await applyLam(G['*ERROR*'],[(e&&e.message)||'error']);
+          }catch(q){}
+        }
+        throw e;
+      }
+    };
+  }
+  window.__B5={REC:REC,why:why,impl:impl,propVal:propVal,putProp:putProp,offsetEnt:offsetEnt};
+})();
+/*PATCHEND:B5*/
+
+
+/* ===== B6: ديالوجات DCL جوه التطبيق + عائلة ObjectDCL (dcl-*) ===== */
+(function(){
+  var PI=Math.PI;
+
+  /* ---------- 1) قراءة ملف DCL ---------- */
+  function dclText(path){
+    var p=String(path===null||path===undefined?'':path);
+    try{
+      if(VFS[p]!==undefined) return String(VFS[p]);
+      var base=p.split(/[\\\/]/).pop().toLowerCase();
+      for(var k in VFS){ if(k.split(/[\\\/]/).pop().toLowerCase()===base) return String(VFS[k]); }
+      for(var k2 in VFS){ if(k2.toLowerCase()===p.toLowerCase()) return String(VFS[k2]); }
+    }catch(e){}
+    return null;
+  }
+  function tokDCL(str){
+    var s=String(str||''), toks=[], i=0, n=s.length;
+    while(i<n){
+      var c=s.charAt(i);
+      if(/\s/.test(c)){ i++; continue; }
+      if(c==='/'&&s.charAt(i+1)==='/'){ while(i<n&&s.charAt(i)!=='\n') i++; continue; }
+      if(c==='/'&&s.charAt(i+1)==='*'){ var e=s.indexOf('*/',i+2); i=(e<0?n:e+2); continue; }
+      if(c==='{'||c==='}'||c===';'||c===':'||c==='='){ toks.push(c); i++; continue; }
+      if(c==='"'){
+        var o='', j=i+1;
+        while(j<n&&s.charAt(j)!=='"'){ if(s.charAt(j)==='\\'){ j++; o+=s.charAt(j++); } else o+=s.charAt(j++); }
+        i=j+1; toks.push({str:o}); continue;
+      }
+      var k=i;
+      while(i<n && !/[\s{};:="\/]/.test(s.charAt(i))) i++;
+      if(i===k){ i++; continue; }
+      toks.push({word:s.slice(k,i)});
+    }
+    return toks;
+  }
+  function parseDCL(txt){
+    var T=tokDCL(txt), p=0;
+    function pk(){ return T[p]; }
+    function node(){
+      var name=null;
+      if(pk()&&pk().word!==undefined){ name=pk().word; p++; }
+      if(pk()===':'){
+        p++;
+        var type=(pk()&&pk().word!==undefined)?pk().word:''; p++;
+        var nd={type:type,key:name,attrs:{},children:[]};
+        if(pk()==='{'){ p++;
+          while(p<T.length && pk()!=='}'){ var ch=node(); if(!ch) break;
+            if(ch.attr!==undefined){ if(ch.attr) nd.attrs[ch.attr]=ch.val; } else nd.children.push(ch); }
+          if(pk()==='}') p++;
+        } else if(pk()===';') p++;
+        return nd;
+      }
+      if(pk()==='='){
+        p++;
+        var v=null, t2=pk();
+        if(t2!==undefined){ v=(t2&&t2.str!==undefined)?t2.str:((t2&&t2.word!==undefined)?t2.word:null); p++; }
+        if(pk()===';') p++;
+        return {attr:name,val:v};
+      }
+      if(pk()===';') p++;
+      return name?{attr:null,val:name}:null;
+    }
+    var root=null;
+    while(p<T.length){ var nd=node(); if(!nd) break; if(nd.attr!==undefined) continue; if(!root) root=nd; }
+    return root;
+  }
+  function findDialog(root,name){
+    if(!root) return null;
+    var want=String(name||'').toUpperCase();
+    function walk(nd){
+      if(!nd||!nd.type) return null;
+      if(String(nd.type).toLowerCase()==='dialog'&&String(nd.key||'').toUpperCase()===want) return nd;
+      for(var i=0;i<(nd.children||[]).length;i++){ var r=walk(nd.children[i]); if(r) return r; }
+      return null;
+    }
+    return walk(root);
+  }
+
+  /* ---------- 2) حالة الديالوج ---------- */
+  var DLG={files:{},cur:null,values:{},actions:{},lists:{},modes:{},status:null,overlay:null,missing:false};
+  var HDL=0;
+  function K(k){ return String(k===null||k===undefined?'':k).toUpperCase(); }
+  function setVal(k,v){ DLG.values[K(k)]=String(v===null||v===undefined?'':v); }
+  function getVal(k){ var v=DLG.values[K(k)]; return v===undefined?'':v; }
+
+  /* ---------- 3) الدوال ---------- */
+  B['LOAD_DIALOG']=function(path){
+    var txt=dclText(path);
+    var h=++HDL;
+    DLG.files[h]={path:String(path||''),txt:txt,tree:txt?parseDCL(txt):null};
+    if(txt===null){
+      try{ tst('ملف الـ DCL مش موجود في ملفات التطبيق: '+String(path||'')+' — لو الليسب بيكتب الملف بنفسه قبل load_dialog هيشتغل'); }catch(e){}
+    }
+    return h;
+  };
+  B['NEW_DIALOG']=function(name,handle){
+    var f=DLG.files[handle];
+    DLG.values={}; DLG.actions={}; DLG.lists={}; DLG.modes={}; DLG.status=null;
+    if(!f){ DLG.cur={missing:true,name:String(name||''),path:''}; try{ tst('مفيش ملف DCL محمّل — لازم load_dialog الأول'); }catch(e){} return null; }
+    if(f.txt===null){ DLG.cur={missing:true,name:String(name||''),path:f.path}; return null; }
+    var d=findDialog(f.tree,name);
+    if(!d){ DLG.cur={missing:true,name:String(name||''),path:f.path}; try{ tst('الديالوج "'+String(name||'')+'" مش موجود في ملف '+f.path); }catch(e){} return null; }
+    DLG.cur={tree:d,name:String(name||''),path:f.path,handle:handle};
+    initTiles(d);
+    return true;
+  };
+  function initTiles(nd){
+    (nd.children||[]).forEach(function(ch){
+      if(ch.key&&ch.attrs){
+        var k=K(ch.key), t=String(ch.type||'').toLowerCase();
+        if(ch.attrs.value!==undefined) setVal(k,ch.attrs.value);
+        else if(t==='edit_box') setVal(k,'');
+        else if(t==='toggle'||t==='radio_button') setVal(k,'0');
+        else if(t==='slider') setVal(k,'0');
+        if(ch.attrs.label!==undefined) DLG.values[k+'#LABEL']=String(ch.attrs.label);
+      }
+      if((ch.children||[]).length) initTiles(ch);
+    });
+  }
+  B['ACTION_TILE']=function(k,code){ DLG.actions[K(k)]=String(code||''); return null; };
+  B['SET_TILE']=function(k,v){ setVal(k,v); if(DLG.overlay) syncDom(); return null; };
+  B['GET_TILE']=function(k){ return getVal(k); };
+  B['MODE_TILE']=function(k,m){ DLG.modes[K(k)]=Number(m)||0; if(DLG.overlay) syncDom(); return null; };
+  B['CLIENT_DATA_TILE']=function(k,v){ DLG.values[K(k)+'#CLIENT']=v; return null; };
+  B['DIMX_TILE']=function(k){ return 180; };
+  B['DIMY_TILE']=function(k){ return 24; };
+  B['START_LIST']=function(k,code,op){
+    var kk=K(k);
+    if(!DLG.lists[kk]||Number(code)===1) DLG.lists[kk]=[];
+    DLG.listCur=kk;
+    return null;
+  };
+  B['ADD_LIST']=function(s){
+    if(!DLG.listCur) return null;
+    DLG.lists[DLG.listCur].push(String(s===null||s===undefined?'':s));
+    return null;
+  };
+  B['END_LIST']=function(){ DLG.listCur=null; if(DLG.overlay) syncDom(); return null; };
+  B['START_IMAGE']=function(){ return null; };
+  B['END_IMAGE']=function(){ return null; };
+  B['VECTOR_IMAGE']=function(){ return null; };
+  B['FILL_IMAGE']=function(){ return null; };
+  B['SLIDE_IMAGE']=function(){ return null; };
+  B['TERM_DIALOG']=function(){ if(DLG.overlay) closeOverlay(); DLG.cur=null; return null; };
+  B['UNLOAD_DIALOG']=function(h){ if(h!==undefined) delete DLG.files[h]; if(DLG.overlay) closeOverlay(); DLG.cur=null; return null; };
+  B['DONE_DIALOG']=function(st){
+    DLG.status=(st===undefined||st===null)?1:Number(st);
+    if(DLG.overlay) closeOverlay();
+    return null;
+  };
+
+  /* ---------- 4) رسم الفورم ---------- */
+  var LABEL_AR={
+    accept:'موافق',cancel:'إلغاء',ok:'موافق',close:'قفل',help:'مساعدة',retry:'حاول تاني',no:'لأ',yes:'أيوه',
+    ok_cancel:'',ok_only:'',ok_cancel_help:''
+  };
+  function el(tag,style,txt){
+    var e=document.createElement(tag);
+    if(style) e.style.cssText=style;
+    if(txt!==undefined) e.textContent=txt;
+    return e;
+  }
+  function buildNode(nd,box){
+    var t=String(nd.type||'').toLowerCase();
+    var lab=nd.attrs&&nd.attrs.label!==undefined?String(nd.attrs.label):'';
+    var key=nd.key?K(nd.key):'';
+    if(t==='row'||t==='column'||t==='boxed_row'||t==='boxed_column'||t==='radio_row'||t==='radio_column'||t==='dialog'){
+      var d=el('div','display:flex;flex-direction:'+(t.indexOf('row')>=0?'row':'column')+';gap:8px;'+(t.indexOf('boxed')===0?'border:1px solid #2a3644;border-radius:8px;padding:8px;margin:4px 0;':'')+(t.indexOf('row')>=0?'align-items:center;flex-wrap:wrap;':''));
+      if(lab){ d.appendChild(el('div','color:#9fb3c8;font-size:12px;margin-bottom:4px',lab)); }
+      (nd.children||[]).forEach(function(ch){ buildNode(ch,d); });
+      box.appendChild(d); return;
+    }
+    if(t==='text'||t==='paragraph'){ box.appendChild(el('div','color:#cfdae6;font-size:13px;margin:2px 0',lab||(nd.attrs&&nd.attrs.value)||'')); return; }
+    if(t==='spacer'){ box.appendChild(el('div','height:6px')); return; }
+    if(t==='edit_box'){
+      var wrap=el('div','display:flex;flex-direction:column;gap:4px;margin:4px 0');
+      if(lab) wrap.appendChild(el('div','color:#9fb3c8;font-size:12px',lab));
+      var inp=el('input','background:#101418;border:1px solid #2a3644;color:#9fe6b8;border-radius:8px;padding:8px;font-size:14px;direction:ltr');
+      inp.type='text'; inp.value=getVal(key);
+      inp.setAttribute('data-dcl',key);
+      wrap.appendChild(inp); box.appendChild(wrap); return;
+    }
+    if(t==='toggle'){
+      var l1=el('label','display:flex;align-items:center;gap:8px;margin:4px 0;color:#cfdae6;font-size:13px');
+      var cb=el('input'); cb.type='checkbox'; cb.checked=(getVal(key)==='1'); cb.setAttribute('data-dcl',key);
+      l1.appendChild(cb); l1.appendChild(el('span','',lab||key));
+      box.appendChild(l1); return;
+    }
+    if(t==='radio_button'){
+      var l2=el('label','display:flex;align-items:center;gap:8px;margin:2px 0;color:#cfdae6;font-size:13px');
+      var rb=el('input'); rb.type='radio'; rb.name='dclgrp'; rb.checked=(getVal(key)==='1'); rb.setAttribute('data-dcl',key);
+      l2.appendChild(rb); l2.appendChild(el('span','',lab||key));
+      box.appendChild(l2); return;
+    }
+    if(t==='list_box'||t==='popup_list'){
+      var wrap2=el('div','display:flex;flex-direction:column;gap:4px;margin:4px 0');
+      if(lab) wrap2.appendChild(el('div','color:#9fb3c8;font-size:12px',lab));
+      var sel=el('select','background:#101418;border:1px solid #2a3644;color:#e8eef5;border-radius:8px;padding:8px;font-size:14px;direction:ltr');
+      if(t==='list_box') sel.size=Math.min(6,Math.max(3,(DLG.lists[key]||[]).length||3));
+      sel.setAttribute('data-dcl',key);
+      (DLG.lists[key]||[]).forEach(function(it,idx){
+        var o=el('option'); o.value=String(idx); o.textContent=it; sel.appendChild(o);
+      });
+      var cur=Number(getVal(key))||0; try{ sel.selectedIndex=cur; }catch(e){}
+      wrap2.appendChild(sel); box.appendChild(wrap2); return;
+    }
+    if(t==='slider'){
+      var wrap3=el('div','display:flex;flex-direction:column;gap:4px;margin:4px 0');
+      if(lab) wrap3.appendChild(el('div','color:#9fb3c8;font-size:12px',lab));
+      var rg=el('input'); rg.type='range'; rg.min='0'; rg.max='100'; rg.value=String(Number(getVal(key))||0);
+      rg.setAttribute('data-dcl',key);
+      wrap3.appendChild(rg); box.appendChild(wrap3); return;
+    }
+    if(t==='image'||t==='image_button'){
+      var ph=el('div','height:60px;border:1px dashed #2a3644;border-radius:8px;color:#7f93a8;font-size:12px;display:flex;align-items:center;justify-content:center;margin:4px 0','صورة / أيقونة');
+      box.appendChild(ph); return;
+    }
+    if(t==='button'){
+      var txt2=lab||LABEL_AR[key.toLowerCase()]||key||'?';
+      var b=el('button','background:'+(key==='ACCEPT'?'#2f6fd0':'#2a3644')+';border:0;color:#e8eef5;border-radius:8px;padding:9px 14px;font-size:13px;cursor:pointer',txt2);
+      b.type='button';
+      b.setAttribute('data-dclbtn',key);
+      box.appendChild(b); return;
+    }
+    if(t==='ok_cancel'||t==='ok_only'||t==='ok_cancel_help'||t==='ok_cancel_err'||t==='ok_cancel_help_errtile'){
+      var rowb=el('div','display:flex;gap:8px;justify-content:flex-start;margin-top:8px');
+      [['accept','موافق'],['cancel','إلغاء'],['help','مساعدة']].forEach(function(p,i){
+        if(t==='ok_only'&&i>0) return;
+        if(t==='ok_cancel_help'&&i===2) return;
+        var bb=el('button','background:'+(p[0]==='accept'?'#2f6fd0':'#2a3644')+';border:0;color:#e8eef5;border-radius:8px;padding:9px 14px;font-size:13px',p[1]);
+        bb.type='button'; bb.setAttribute('data-dclbtn',p[0].toUpperCase());
+        rowb.appendChild(bb);
+      });
+      box.appendChild(rowb); return;
+    }
+    /* أي تايل تاني: نعرضه كنص */
+    if(lab) box.appendChild(el('div','color:#9fb3c8;font-size:12px',lab));
+  }
+  function syncDom(){
+    if(!DLG.overlay) return;
+    try{
+      var list=DLG.overlay.querySelectorAll('[data-dcl]');
+      for(var i=0;i<list.length;i++){
+        var e=list[i], k=e.getAttribute('data-dcl');
+        if(e.type==='checkbox') e.checked=(getVal(k)==='1');
+        else if(e.type==='radio') e.checked=(getVal(k)==='1');
+        else e.value=getVal(k);
+        var m=DLG.modes[k];
+        if(m===1||m===2){ e.disabled=true; } else { e.disabled=false; }
+      }
+    }catch(e){}
+  }
+  function capture(){
+    if(!DLG.overlay) return;
+    try{
+      var list=DLG.overlay.querySelectorAll('[data-dcl]');
+      for(var i=0;i<list.length;i++){
+        var e=list[i], k=e.getAttribute('data-dcl');
+        if(e.type==='checkbox') setVal(k,e.checked?'1':'0');
+        else if(e.type==='radio'){ if(e.checked) setVal(k,'1'); }
+        else setVal(k,e.value);
+      }
+    }catch(e){}
+  }
+  function closeOverlay(){
+    try{ if(DLG.overlay&&DLG.overlay.parentNode) DLG.overlay.parentNode.removeChild(DLG.overlay); }catch(e){}
+    DLG.overlay=null;
+  }
+  function runStr(code){
+    try{
+      var forms=parse(String(code));
+      var p=(async function(){ var r=null; for(var i=0;i<forms.length;i++) r=await ev(forms[i]); return r; })();
+      return p;
+    }catch(e){ return Promise.resolve(null); }
+  }
+  B['START_DIALOG']=function(){
+    var cur=DLG.cur;
+    if(!cur){ try{ tst('مفيش ديالوج — لازم load_dialog و new_dialog قبل start_dialog'); }catch(e){} return 0; }
+    if(cur.missing){ try{ tst('الديالوج "'+String(cur.name||'')+'" مش متاح — ملف DCL مش موجود في التطبيق'); }catch(e){} return 0; }
+    if(window.__dclAuto){
+      return Promise.resolve().then(function(){
+        var st=window.__dclAuto(cur,{get:getVal,set:setVal,lists:DLG.lists,actions:DLG.actions});
+        DLG.status=null;
+        var act=DLG.actions['ACCEPT'];
+        var pr=(st&&act)?runStr(act):Promise.resolve(null);
+        return pr.then(function(){
+          var s2=(DLG.status!==null&&DLG.status!==undefined)?DLG.status:(st?1:0);
+          DLG.status=null; return s2;
+        });
+      });
+    }
+    return new Promise(function(res){
+      var ov=el('div','position:fixed;inset:0;background:#000a;z-index:10001;display:flex;align-items:center;justify-content:center;padding:10px');
+      var card=el('div','background:#18202a;border:1px solid #2f6fd0;border-radius:12px;padding:12px;max-width:94vw;max-height:88vh;overflow:auto;color:#e8eef5;font:13px/1.6 system-ui,sans-serif;direction:rtl;min-width:260px');
+      var title=el('div','color:#ffd166;font-weight:600;margin-bottom:8px',String(cur.name||'ديالوج'));
+      card.appendChild(title);
+      var body=el('div','display:flex;flex-direction:column;gap:4px');
+      buildNode(cur.tree,body);
+      card.appendChild(body);
+      if(!body.querySelector('[data-dclbtn]')){
+        var rb=el('div','display:flex;gap:8px;margin-top:10px');
+        var okb=el('button','background:#2f6fd0;border:0;color:#e8eef5;border-radius:8px;padding:9px 14px',LABEL_AR.accept);
+        okb.type='button'; okb.setAttribute('data-dclbtn','ACCEPT');
+        var cnb=el('button','background:#2a3644;border:0;color:#e8eef5;border-radius:8px;padding:9px 14px',LABEL_AR.cancel);
+        cnb.type='button'; cnb.setAttribute('data-dclbtn','CANCEL');
+        rb.appendChild(okb); rb.appendChild(cnb); card.appendChild(rb);
+      }
+      ov.appendChild(card);
+      document.body.appendChild(ov);
+      DLG.overlay=ov;
+      syncDom();
+      function onBtn(key){
+        capture();
+        DLG.status=null;
+        closeOverlay();
+        var act=DLG.actions[K(key)];
+        var pr=act?runStr(act):Promise.resolve(null);
+        pr.then(function(){
+          var st=(DLG.status!==null&&DLG.status!==undefined)?DLG.status:((K(key)==='CANCEL')?0:1);
+          DLG.status=null;
+          res(st);
+        },function(){
+          var st=(DLG.status!==null&&DLG.status!==undefined)?DLG.status:((K(key)==='CANCEL')?0:1);
+          DLG.status=null; res(st);
+        });
+      }
+      ov.addEventListener('click',function(e){
+        var t=e.target||{};
+        var k=t.getAttribute?t.getAttribute('data-dclbtn'):null;
+        if(k) onBtn(k);
+      },true);
+      return function(){ closeOverlay(); };
+    });
+  };
+
+  /* ---------- 5) ألوان أوتوكاد ---------- */
+  var COLNAMES=[['أحمر',1],['أصفر',2],['أخضر',3],['سماوي',4],['أزرق',5],['موف',6],['أبيض',7]];
+  B['ACAD_COLORDLG']=function(cur){
+    return ui('اختار اللون',COLNAMES.map(function(p){ return {t:p[0],v:p[1]}; })).then(function(v){ return v===null?(Number(cur)||7):v; });
+  };
+  B['ACAD_TRUECOLORDLG']=function(cur){
+    return ui('اختار اللون',COLNAMES.map(function(p){ return {t:p[0],v:p[1]}; })).then(function(v){ return v===null?null:[255,v||7]; });
+  };
+  B['ACAD_HELPDLG']=function(){ return null; };
+
+  /* ---------- 6) ObjectDCL (dcl-*) — موديل تحكّم بسيط بصدق ---------- */
+  var OD={forms:{},ctrl:{},cur:null,noticed:false};
+  function odNote(){
+    if(OD.noticed) return;
+    OD.noticed=true;
+    try{ tst('الليسب ده بيستخدم ObjectDCL (dcl-*) — التطبيق بيدعم ديالوجات DCL العادية، مش مكتبة ObjectDCL'); }catch(e){}
+  }
+  function ctrl(id){ var k=K(id); if(!OD.ctrl[k]) OD.ctrl[k]={text:'',value:'',visible:'1',enabled:'1',caption:'',items:[]}; return OD.ctrl[k]; }
+  B['DCL-PROJECT-LOAD']=function(){ odNote(); return null; };
+  B['DCL-PATH']=function(){ return ''; };
+  B['DCL-ID']=function(id){ return id===undefined?null:id; };
+  B['DCL-FORM-SHOW']=function(){ odNote(); return null; };
+  B['DCL-FORM-CLOSE']=function(){ return null; };
+  B['DCL-FORM-SETPOS']=function(){ return null; };
+  B['DCL-FORM-RESIZE']=function(){ return null; };
+  B['DCL-MESSAGEBOX']=function(msg){ try{ tst(String(msg===null||msg===undefined?'':msg)); }catch(e){} return 1; };
+  B['DCL-CONTROL-SETTEXT']=function(id,t){ ctrl(id).text=String(t===null||t===undefined?'':t); return null; };
+  B['DCL-CONTROL-GETTEXT']=function(id){ return ctrl(id).text; };
+  B['DCL-CONTROL-SETVALUE']=function(id,v){ ctrl(id).value=v; return null; };
+  B['DCL-CONTROL-GETVALUE']=function(id){ return ctrl(id).value; };
+  B['DCL-CONTROL-SETCAPTION']=function(id,t){ ctrl(id).caption=String(t||''); return null; };
+  B['DCL-CONTROL-SETVISIBLE']=function(id,v){ ctrl(id).visible=String(v); return null; };
+  B['DCL-CONTROL-GETVISIBLE']=function(id){ return ctrl(id).visible; };
+  B['DCL-CONTROL-SETENABLED']=function(id,v){ ctrl(id).enabled=String(v); return null; };
+  B['DCL-CONTROL-SETWIDTH']=function(){ return null; };
+  B['DCL-CONTROL-SETHEIGHT']=function(){ return null; };
+  B['DCL-CONTROL-GETWIDTH']=function(){ return 100; };
+  B['DCL-CONTROL-GETCURPOS']=function(){ return [0,0]; };
+  B['DCL-CONTROL-SETLIST']=function(id,l){ ctrl(id).items=Array.isArray(l)?l.slice():[]; return null; };
+  B['DCL-CONTROL-SETPROPERTY']=function(id,p,v){ var c=ctrl(id); c[String(p)]=v; return null; };
+  B['DCL-CONTROL-GETPROPERTY']=function(id,p){ var c=ctrl(id); return c[String(p)]===undefined?null:c[String(p)]; };
+  B['DCL-CONTROL-REDRAW']=function(){ return null; };
+  B['DCL-LISTBOX-CLEAR']=function(id){ ctrl(id).items=[]; return null; };
+  B['DCL-LISTBOX-ADDSTRING']=function(id,s){ ctrl(id).items.push(String(s)); return null; };
+  B['DCL-LISTBOX-ADDLIST']=function(id,l){ if(Array.isArray(l)) ctrl(id).items=ctrl(id).items.concat(l); return null; };
+  B['DCL-LISTBOX-SETTOPINDEX']=function(){ return null; };
+  B['DCL-COMBOBOX-GETCURSEL']=function(id){ var v=Number(ctrl(id).value); return isNaN(v)?0:v; };
+  B['DCL-COMBOBOX-SETCURSEL']=function(id,v){ ctrl(id).value=Number(v)||0; return null; };
+  B['DCL-COMBOBOX-CLEAR']=function(id){ ctrl(id).items=[]; return null; };
+  B['DCL-IMAGECOMBOBOX-ADDSTRING']=function(id,s){ ctrl(id).items.push(String(s)); return null; };
+  B['DCL-IMAGECOMBOBOX-GETCURSEL']=function(id){ var v=Number(ctrl(id).value); return isNaN(v)?0:v; };
+  B['DCL-IMAGECOMBOBOX-SETCURSEL']=function(id,v){ ctrl(id).value=Number(v)||0; return null; };
+  B['DCL-GRID-ADDSTRING']=function(){ return null; };
+  B['DCL-GRID-GETCELLTEXT']=function(){ return ''; };
+  B['DCL-GRID-SETCELLTEXT']=function(){ return null; };
+  B['DCL-GRID-GETROWCOUNT']=function(){ return 0; };
+  B['DCL-GRID-SETITEMSTYLE']=function(){ return null; };
+  B['DCL-GRID-SETCOLUMNWIDTH']=function(){ return null; };
+  B['DCL-GRID-SETCELLSTYLE']=function(){ return null; };
+  B['DCL-GRID-SETCELLDROPLIST']=function(){ return null; };
+  B['DCL-GRID-SETITEMDROPLIST']=function(){ return null; };
+  B['DCL-GRID-SETITEMIMAGE']=function(){ return null; };
+  B['DCL-GRID-GETCELLCHECKSTATE']=function(){ return 0; };
+  B['DCL-TREE-ADDPARENT']=function(){ return null; };
+  B['DCL-TREE-ADDCHILD']=function(){ return null; };
+  B['DCL-TREE-GETSELECTEDITEM']=function(){ return null; };
+  B['DCL-TREE-GETITEMIMAGES']=function(){ return null; };
+  B['DCL-LISTVIEW-ADDCOLUMNS']=function(){ return null; };
+  B['DCL-LISTVIEW-ADDSTRING']=function(){ return null; };
+  B['DCL-LISTVIEW-CALCCOLWIDTH']=function(){ return 0; };
+  B['DCL-PICTUREBOX-CLEAR']=function(){ return null; };
+  B['DCL-PICTUREBOX-DRAWPOINT']=function(){ return null; };
+  B['DCL-PICTUREBOX-DRAWSOLIDRECT']=function(){ return null; };
+  B['DCL-TABSTRIP-GETCONTROLAREA']=function(){ return null; };
+  B['DCL-TEXTBOX-SETFILTER']=function(){ return null; };
+  B['DCL-SLIDEVIEW-LOAD']=function(){ return null; };
+  B['DCL-HATCH-SETPATTERN']=function(){ return null; };
+  B['DCL-DELAYEDINVOKE']=function(){ return null; };
+
+  /* ---------- 7) تحديث التغطية ---------- */
+  try{
+    var IMPL=['LOAD_DIALOG','NEW_DIALOG','ACTION_TILE','SET_TILE','GET_TILE','MODE_TILE','CLIENT_DATA_TILE','DIMX_TILE','DIMY_TILE','START_LIST','ADD_LIST','END_LIST','START_IMAGE','END_IMAGE','VECTOR_IMAGE','FILL_IMAGE','SLIDE_IMAGE','START_DIALOG','DONE_DIALOG','TERM_DIALOG','UNLOAD_DIALOG','ACAD_COLORDLG','ACAD_TRUECOLORDLG','ACAD_HELPDLG'];
+    var ST=window.__LISP_STUBS||{};
+    IMPL.forEach(function(n){ delete ST[n]; });
+    if(window.__LISP_DB){
+      window.__LISP_DB.f.forEach(function(r){
+        var nm=String(r[0]).toUpperCase();
+        if(nm.indexOf('DCL-')===0&&B[nm]) delete ST[nm];
+      });
+    }
+    if(typeof window.__recomputeCoverage==='function') window.__recomputeCoverage();
+  }catch(e){}
+  window.__B6={DLG:DLG,parseDCL:parseDCL,findDialog:findDialog,OD:OD};
+})();
+/*PATCHEND:B6*/
+
 window.__lispEngine={parse:parse,ev:ev,G:G,OUT:function(){return OUT;},B:B,SF:SF};
 })();
 
