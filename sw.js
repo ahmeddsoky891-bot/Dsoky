@@ -1,57 +1,254 @@
-/* DSOKY service worker — offline app shell */
-var CACHE = 'dsoky-v516w136';
-/* v487·w107: استيراد النقط بيقرا ترتيب الأعمدة لوحده (عناوين عربي/إنجليزي، أكواد GSI، مدى الرسمة، مدى نظام الإحداثيات) من غير أي سؤال بيعطّل الاستيراد — «اقلب E/N» لسه موجود · /* v486·w106: نمط أبعاد حقيقي (نص/سهم/إزاحة/مسافة/عشرية/وحدة/مقياس) بيتحفظ مع الرسمة وفي هيدر DXF · توزيع على مسار ARRAYPATH + مصفوفة مستطيلة/دائرية قابلة للتعديل · كتابة المساحة على الرسمة بتتحدّث لوحدها · رسم حوائط MLINE بسماكة ومتر في الزوايا · فحص مقارنة التصميم بالموقع بأعمدة dZ والاتجاه ومحور الواجهة · قارئ أرقام موحّد لكل الحقول (0,550 و٠٫٥٥٠ و.5) · القمر الصناعي في أي مكان في العالم بنظام إحداثيات مختار */   /* v472·w92: تعديلات أحمد: لوحة اللوحتين بقى فيها فاصل بيتسحب بين اللوحتين ونسبة محفوظة، شريط الطبقات بيختفي في وضع اللوحتين، والخروج من الأوتوكاد بيسأل «هل تريد حفظ التعديلات؟» ويحفظ اللوحة أو اللوحتين في «رسوماتي» · v471·w88: ملف النقط اللي بيتختار من «اختيار لوحة جديدة» بقى بيتحط على اللوحة المفتوحة زي زرار «نقاط» بالظبط (المسح بيفضل للرسمات بس) · v470·w87: تعديلات أحمد: ملف DXF فيه نقط بس بيتحول لنقط مساحية بأسماء وطبقات، و«اختيار لوحة جديدة» بيمسح اللوحة القديمة قبل التحميل، ولوحة اللوحتين بتترسم صح بعد تبديل اللوحات · v469·w86: ملف النقط اللي بتختاره وانت فاتح لوحة بيدخّلك صفحة الأوتوكاد على طول بالنقط على اللوحة المفتوحة ومظبوطة في الشاشة (كان بيعدّي الملف ويرجّعك برّه الأوتوكاد، والدايلوج يرجع تاني) · v468·w85: إضافة ملف نقط وانت فاتح لوحة تانية بقت بتحط النقط على اللوحة وتظبط العرض عليها (كان بيرجع للوحة القديمة من غير النقط) · v467·w84: v467·w84: أرقام إحداثيات النقط والخطوط الجانبية اتشالت من على الرسمة، وإحداثيات النقطة بقت في خانه صغيرة تحت على اليمين بتتفتح بالدوسة وتتقفل بالدوسة · v466·w83: v466·w83: الرسمة مابقيتش تفتح سودة — بعد أي تغيير في مقاس الكانفس (شريط الحالة/الهيدر) البيلد بيتأكد إن الرسمة جوه الشاشة ويعيد الملاءمة لوحدها · v465·w82: v465·w82: زر «أضف إلى الشاشة الرئيسية» على الآيفون بقى بيفتح الخطوات جوه الكارت (مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة)، ولو الصفحة مفتوحة جوه انستجرام/فيسبوك/تليجرام بيقول تفتحها في سفاري الأول · v464·w81: v464·w81: الرقم اللي التطبيق بيقارن بيه نسخته (APP_VER/APP_TAG) بقى بيتحدد من البيلد نفسه، فشريط «فيه نسخة جديدة» مابقاش يفضل يظهر بعد التحديث · v463·w80: v463·w80: زرار خروج ✕ عايم في صفحة الأوتوكاد مستحيل يختفي + أعلى مساحة آمنة مضمونة (مش معتمدة على env بس) فالهيدر مش بيتخبى تحت شريط الحالة + زر الرجوع بيخرج من صفحة الأوتوكاد · v462·w78: v462·w78: علامات النقط بقت دايرة + ✕ والمسح بيتحفظ · قاعدة معرفة المساعد + خريطة «فين» · تنبيه «فيه لوحة مفتوحة» لما تدوس تاب اوتوكاد · لوحة الطبقات بتعرض 3 + «المزيد» · شريط مطاطي للبولي لاين من آخر رأس + «مسح آخر خط» · v461·w78: الاسم الظاهر بقى Dsoky Surveyor + أيقونة DS الجديدة + زرار ⓘ في الهيدر بيفتح كارت بيانات أحمد وواتساب · v459·w77: مقابض رؤوس العناصر — دوسة على خط/بولي لاين بتطلع مربع على كل رأس، وسحب المربع بيحرّك الرأس مع سناب على النقط، والسحب التاني بيحرّك الرسمة زي العادة · v458·w76: تصدير DXF بيحفظ طبقة كل عنصر (مش كله على 0) + "x,y" في أوامر الرسم بقت نقط + زاوية 360 بتظهر 0 + أسئلة مساعدة جديدة (تعديلات أحمد) · v457·w75: عنوان CSV جدول النقط بقى إنجليزي Point,E,N,Z من غير BOM · v456·w74: ملف النقط PNEZD وCSV من جدول النقط بقى من غير BOM (يروح للتوتال ستيشن والأوتوكاد) — الـ BOM فضل للشيتات العربي في Excel · v455·w73: النقطة الأولى بدوسة عادية على طول، والنقطة التانية بس محتاجة ضغط ثابت · v454·w72: القياس بضغطة ثابتة ثانية واحدة — الدوسة السريعة والزووم والسحب مابيسجلوش نقطة (تعديل أحمد) · v453·w71: الزوم بإصبعين وهو بيقيس مابقاش يسجّل مقاس — أي لمسة بأكتر من إصبع بقت زوم/تحريك بس · v452·w70: الـ BOM بقى صريح — لملفات Excel بس، وGSI وFBK وSCR والتقارير بتتكتب خام من أول بايت · v451·w69: في «قياس مسافة» سحب الصباع بيحرّك الرسمة ومش بيسجّل مقاس، والدوسة بتتقبل لحد ٢٢ بكسل اهتزاز، والدوسة التانية السريعة نقطة تانية مش زووم · v450·w68: «قياس مسافة»: النقطة بتتاخد بالدوسة بس — سحب الصباع بقى بيحرّك الرسمة ومش بيسجّل مقاس لوحده، واللمسة الملغية (إشعار/مكالمة) مش بتاخد نقطة لو الصباع كان اتحرك · v449·w67: زرار «✕» أحمر في أول شريط أوتوكاد يخرجه للشاشة الرئيسية، وقايمة «ملف» بقى فيها «✕ إغلاق» وبتقفل بالدوسة على الرسمة · v448·w66: زرار «حفظ DXF» في الشريط العلوي جنب «حفظ» (نفس تصدير DXF)، وعدد الأدوار في تاب «الرفع» بقى بياخد عدد الأدوار المكتشف من ملف النقط (F1..Fn) بدل الافتراضي · v447·w65: زرارين «إخفاء الكل» و«إظهار الكل» في لوحة الطبقات (ولوحة الطبقات الصغيرة في أوتوكاد كمان) — بيشتغلوا على كل الطبقات مرة واحدة، وطبقات النقط الـ24 بقت تبان في اللوحة بعددها، وعدّاد 3D بيقول 0 لما كله مخفي · v446·w64: وضع تالت في «مجسم 3D» اسمه «مبنى بعناصره» — أعمدة وكمرات وأسقف من عمود الوصف في ملف النقط (CL / BEAM / F / GR)، عرض مصمت بظل وحواف، ولو مفيش وصف بيرجع لتجميع آلي بالمناسيب · v445·w63: «مجسم 3D» فيه وضع جديد «منظور النقط» — النقط في مكانها الحقيقي E/N/Z بلون طبقتها، لف بإصبع وقرصة زوم وتحريك بإصبعين، الطبقات المخفية تختفي منه، ويستحمل ٥٠ ألف نقطة · v444·w62: «مجسم 3D» بقى ليه زرار «✕ إغلاق» كبير وواضح تحت شريط الحالة + بناء المبنى من ملف النقط بقى يقرا الملف صح (رقم النقطة والوصف والصفوف الفاضية) فالمبنى بيظهر في تاب المجسم 3D والواجهة 2D والمسقط · v443·w61: النقط بتتوزع على طبقات حسب عمود الوصف (العمود الخامس) — كل طبقة بعين إظهار/إخفاء ولون، والطبقة المخفية نقطها وأسماؤها تختفي ومش بتتلمس · v442·w60: زوم أعمق بكتير (لحد سنتيمترات) + النقط بقت علامة صغيرة بحجم ثابت والأسماء تظهر لما تقرب والنقط تتزاحم + «زوم على المحدد» في شريط التحديد + صف النقطة اللي خانات E/N فيه فاضية مابقاش يخرب الفيت · v441·w59: زرار «مسح» بيمسح الخط اللي دوس عليه بس (مش كل اللي مرسوم) + ملف النقط بيتعرض على الرسمة على طول من «أضف رسمة» من غير زرار «نقاط» · v440·w58: النقط المستوردة بقت قابلة للتحديد (لمسة أو مستطيل) + زرار «خط» بيرسم خط واحد واصل على النقط المحددة بترتيب أرقامها · v439·w57: أوبشن «تعديل الجدول» (مسح أي نقطة أو مسح الجدول كله) + «تحديد» في شريط الاختصارات بيظهر جوّه تاب اوتوكاد بس · v438·w56: اختيار نقط الجدول بقى زي قياس المسافة (علامة + فوق الصباع ٤٨ بكسل والسناب على مركز القايم) + أيقونة حفظ الزاوية بتظهر جوّه أداة قياس الزاوية بس · v437·w55: أداة قياس الزاوية بالتصميم الجديد (رأس/ضلعين/قوس/قيمة كبيرة + شريط Angle تحت + «حفظ الزاوية» مرسومة على الرسمة وتتشال بأداة «مسح») · v436·w54: علامة ⓘ جانب كل أداة في القوائم (Civil 3D/التخصصات/المزيد/أدوات) بتفتح وصف الأداة وخطواتها من بيانات التطبيق + ⓘ في هيدر بانل الأداة نفسها · v435·w53: زرار «فحص» في الشريط العلوي — تقرير جودة الرسم (خطوط مكررة/نقط مكررة/قطع بطول صفر) قراءة فقط + تصدير CSV · v434·w52: تحويل Egypt 1907 بقى Molodensky-Badekas (coordinate-frame) حول نقطة ارتكاز زي تعريف Egypt 1907 to WGS 84 (4) — الرسمة اتحركت ~162 م شرق و28 م جنوب لمكانها الصح · v433·w51: اتشالت خانة «بروفايل احترافي وأكتر من رسمة» من صفحة المميزات كلها · v432·w50: اتشال بند «بروفايل احترافي» من صفحة مميزات التطبيقات · v431·w49: الشريط العلوي بقى بيحترم safe-area (النوتش/شريط الحالة) + بيلتف بدل ما الزراير تتقص، والرسمة بتتحرك تحته أوتوماتيك · v430·w48: القمر الصناعي بيظبط العرض على الرسمة نفسها (نسب مئوية) مش على أقصى الحدود، وبيقول لو فيه عناصر بعيدة · v429·w47: «اقترح إزاحة» بقى اقتراح بس (90%+ وإلا مفيش حاجة)، مفيش أي تطبيق تلقائي، ومسح أي إزاحة محفوظة قديمة · v428·w46: تصحيح إهليلج مصر الأحمر (Helmert 1906 الصح) + تحويل datum الرسمي لـ WGS84 · v427·w45: «ظبط تلقائي» للقمر الصناعي (مطابقة خطوط الرسمة على حواف الصورة، وبيرفض لو التطابق مش واضح) · v426·w44: شريط الألوان السريع اتشال من شاشة الرسم — الألوان جوه تاب «اللون» بس · v425·w43: القمر الصناعي: «إزاحة الرسمة» بالمتر + «ظبط على نقطة» (نقطتين) + تصليح إشارة اللمسة على الخريطة وتصليح «معايرة» · v424·w42: اللون بيتطبق على طول من غير «✔ تأكيد النقطة» — على المحدد لو فيه تحديد · شريط ألوان سريع جوه شاشة الرسم · «تغيير خصائص» بيفتح كارت خصائص (لون/طبقة/نوع خط/سماكة) · «نقل لطابقة» زرار لوحده · v423: تحديد المقاس ومسحه و«مسح الكل» */
-var SHELL = ['./', './index.html', './download.html', './version.js', './icon.png', './manifest.json'];
+/* DSOKY service worker — offline app shell · w137 (v517)
+   ---------------------------------------------------------------------------
+   القاعدة الجديدة: التطبيق يفتح من غير نت على طول، ومستحيل تطلع شاشة بيضا.
+   · التثبيت (install) بقى خفيف جدًا: بيحفظ صفحة «مفيش إنترنت» بس — عشان آيفون
+     مابيوقفش التثبيت لو الملفات الكبيرة اتأخرت.
+   · النسخة الكبيرة (index.html) بتتحفظ في الخلفية بعد التنشيط (warm) وكمان مع
+     أي فتح والتطبيق متصل بالنت.
+   · أي تنقّل (فتح التطبيق) بيجيب من النت لو النت شغال، ولو مفيش نت أو النت
+     بطيء أكتر من ١.٥ ثانية بياخد النسخة المحفوظة فورًا — من غير أي انتظار.
+   · الردود المحفوظة بتتخزن من غير Content-Encoding / Content-Length / Vary
+     (دي اللي كانت بتخلي سفاري يطلع صفحة بيضا من الكاش).
+   · مفيش أي رد ممكن يفشل: أي خطأ بيرجع صفحة «مفيش إنترنت» مش صفحة فاضية.
+   · الكاش القديم مابيتمسحش غير بعد ما النسخة الجديدة تكون اتحفظت.
+   --------------------------------------------------------------------------- */
+var TAG = 'w137';
+var SHELL = 'dsoky-shell-' + TAG;   /* الهيكل: صفحة التطبيق + الملفات الصغيرة */
+var RT    = 'dsoky-rt-' + TAG;      /* أي حاجة تانية بتتحمّل وقت الاستخدام */
+var SHELL_KEY = './__shell.html';   /* مفتاح ثابت لصفحة التطبيق */
+var OFF_KEY   = './__offline.html'; /* صفحة «مفيش إنترنت» */
+var MAX_BYTES = 6 * 1024 * 1024;    /* مش بنحفظ ملف أكبر من كده (wasm الـDWG 10 ميجا) */
 
+var OFFLINE_HTML =
+  '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+  '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
+  '<title>Dsoky Surveyor</title><style>' +
+  'html,body{margin:0;height:100%;background:#0b0f13;color:#e8eef5;font-family:system-ui,Tahoma,sans-serif}' +
+  '.w{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:28px;text-align:center;box-sizing:border-box}' +
+  '.b{font-weight:800;font-size:27px;letter-spacing:.5px;color:#3fa9f5}' +
+  '.u{font-size:12.5px;color:#7f8fa0;letter-spacing:2px;margin-top:-6px}' +
+  '.s{font-size:15px;line-height:1.9;color:#9fb0c2;max-width:430px;margin-top:10px}' +
+  '.n{font-size:12.5px;color:#5f7183;max-width:430px;line-height:1.7}' +
+  'button{margin-top:14px;background:#1f6feb;color:#fff;border:0;border-radius:12px;padding:13px 26px;' +
+  'font:700 15px system-ui,Tahoma,sans-serif}' +
+  '</style></head><body><div class="w">' +
+  '<div class="b">Dsoky Surveyor</div><div class="u">DSOKY</div>' +
+  '<div class="s">مفيش إنترنت دلوقتي، والتطبيق لسه ماحمّلش نسخة تشتغل من غيره.</div>' +
+  '<div class="n">افتح التطبيق مرة واحدة والنت شغال (ثانية واحدة كفاية)، وبعد كده هيفتح عادي من غير نت.</div>' +
+  '<button onclick="location.reload()">جرّب تاني</button>' +
+  '</div></body></html>';
+
+/* ---------------- helpers ---------------- */
+function abs(u){ try{ return new URL(u, self.location.href).href; }catch(e){ return u; } }
+
+function offlineResponse(){
+  return new Response(OFFLINE_HTML, {status:200, headers:{'Content-Type':'text/html; charset=utf-8'}});
+}
+
+/* بنشيل الهيدرز اللي بتخلي سفاري يطلع صفحة بيضا لما الرد ييجي من الكاش */
+function clean(resp){
+  var h = new Headers();
+  ['content-type','content-language'].forEach(function(k){
+    var v = null;
+    try{ v = resp.headers.get(k); }catch(e){}
+    if(v) h.set(k, v);
+  });
+  if(!h.get('content-type')) h.set('Content-Type','text/html; charset=utf-8');
+  return resp.blob().then(function(b){
+    if(b.size > MAX_BYTES) return null;
+    return new Response(b, {status: resp.status || 200, statusText: resp.statusText || 'OK', headers: h});
+  });
+}
+
+function put(cacheName, key, resp){
+  return clean(resp).then(function(r){
+    if(!r) return false;
+    return caches.open(cacheName).then(function(c){ return c.put(abs(key), r); }).then(function(){ return true; });
+  }).catch(function(){ return false; });
+}
+
+function ok(resp){
+  return !!resp && (resp.status === 200 || resp.status === 0) && resp.status !== 206;
+}
+
+function readDoc(){
+  return caches.match(abs(SHELL_KEY), {cacheName: SHELL}).catch(function(){ return null; })
+    .then(function(m){ return m || caches.match(abs('./index.html'), {cacheName: SHELL}); })
+    .then(function(m){ return m || caches.match(abs('./'), {cacheName: SHELL}); })
+    .then(function(m){ return m || null; })
+    .catch(function(){ return null; });
+}
+
+/* تحميل هيكل التطبيق وحفظه — بيتنادى بعد التنشيط ومع أي رسالة DSOKY_WARM */
+/* نسخة التطبيق بتتحفظ تحت مفتاحين: المفتاح الثابت و /index.html — عشان أي فتح يلاقيها */
+function storeDoc(resp){
+  var a = null, b = null;
+  try{ a = resp.clone(); }catch(_){}
+  try{ b = resp.clone(); }catch(_){}
+  return Promise.all([
+    a ? put(SHELL, SHELL_KEY, a) : null,
+    b ? put(SHELL, './index.html', b) : null
+  ]).then(function(){ return true; }).catch(function(){ return false; });
+}
+
+function warm(){
+  var list = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon.png', './download.html'];
+  var chain = Promise.resolve();
+  list.forEach(function(u){
+    chain = chain.then(function(){
+      return fetch(new Request(abs(u), {cache:'no-cache', credentials:'same-origin'}))
+        .then(function(r){
+          if(!ok(r)) return null;
+          if(u === './index.html') return storeDoc(r);
+          return put(SHELL, u, r.clone());
+        })
+        .catch(function(){});
+    });
+  });
+  return chain.then(function(){ return true; }).catch(function(){ return false; });
+}
+
+/* ننقل نسخة التطبيق من كاش قديم لو الكاش الجديد لسه فاضي (وقت التحديث) */
+function migrate(){
+  return readDoc().then(function(have){
+    if(have) return true;
+    return caches.keys().then(function(keys){
+      var olds = keys.filter(function(k){ return k !== SHELL && k !== RT && k.indexOf('dsoky') === 0; });
+      var chain = Promise.resolve(false);
+      olds.forEach(function(k){
+        chain = chain.then(function(done){
+          if(done) return true;
+          return caches.open(k).then(function(c){
+            return c.match(abs('./index.html')).then(function(m){ return m || c.match(abs('./')); })
+              .then(function(m){ return m || c.match(abs(SHELL_KEY)); });
+          }).then(function(m){
+            if(!m) return false;
+            return put(SHELL, SHELL_KEY, m);
+          }).catch(function(){ return false; });
+        });
+      });
+      return chain;
+    });
+  }).catch(function(){ return false; });
+}
+
+/* الكاش القديم بيتشال بس لما النسخة الجديدة تكون موجودة فعلًا */
+function purgeOld(){
+  return readDoc().then(function(have){
+    if(!have) return false;
+    return caches.keys().then(function(keys){
+      return Promise.all(keys.map(function(k){
+        if(k === SHELL || k === RT) return null;
+        return caches.delete(k).catch(function(){});
+      }));
+    }).then(function(){ return true; });
+  }).catch(function(){ return false; });
+}
+
+/* ---------------- lifecycle ---------------- */
 self.addEventListener('install', function(e){
+  /* تثبيت خفيف جدًا: صفحة «مفيش إنترنت» بس — عشان مايفشلش على آيفون */
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(function(c){
-    return Promise.all(SHELL.map(function(u){
-      return c.add(new Request(u, {cache:'reload'})).catch(function(){});
-    }));
-  }));
+  e.waitUntil(
+    put(SHELL, OFF_KEY, offlineResponse()).catch(function(){})
+  );
 });
 
 self.addEventListener('activate', function(e){
   e.waitUntil(
-    caches.keys().then(function(ks){
-      return Promise.all(ks.map(function(k){ return k===CACHE ? null : caches.delete(k); }));
-    }).then(function(){ return self.clients.claim(); })
+    Promise.resolve()
+      .then(function(){ try{ return self.clients.claim(); }catch(_){ return null; } })
+      .then(function(){ return migrate(); })
+      .then(function(){ return purgeOld(); })
+      .then(function(){ return warm(); })
+      .catch(function(){})
   );
 });
 
+/* ---------------- fetch ---------------- */
 self.addEventListener('fetch', function(e){
   var req = e.request;
-  if(req.method !== 'GET') return;
+  if(!req || req.method !== 'GET') return;
   var url;
   try{ url = new URL(req.url); }catch(_){ return; }
   if(url.origin !== self.location.origin) return;
 
-  var isDoc = req.mode === 'navigate' || (req.headers.get('accept')||'').indexOf('text/html') >= 0;
-  if(isDoc){
+  var path = url.pathname;
+  var isDoc = (req.mode === 'navigate') || ((req.headers.get('accept') || '').indexOf('text/html') >= 0);
+  var alwaysFresh = /(?:^|\/)(?:sw\.js|version\.js)$/.test(path);
+
+  if(alwaysFresh){
+    /* sw.js و version.js لازم ييجوا من النت دايمًا (فحص التحديث) */
     e.respondWith(
-      fetch(req).then(function(r){
-        var cp = r.clone();
-        caches.open(CACHE).then(function(c){ c.put(req, cp); }).catch(function(){});
-        return r;
-      }).catch(function(){
-        return caches.match(req).then(function(m){ return m || caches.match('./index.html'); })
-          .then(function(m){ return m || new Response('<h1>offline</h1>', {status:503, headers:{'Content-Type':'text/html'}}); });
-      })
+      fetch(req).catch(function(){ return caches.match(req); })
+        .then(function(r){ return r || new Response('', {status:504, statusText:'offline'}); })
+        .catch(function(){ return new Response('', {status:504, statusText:'offline'}); })
     );
     return;
   }
 
-  e.respondWith(
-    caches.match(req).then(function(m){
-      if(m) return m;
-      return fetch(req).then(function(r){
-        if(r && r.status === 200 && r.type === 'basic'){
-          var cp = r.clone();
-          caches.open(CACHE).then(function(c){ c.put(req, cp); }).catch(function(){});
-        }
-        return r;
-      }).catch(function(){ return new Response('', {status:504}); });
-    })
-  );
+  if(isDoc){ e.respondWith(handleNav(req, url)); return; }
+
+  e.respondWith(handleAsset(req));
+});
+
+function handleNav(req, url){
+  var isAppDoc = /\/Dsoky\/?$/.test(url.pathname) || /\/index\.html$/.test(url.pathname);
+  var docP = isAppDoc ? readDoc() : caches.match(req).then(function(m){ return m || readDoc(); }).catch(function(){ return readDoc(); });
+  var offline = false;
+  try{ offline = (self.navigator && self.navigator.onLine === false); }catch(_){}
+
+  if(offline){
+    return docP.then(function(m){ return m || offlineResponse(); }).catch(function(){ return offlineResponse(); });
+  }
+
+  var netP = fetch(req).then(function(r){
+    if(ok(r)){
+      var copy = null;
+      try{ copy = r.clone(); }catch(_){}
+      if(copy){
+        if(isAppDoc) storeDoc(copy).catch(function(){});
+        else put(SHELL, req.url, copy).catch(function(){});
+      }
+    }
+    return r;
+  }).catch(function(){ return null; });
+
+  /* لو النت ماردّش في ١.٥ ثانية، بنعرض المحفوظ فورًا */
+  var slow = new Promise(function(res){ setTimeout(function(){ res(null); }, 1500); });
+
+  return Promise.race([netP, slow]).then(function(r){
+    if(r) return r;
+    return docP.then(function(m){ return m || netP; }).then(function(x){ return x || offlineResponse(); });
+  }).catch(function(){
+    return docP.then(function(m){ return m || offlineResponse(); }).catch(function(){ return offlineResponse(); });
+  });
+}
+
+function handleAsset(req){
+  return caches.match(req).then(function(m){
+    if(m) return m;
+    return fetch(req).then(function(r){
+      if(r && r.status === 200 && r.type === 'basic'){
+        var copy = null;
+        try{ copy = r.clone(); }catch(_){}
+        if(copy) put(RT, req.url, copy).catch(function(){});
+      }
+      return r;
+    }).catch(function(){ return new Response('', {status:504, statusText:'offline'}); });
+  }).catch(function(){ return new Response('', {status:504, statusText:'offline'}); });
+}
+
+/* ---------------- messages from the page ---------------- */
+self.addEventListener('message', function(e){
+  var d = e.data || {};
+  if(d.type === 'DSOKY_WHO'){
+    try{ if(e.source && e.source.postMessage) e.source.postMessage({type:'DSOKY_SW', cache: SHELL, tag: TAG}); }catch(_){}
+    return;
+  }
+  if(d.type === 'DSOKY_WARM'){
+    var p = readDoc().then(function(m){ return m || warm(); }).catch(function(){ return warm(); });
+    try{ if(e.waitUntil) e.waitUntil(p); }catch(_){}
+    return;
+  }
 });
