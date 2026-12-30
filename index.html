@@ -58,48 +58,35 @@ function pickTxt(ar){
   return String(ar);
 }
 try{ window.pickTxt=pickTxt; }catch(ePT){}
-/* v525: علامة اختيار النقطة كعنصر فوق الكانفس — مضمونة الظهور في كل أدوات اختيار النقطة */
-function pickCrossEl(){
-  var e=document.getElementById('pickCross');
-  if(e) return e;
-  e=document.createElement('div'); e.id='pickCross';
-  e.style.cssText='position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;z-index:89;display:none';
-  e.innerHTML='<svg width="34" height="34" viewBox="0 0 34 34">'
-    +'<circle cx="17" cy="17" r="7.5" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="3.4"/>'
-    +'<path d="M17 1v8M17 25v8M1 17h8M25 17h8" stroke="rgba(0,0,0,.5)" stroke-width="3.4" stroke-linecap="round"/>'
-    +'<circle cx="17" cy="17" r="7.5" fill="none" stroke="#00e5ff" stroke-width="1.7"/>'
-    +'<path d="M17 1v8M17 25v8M1 17h8M25 17h8" stroke="#00e5ff" stroke-width="1.7" stroke-linecap="round"/>'
-    +'<circle cx="17" cy="17" r="1.7" fill="#00e5ff"/></svg>';
-  document.body.appendChild(e);
-  return e;
-}
-function pickCrossSync(){
-  try{
-    var e=document.getElementById('pickCross');
-    var on=false;
-    try{ on = !window.__dsElemTool() && (pickFlowOn()) && !!window.__pickMark; }catch(e1){}
-    if(!on){ if(e) e.style.display='none'; return; }
-    var cvEl=document.getElementById('cv'); if(!cvEl) return;
-    var q=toScreen(window.__pickMark.x, window.__pickMark.y);
-    var r=cvEl.getBoundingClientRect();
-    var px=r.left+q[0], py=r.top+q[1];
-    if(!isFinite(px)||!isFinite(py)){ if(e) e.style.display='none'; return; }
-    e=pickCrossEl();
-    e.style.display='block';
-    e.style.left=Math.round(px)+'px';
-    e.style.top=Math.round(py)+'px';
-  }catch(e2){}
-}
-try{ window.pickCrossSync=pickCrossSync; }catch(e3){}
+var __pfoT=0, __pfoV=false;
 function pickFlowOn(){
+  /* كاش ٤٠ مللي — الدالة بتتنادى مع كل حركة صباع وكل رسمة، مش لازم تفحص كل مرة */
+  var now=Date.now();
+  if(now-__pfoT<40) return __pfoV;
+  __pfoT=now;
+  var v=false;
   try{
-    if(pickLive()||drawing.active) return true;
-    var lb=document.getElementById('lispBar');
-    if(lb && (lb.style.display||'')!=='none' && lb.querySelector('button')) return true;
+    if(pickLive()||drawing.active) v=true;
+    else{
+      var lb=document.getElementById('lispBar');
+      if(lb && (lb.style.display||'')!=='none' && lb.querySelector('button')) v=true;
+    }
   }catch(e){}
-  return false;
+  __pfoV=v; return v;
 }
 try{ window.pickFlowOn=pickFlowOn; }catch(e4){}
+/* v526: إلغاء الليسب لازم يقفل الاختيار بالكامل — شريط، علامة، وحالة — ويرجّع التحريك والزووم */
+window.__dsokyEndPickFlow=function(){
+  try{ if(typeof pick!=='undefined') pick=null; }catch(e){}
+  try{ snapHit=null; }catch(e){}
+  window.__pickMark=null; window.__pickSticky=null; window.__pickLast=null; window.__pickArm=false;
+  try{ if(typeof showPickBar==='function') showPickBar(false); }catch(e){}
+  try{ var pb=document.getElementById('pickbar'); if(pb) pb.style.display='none'; }catch(e){}
+  try{ var lb=document.getElementById('lispBar'); if(lb){ lb.style.display='none'; lb.innerHTML=''; } }catch(e){}
+  __pfoT=0; __pfoV=false;
+  try{ if(typeof draw==='function') draw(); }catch(e){}
+};
+try{ window.__dsokyEndPickFlow=window.__dsokyEndPickFlow; }catch(e5){}
 var EMOJI=/^[\u2000-\u27BF\u2900-\u2BFF\uFE0F\uD800-\uDBFF\uDC00-\uDFFF\u25A0-\u25FF\u2190-\u21FF]+\s*/;
 var RULES=[
   [/^📋 أسئلة مش موجودة \((\d+)\)$/,
@@ -4800,21 +4787,22 @@ function draw(){
         ctx.restore();
       }
     }catch(eF){}
-    /* الصليب */
-    ctx.strokeStyle='#00e5ff'; ctx.lineWidth=1.7;
-    const A=15, G=4;
+    /* الصليب: رفيع وصغير — مش بيغطي النقطة اللي بيتصوّب عليها */
+    ctx.strokeStyle='rgba(0,0,0,.45)'; ctx.lineWidth=2.6;
     ctx.beginPath();
-    ctx.moveTo(q[0]-A,q[1]); ctx.lineTo(q[0]-G,q[1]);
-    ctx.moveTo(q[0]+G,q[1]); ctx.lineTo(q[0]+A,q[1]);
-    ctx.moveTo(q[0],q[1]-A); ctx.lineTo(q[0],q[1]-G);
-    ctx.moveTo(q[0],q[1]+G); ctx.lineTo(q[0],q[1]+A);
+    ctx.moveTo(q[0]-9,q[1]); ctx.lineTo(q[0]+9,q[1]);
+    ctx.moveTo(q[0],q[1]-9); ctx.lineTo(q[0],q[1]+9);
     ctx.stroke();
-    ctx.beginPath(); ctx.arc(q[0],q[1],5.5,0,6.2832); ctx.stroke();
+    ctx.strokeStyle='#00e5ff'; ctx.lineWidth=1.1;
+    ctx.beginPath();
+    ctx.moveTo(q[0]-9,q[1]); ctx.lineTo(q[0]-2,q[1]);
+    ctx.moveTo(q[0]+2,q[1]); ctx.lineTo(q[0]+9,q[1]);
+    ctx.moveTo(q[0],q[1]-9); ctx.lineTo(q[0],q[1]-2);
+    ctx.moveTo(q[0],q[1]+2); ctx.lineTo(q[0],q[1]+9);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(q[0],q[1],2.6,0,6.2832); ctx.stroke();
     ctx.fillStyle='#00e5ff';
-    ctx.beginPath(); ctx.arc(q[0],q[1],1.9,0,6.2832); ctx.fill();
-    /* ظل خفيف عشان العلامة تبان على أي لون رسمة */
-    ctx.strokeStyle='rgba(0,0,0,.45)'; ctx.lineWidth=3.2;
-    ctx.beginPath(); ctx.arc(q[0],q[1],5.5,0,6.2832); ctx.stroke();
+    ctx.beginPath(); ctx.arc(q[0],q[1],1.1,0,6.2832); ctx.fill();
     if(pm.centre){
       ctx.fillStyle='#00e676'; ctx.font='700 11px system-ui,sans-serif';
       ctx.textAlign='center';
@@ -4824,7 +4812,6 @@ function draw(){
     }
     ctx.restore();
   }
-  try{ pickCrossSync(); }catch(eCS){}
 }
 
 var LOCK_KEY='dsoky_locked_layers', CUST_KEY='dsoky_custom_layers';
@@ -5998,7 +5985,7 @@ try{
       if(!w || !isFinite(w[0]) || !isFinite(w[1])) return;
       var pm=window.__pickMark;
       window.__pickMark={x:w[0],y:w[1],centre:!!(pm&&pm.centre),label:(pm?pm.label:undefined)};
-      draw();
+      if(typeof schedDraw==='function') schedDraw(); else draw();
     }catch(e2){}
   }
   cv.addEventListener('pointerdown',__pickFollow,{passive:true,capture:true});
@@ -6014,7 +6001,7 @@ cv.addEventListener('pointermove',e=>{
   }
   if(!dragging) return;
   if(window.__selMode) return;      /* التحديد بيسحب مستطيل، مش بيحرّك الرسمة */
-  if(pickLive()){
+  if(pickFlowOn()){
     /* w68: في «قياس مسافة» سحب الصباع = تحريك للرسمة، والنقطة بتتاخد بالدوسة بس */
     var __mvs=Math.hypot(e.clientX-downX,e.clientY-downY);
     /* w69: ضغط مطوّل = ضبط دقيق (التقاطع يمشي مع الصباع) — سحب عادي = تحريك للرسمة */
@@ -7336,8 +7323,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=525;
-var APP_TAG='w145';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=526;
+var APP_TAG='w146';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -14912,6 +14899,10 @@ document.getElementById('btnLisp').addEventListener('click', function(){
       lispMsgSet('مقدرتش أحمّل اللينك: '+(err&&err.message?err.message:'')+' — اتأكد إنه لينك مباشر لملف .lsp',false);
     });
   }
+  (function(){
+    var lx=document.getElementById('lispX');
+    if(lx) lx.addEventListener('click',function(){ try{ if(window.__dsokyEndPickFlow) window.__dsokyEndPickFlow(); }catch(e){} });
+  })();
   document.getElementById('lispImport').addEventListener('click',function(){
     toast('اختار ملف الليسب من التليفون');
     inp.click();
@@ -22046,6 +22037,7 @@ function commit(){
   OUT=[];
 }
 async function showErr(e){
+  try{ if(window.__dsokyEndPickFlow) window.__dsokyEndPickFlow(); }catch(eT){}
   var ms=Object.keys(MISS);
   if(ms.length){ try{ var k='dsoky_lisp_missing',o=JSON.parse(localStorage.getItem(k)||'{}'); ms.forEach(function(n){o[n]=(o[n]||0)+1;}); localStorage.setItem(k,JSON.stringify(o)); }catch(x){} }
   try{ await ui('⚠ الليسب وقف: '+e.message+(ms.length?'\n(اتسجلت الدالة دي — ابعتها للمطوّر يضيفها)':''),[{t:'تمام',v:1}]); }catch(x){}
@@ -22123,6 +22115,7 @@ window.__lispRun=async function(code){
     if(!e.cancel) await showErr(e);
   }
   finally{ loading=false; var __hadOut=(OUT&&OUT.length>0); commit(); if(__hadOut){ try{ fireReactors('vlr-modified'); }catch(e){} }
+    try{ if(window.__dsokyEndPickFlow) window.__dsokyEndPickFlow(); }catch(eEnd){}
     try{ if(LISPLOG.length){ var __lp=document.getElementById('lispMsg');
       if(__lp && document.getElementById('lisppanel') && document.getElementById('lisppanel').classList.contains('open')){ __lp.textContent=LISPLOG.slice(-10).join('   ·   '); }
       else { toast(LISPLOG.slice(-4).join(' · ')); } } }catch(e){} }
@@ -22342,8 +22335,9 @@ window.__lispFix=fixParens;
       function up(e){ if(!down) return; down=false; e.preventDefault(); e.stopImmediatePropagation(); setC(e); }
       function clean(){
         cv.removeEventListener('pointerdown',dn,true); cv.removeEventListener('pointermove',mv,true); cv.removeEventListener('pointerup',up,true);
-        try{ window.__pickMark=null; draw(); }catch(e){}
+        try{ window.__pickMark=null; }catch(e){}
         d.style.display='none'; d.innerHTML='';
+        try{ if(window.__dsokyEndPickFlow) window.__dsokyEndPickFlow(); }catch(e2){}
       }
       cv.addEventListener('pointerdown',dn,true); cv.addEventListener('pointermove',mv,true); cv.addEventListener('pointerup',up,true);
       okBtn.onclick=function(){ if(!cand) return; var v=cand; clean(); res(v); };
