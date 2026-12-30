@@ -1,0 +1,1 @@
+window.DSOKY_LATEST={v:525,apk:"Dsoky-v525.apk",mb:"5.6",d:"30 ديسمبر 2026",sha:"578db10d766c96944849b240af5b52cd6657628d0e4ccdf5319266b5647f683c",vc:436,vn:"5.525",page:"https://ahmeddsoky891-bot.github.io/Dsoky/download.html"};
