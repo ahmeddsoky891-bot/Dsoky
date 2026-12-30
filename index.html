@@ -47,6 +47,59 @@ try{
 var origT=new WeakMap(), origA=new WeakMap(), origD=new WeakMap(), lastW=new WeakMap();
 
 function norm(s){ return s.replace(/\u0640/g,'').replace(/\s+/g,' ').trim(); }
+/* v525: نص أدوات اختيار النقطة بلغة التطبيق الحالية (نفس قاموس lookup) بدل نص عربي ثابت */
+function pickTxt(ar){
+  try{
+    if(typeof lang!=='undefined' && lang && lang!=='ar' && typeof lookup==='function'){
+      var t=lookup(norm(String(ar)));
+      if(t) return t;
+    }
+  }catch(e){}
+  return String(ar);
+}
+try{ window.pickTxt=pickTxt; }catch(ePT){}
+/* v525: علامة اختيار النقطة كعنصر فوق الكانفس — مضمونة الظهور في كل أدوات اختيار النقطة */
+function pickCrossEl(){
+  var e=document.getElementById('pickCross');
+  if(e) return e;
+  e=document.createElement('div'); e.id='pickCross';
+  e.style.cssText='position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;z-index:89;display:none';
+  e.innerHTML='<svg width="34" height="34" viewBox="0 0 34 34">'
+    +'<circle cx="17" cy="17" r="7.5" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="3.4"/>'
+    +'<path d="M17 1v8M17 25v8M1 17h8M25 17h8" stroke="rgba(0,0,0,.5)" stroke-width="3.4" stroke-linecap="round"/>'
+    +'<circle cx="17" cy="17" r="7.5" fill="none" stroke="#00e5ff" stroke-width="1.7"/>'
+    +'<path d="M17 1v8M17 25v8M1 17h8M25 17h8" stroke="#00e5ff" stroke-width="1.7" stroke-linecap="round"/>'
+    +'<circle cx="17" cy="17" r="1.7" fill="#00e5ff"/></svg>';
+  document.body.appendChild(e);
+  return e;
+}
+function pickCrossSync(){
+  try{
+    var e=document.getElementById('pickCross');
+    var on=false;
+    try{ on = !window.__dsElemTool() && (pickFlowOn()) && !!window.__pickMark; }catch(e1){}
+    if(!on){ if(e) e.style.display='none'; return; }
+    var cvEl=document.getElementById('cv'); if(!cvEl) return;
+    var q=toScreen(window.__pickMark.x, window.__pickMark.y);
+    var r=cvEl.getBoundingClientRect();
+    var px=r.left+q[0], py=r.top+q[1];
+    if(!isFinite(px)||!isFinite(py)){ if(e) e.style.display='none'; return; }
+    e=pickCrossEl();
+    e.style.display='block';
+    e.style.left=Math.round(px)+'px';
+    e.style.top=Math.round(py)+'px';
+  }catch(e2){}
+}
+try{ window.pickCrossSync=pickCrossSync; }catch(e3){}
+function pickFlowOn(){
+  try{
+    if(pickLive()||drawing.active) return true;
+    var lb=document.getElementById('lispBar');
+    if(lb && (lb.style.display||'')!=='none' && lb.querySelector('button')) return true;
+  }catch(e){}
+  return false;
+}
+try{ window.pickFlowOn=pickFlowOn; }catch(e4){}
 var EMOJI=/^[\u2000-\u27BF\u2900-\u2BFF\uFE0F\uD800-\uDBFF\uDC00-\uDFFF\u25A0-\u25FF\u2190-\u21FF]+\s*/;
 var RULES=[
   [/^📋 أسئلة مش موجودة \((\d+)\)$/,
@@ -1695,6 +1748,12 @@ html[lang]:not([lang="ar"]) button,html[lang]:not([lang="ar"]) .card,html[lang]:
     <button id="lispCopy">نسخ</button>
     <button id="lispImport">إضافة ملف .lsp</button><button id="lispPasteBtn">لصق</button><button id="lispUrlBtn">من لينك</button>
     <button id="lispClear" class="danger">مسح</button>
+  </div>
+  <div class="row" id="lispUrlRow" style="display:none">
+    <input id="lispUrlIn" type="url" inputmode="url" autocomplete="off" spellcheck="false" dir="ltr"
+           placeholder="https://…/file.lsp"
+           style="flex:1 1 100%;background:#101418;border:1px solid #2a3644;color:#9fe6b8;border-radius:8px;padding:9px;font-size:14px">
+    <button id="lispUrlGo" class="primary">تحميل</button>
   </div>
   <div id="lispList"></div>
   <div class="row" id="lispRunRow"><button id="lispRun" class="primary">بدء الاستخدام</button></div>
@@ -4713,21 +4772,59 @@ function draw(){
       ctx.beginPath(); ctx.arc(q[0],q[1],9,0,6.2832); ctx.stroke(); ctx.fillText(String(p.n), q[0]-18, q[1]-11); });
     ctx.restore();
   }
-  if(window.__pickMark && (pickLive()||drawing.active)){
+  /* v525: علامة اختيار النقطة — تظهر أول ما الاختيار يبدأ، وتفضل مع السحب، وبتقعد فوق الصباع */
+  try{
+    if(!window.__pickMark && !window.__dsElemTool() && !measuring && (pickFlowOn())){
+      var _lp=window.__pickLast;
+      if(_lp && isFinite(_lp[0]) && isFinite(_lp[1])){ window.__pickMark={x:_lp[0],y:_lp[1],seed:1}; }
+      else{
+        var _cw0=cv.clientWidth||1, _ch0=cv.clientHeight||1;
+        var _w0=toWorld(_cw0/2,_ch0/2);
+        if(_w0 && isFinite(_w0[0]) && isFinite(_w0[1])) window.__pickMark={x:_w0[0],y:_w0[1],seed:1};
+      }
+    }
+  }catch(eSeed){}
+  if(window.__pickMark && (pickFlowOn())){
     const pm=window.__pickMark;
     const q=toScreen(pm.x,pm.y);
-    /* مفيش أي علامة على النقطة نفسها: لا نقطة بيضا ولا + ولا دايرة.
-       اللي بيفضل بس كلمة «مركز» فوق النقطة بـ٢٢ بكسل عشان تعرف إن السناب لزق. */
+    ctx.save();
+    /* خط رفيع من الصباع للعلامة — يوضّح إن العلامة فوق الصباع */
+    try{
+      var fp=window.__pickFinger;
+      if(fp && fp.t && (Date.now()-fp.t)<2500 && Math.abs(fp.y-q[1])>3){
+        ctx.save();
+        ctx.strokeStyle='rgba(0,229,255,.45)'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+        ctx.beginPath(); ctx.moveTo(fp.x,fp.y); ctx.lineTo(q[0],q[1]); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(fp.x,fp.y,7,0,6.2832); ctx.stroke();
+        ctx.restore();
+      }
+    }catch(eF){}
+    /* الصليب */
+    ctx.strokeStyle='#00e5ff'; ctx.lineWidth=1.7;
+    const A=15, G=4;
+    ctx.beginPath();
+    ctx.moveTo(q[0]-A,q[1]); ctx.lineTo(q[0]-G,q[1]);
+    ctx.moveTo(q[0]+G,q[1]); ctx.lineTo(q[0]+A,q[1]);
+    ctx.moveTo(q[0],q[1]-A); ctx.lineTo(q[0],q[1]-G);
+    ctx.moveTo(q[0],q[1]+G); ctx.lineTo(q[0],q[1]+A);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(q[0],q[1],5.5,0,6.2832); ctx.stroke();
+    ctx.fillStyle='#00e5ff';
+    ctx.beginPath(); ctx.arc(q[0],q[1],1.9,0,6.2832); ctx.fill();
+    /* ظل خفيف عشان العلامة تبان على أي لون رسمة */
+    ctx.strokeStyle='rgba(0,0,0,.45)'; ctx.lineWidth=3.2;
+    ctx.beginPath(); ctx.arc(q[0],q[1],5.5,0,6.2832); ctx.stroke();
     if(pm.centre){
-      ctx.save();
       ctx.fillStyle='#00e676'; ctx.font='700 11px system-ui,sans-serif';
       ctx.textAlign='center';
       const lx=Math.max(26, Math.min((cv.clientWidth||360)-26, q[0]));
-      ctx.fillText('مركز', lx, Math.max(14, q[1]-22));
+      ctx.fillText(pickTxt('مركز'), lx, Math.max(14, q[1]-22));
       ctx.textAlign='start';
-      ctx.restore();
     }
+    ctx.restore();
   }
+  try{ pickCrossSync(); }catch(eCS){}
 }
 
 var LOCK_KEY='dsoky_locked_layers', CUST_KEY='dsoky_custom_layers';
@@ -5832,6 +5929,13 @@ function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) retu
     }catch(e){}
     b.style.zIndex='90';
   }
+  if(v){
+    try{
+      var _ok=document.getElementById('pickOk'), _cx=document.getElementById('pickCancel');
+      if(_ok) _ok.textContent='\u2714 '+pickTxt('تأكيد النقطة');
+      if(_cx) _cx.textContent='\u2715 '+pickTxt('إلغاء');
+    }catch(eLoc){}
+  }
   b.style.display = v?'flex':'none';
   if(!v){ try{ b.style.removeProperty('bottom'); }catch(eR){}
           try{ var roH=document.getElementById('readout'); if(roH) roH.style.removeProperty('bottom'); }catch(eR2){} }
@@ -5878,9 +5982,28 @@ function pickClientXY(e){
   var y=e.clientY-oy;
   if(y < rect.top+18) y=e.clientY;      /* قريب من أعلى الشاشة: مانطلعش بره */
   try{ window.__pickOffApplied=e.clientY-y; }catch(q){}   /* بكام بكسل العلامة اترفعت فوق الصباع */
+  try{ window.__pickFinger={x:e.clientX,y:e.clientY,t:Date.now()}; }catch(q2){}
   return [e.clientX, y];
 }
 
+/* v525: العلامة تتبع الصباع لحظة بلحظة (فوقه بـ٤٨ بكسل) أثناء أي اختيار نقطة */
+try{
+  function __pickFollow(e){
+    try{
+      if(window.__dsElemTool && window.__dsElemTool()) return;
+      if(!(pickFlowOn())) return;
+      var r=cv.getBoundingClientRect();
+      var pc=pickClientXY(e);
+      var w=toWorld(pc[0]-r.left, pc[1]-r.top);
+      if(!w || !isFinite(w[0]) || !isFinite(w[1])) return;
+      var pm=window.__pickMark;
+      window.__pickMark={x:w[0],y:w[1],centre:!!(pm&&pm.centre),label:(pm?pm.label:undefined)};
+      draw();
+    }catch(e2){}
+  }
+  cv.addEventListener('pointerdown',__pickFollow,{passive:true,capture:true});
+  cv.addEventListener('pointermove',__pickFollow,{passive:true,capture:true});
+}catch(ePF){}
 cv.addEventListener('pointermove',e=>{
   try{ __measHoldMove(e); }catch(q){}
   if(window.__measDrag){ try{ measDragMove(e); }catch(q){} return; }
@@ -5956,6 +6079,7 @@ cv.addEventListener('pointerup',e=>{
   }catch(e){} }
   window.__pickDragged=0;
   pick=[p[0],p[1]];
+  try{ window.__pickLast=[p[0],p[1]]; }catch(ePL){}
   try{ if(window.__angleMeasTap && window.__angleMeasTap(p[0],p[1],e)) return; }catch(_am){}
   /* القياس: مجرد ما الصباع يتشال النقطة تتسجل — من غير «تأكيد النقطة» */
   if(measuring && !window.__tablePick && !window.__idMode && !(window.__dsElemTool && window.__dsElemTool())){
@@ -6522,7 +6646,12 @@ function commitPoint(p){
 cv.addEventListener('pointerup',function(){
   if(!window.__inPickFlow || !window.__inPickFlow()) return;
   if(window.__tablePick) return;                                    /* الجدول بيستنى «تأكيد النقطة» */
-  setTimeout(function(){ try{ window.__pickMark=null; window.__pickSticky=null; draw(); }catch(e){} }, 0);
+  setTimeout(function(){ try{
+    /* v525: العلامة تفضل مكان آخر نقطة اتاختارت طول ما الاختيار شغال */
+    var live=false; try{ live=(typeof pickFlowOn==='function') && pickFlowOn(); }catch(e2){}
+    if(!live){ window.__pickMark=null; window.__pickSticky=null; }
+    draw();
+  }catch(e){} }, 0);
 }, true);
 cv.addEventListener('pointercancel',()=>{
   if(window.__measDrag){ window.__measDrag=null; }
@@ -7207,8 +7336,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=524;
-var APP_TAG='w144';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=525;
+var APP_TAG='w145';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -14747,14 +14876,23 @@ document.getElementById('btnLisp').addEventListener('click', function(){
         navigator.clipboard.readText().then(put).catch(function(){
           lispMsgSet('المتصفح منع قراءة الحافظة — الصق بالضغط المطوّل جوه الخانة',false);
         });
-      } else { lispMsgSet('مفيش قراءة للحافظة على المتصفح ده — الصق بالضغط المطوّل',false); }
+      } else { lispMsgSet('مفيش قراءة للحافظة في النسخة دي — اضغط مطوّل جوه الخانة واختار «لصق»',false); }
     }catch(e){ lispMsgSet('مفيش قراءة للحافظة — الصق بالضغط المطوّل',false); }
   }
-  function lispFromUrl(){
-    var u=null;
-    try{ u=window.prompt('لينك ملف الليسب (.lsp أو .txt)'); }catch(e){}
-    if(!u) return;
-    u=String(u).trim();
+  /* v525: «من لينك» بخانة إدخال جوه اللوحة — مفيش أي اعتماد على window.prompt (الـWebView في الأندرويد مابيعرضهاش) */
+  function lispUrlRow(){ return document.getElementById('lispUrlRow'); }
+  function lispUrlShow(){
+    var r=lispUrlRow(); if(!r) return;
+    r.style.display='flex';
+    var inp=document.getElementById('lispUrlIn');
+    if(inp){ try{ inp.focus(); }catch(e){} }
+    lispMsgSet('الصق لينك ملف الليسب وبعدين «تحميل»',true);
+  }
+  function lispFetchUrl(){
+    var inp=document.getElementById('lispUrlIn');
+    var u=inp?String(inp.value||'').trim():'';
+    if(!u){ lispMsgSet('اكتب اللينك الأول',false); try{ inp.focus(); }catch(e){} return; }
+    if(!/^https?:\/\//i.test(u)){ lispMsgSet('اللينك لازم يبدأ بـ http:// أو https://',false); return; }
     lispMsgSet('بيحمّل من '+u+' …',true);
     fetch(u,{cache:'no-store'}).then(function(r){
       if(!r.ok) throw new Error('HTTP '+r.status);
@@ -14769,6 +14907,7 @@ document.getElementById('btnLisp').addEventListener('click', function(){
       if(!cmd){ lispMsgSet('الملف مافيهوش أمر (defun c:...)',false); return; }
       document.getElementById('lispSave').click();
       try{ toast('اتحمّل من اللينك: '+cmd.toUpperCase()); }catch(e){}
+      var r2=lispUrlRow(); if(r2) r2.style.display='none';
     }).catch(function(err){
       lispMsgSet('مقدرتش أحمّل اللينك: '+(err&&err.message?err.message:'')+' — اتأكد إنه لينك مباشر لملف .lsp',false);
     });
@@ -14778,7 +14917,12 @@ document.getElementById('btnLisp').addEventListener('click', function(){
     inp.click();
   });
   document.getElementById('lispPasteBtn').addEventListener('click',function(){ lispPasteNow(); });
-  document.getElementById('lispUrlBtn').addEventListener('click',function(){ lispFromUrl(); });
+  document.getElementById('lispUrlBtn').addEventListener('click',function(){ lispUrlShow(); });
+  (function(){
+    var go=document.getElementById('lispUrlGo'); if(go) go.addEventListener('click',lispFetchUrl);
+    var inp=document.getElementById('lispUrlIn');
+    if(inp) inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); lispFetchUrl(); } });
+  })();
   window.__lispDownload=function(i){
     var a=lispLoad(); if(!a[i]) return;
     var name=(a[i].name||'lisp')+'.lsp';
@@ -22169,11 +22313,17 @@ window.__lispFix=fixParens;
       rd.style.cssText='font:12px/1.5 monospace;color:#9fe6b8;direction:ltr;margin-bottom:8px';
       rd.textContent='X ---   Y ---'; d.appendChild(rd);
       var row=document.createElement('div'); row.style.cssText='display:flex;gap:6px'; d.appendChild(row);
-      var okBtn=document.createElement('button'); okBtn.type='button'; okBtn.textContent='تم';
-      var xBtn=document.createElement('button'); xBtn.type='button'; xBtn.textContent='إلغاء';
+      var _pt=window.pickTxt||function(t){return t;};
+      var okBtn=document.createElement('button'); okBtn.type='button'; okBtn.textContent=_pt('تم');
+      var xBtn=document.createElement('button'); xBtn.type='button'; xBtn.textContent=_pt('إلغاء');
       [okBtn,xBtn].forEach(function(b){ b.style.cssText='flex:1;background:#2a3644;border:0;color:#e8eef5;border-radius:8px;padding:9px 12px;font-size:13px'; row.appendChild(b); });
       okBtn.style.background='#2f6fd0';
       var cand=null, off=48, down=false;
+      /* v525: العلامة تبان من أول لحظة — في نص الشاشة قبل أي لمسة */
+      try{
+        var _cwL=cv.clientWidth||1, _chL=cv.clientHeight||1, _wL=toWorld(_cwL/2,_chL/2);
+        if(_wL && isFinite(_wL[0])){ window.__pickMark={x:_wL[0],y:_wL[1],seed:1}; try{ draw(); }catch(qd){} }
+      }catch(eL){}
       try{ var vw=toWorld((cv.clientWidth||300)/2,(cv.clientHeight||300)/2);
         cand=[vw[0],vw[1],0]; window.__pickMark={x:vw[0],y:vw[1]};
         rd.textContent='X= '+vw[0].toFixed(3)+'   Y= '+vw[1].toFixed(3); draw(); }catch(e){}
