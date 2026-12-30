@@ -1693,7 +1693,7 @@ html[lang]:not([lang="ar"]) button,html[lang]:not([lang="ar"]) .card,html[lang]:
   <div class="row">
     <button id="lispSave" class="primary">حفظ</button>
     <button id="lispCopy">نسخ</button>
-    <button id="lispImport">إضافة ملف .lsp</button>
+    <button id="lispImport">إضافة ملف .lsp</button><button id="lispPasteBtn">لصق</button><button id="lispUrlBtn">من لينك</button>
     <button id="lispClear" class="danger">مسح</button>
   </div>
   <div id="lispList"></div>
@@ -7207,8 +7207,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=522;
-var APP_TAG='w142';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=523;
+var APP_TAG='w143';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -14572,7 +14572,7 @@ document.getElementById('btnSnap').addEventListener('click',function(e){
 document.getElementById('btnSnap').classList.add('on');
 
 var LISP_KEY='dsoky_lisp_v1';
-/* v522: اسم الأمر جوه الكود — بيقبل حروف صغيرة وكبيرة، وبيرجع null لو مفيش أمر */
+/* v523: اسم الأمر جوه الكود — بيقبل حروف صغيرة وكبيرة، وبيرجع null لو مفيش أمر */
 function lispCmdName(code){
   var m=String(code||'').match(/\(defun\s+c:([^\s\)]+)/i);
   return m?(m[1]||'').toUpperCase():null;
@@ -14644,7 +14644,7 @@ function lispRunShow(){
   var r=document.getElementById('lispRunRow'); if(r) r.style.display='flex';
 }
 function lispStart(code){
-  /* v522: مفيش أمر جوه الكود = مفيش تشغيل، ورسالة واضحة بدل السكوت */
+  /* v523: مفيش أمر جوه الكود = مفيش تشغيل، ورسالة واضحة بدل السكوت */
   if(!lispCmdName(code)){ toast('الليسب ده ناقص — امسحه والصق الكود تاني'); lispMsgSet('الليسب ده ناقص — امسحه والصق الكود تاني',false); return; }
   document.getElementById('lisppanel').classList.remove('open');
   document.getElementById('btnLisp').classList.remove('on');
@@ -14680,7 +14680,7 @@ function lispPick(){
     b.addEventListener('click',function(){
       var i=parseInt(b.getAttribute('data-lisp'),10);
       if(!a[i]) return;
-      /* v522: لو الليسب ناقص من غير أمر، منقفلش البانل — نقول للمستخدم يمسحه */
+      /* v523: لو الليسب ناقص من غير أمر، منقفلش البانل — نقول للمستخدم يمسحه */
       if(!lispCmdName(a[i].code)){ toast('الليسب ده ناقص — امسحه والصق الكود تاني'); return; }
       closePanel();
       lispStart(a[i].code);
@@ -14698,7 +14698,7 @@ document.getElementById('btnLisp').addEventListener('click', function(){
 /* إضافة ملف ليسب من التليفون (.lsp أو .txt) وتنزيله تاني */
 (function(){
   var inp=document.createElement('input');
-  inp.type='file'; inp.accept='.lsp,.txt,.lisp,text/plain'; inp.id='lispFile'; inp.style.display='none';
+  inp.type='file'; inp.accept='.lsp,.txt,.lisp,.LSP,.TXT,text/plain,application/octet-stream'; inp.id='lispFile'; inp.style.display='none';
   document.body.appendChild(inp);
   inp.addEventListener('change',function(){
     var f=inp.files&&inp.files[0]; inp.value='';
@@ -14721,10 +14721,62 @@ document.getElementById('btnLisp').addEventListener('click', function(){
     };
     rd.readAsText(f,'utf-8');
   });
+  /* v523: لصق من الحافظة مباشرة + تحميل ليسب من لينك */
+  function lispWarn(t){
+    var bad=(window.__lispLint?window.__lispLint(window.__lispDecode?window.__lispDecode(String(t)):String(t)):[]);
+    if(bad.length){
+      var h=bad[0];
+      lispMsgSet('السطر '+h.line+': الدالة «'+h.name+'» مش موجودة — '+h.snip,false);
+      try{ toast('السطر '+h.line+': «'+h.name+'» مش موجودة'); }catch(e){}
+      return bad;
+    }
+    return null;
+  }
+  function lispPasteNow(){
+    var ta=document.getElementById('lispIn');
+    function put(t){
+      if(!t||!String(t).trim()){ lispMsgSet('الحافظة فاضية',false); return; }
+      ta.value=window.__lispDecode?window.__lispDecode(String(t)):String(t);
+      var bad=lispWarn(ta.value);
+      if(!bad){ lispMsgSet('اتلصق '+ta.value.length+' حرف — دوس «حفظ»',true); }
+    }
+    try{
+      if(navigator.clipboard&&navigator.clipboard.readText){
+        navigator.clipboard.readText().then(put).catch(function(){
+          lispMsgSet('المتصفح منع قراءة الحافظة — الصق بالضغط المطوّل جوه الخانة',false);
+        });
+      } else { lispMsgSet('مفيش قراءة للحافظة على المتصفح ده — الصق بالضغط المطوّل',false); }
+    }catch(e){ lispMsgSet('مفيش قراءة للحافظة — الصق بالضغط المطوّل',false); }
+  }
+  function lispFromUrl(){
+    var u=null;
+    try{ u=window.prompt('لينك ملف الليسب (.lsp أو .txt)'); }catch(e){}
+    if(!u) return;
+    u=String(u).trim();
+    lispMsgSet('بيحمّل من '+u+' …',true);
+    fetch(u,{cache:'no-store'}).then(function(r){
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      return r.text();
+    }).then(function(t){
+      var code=window.__lispDecode?window.__lispDecode(t):t;
+      var ta=document.getElementById('lispIn');
+      ta.value=code;
+      var bad=lispWarn(code);
+      if(bad) return;
+      var cmd=(code.match(/\(defun\s+c:([^\s\)]+)/i)||[])[1];
+      if(!cmd){ lispMsgSet('الملف مافيهوش أمر (defun c:...)',false); return; }
+      document.getElementById('lispSave').click();
+      try{ toast('اتحمّل من اللينك: '+cmd.toUpperCase()); }catch(e){}
+    }).catch(function(err){
+      lispMsgSet('مقدرتش أحمّل اللينك: '+(err&&err.message?err.message:'')+' — اتأكد إنه لينك مباشر لملف .lsp',false);
+    });
+  }
   document.getElementById('lispImport').addEventListener('click',function(){
     toast('اختار ملف الليسب من التليفون');
     inp.click();
   });
+  document.getElementById('lispPasteBtn').addEventListener('click',function(){ lispPasteNow(); });
+  document.getElementById('lispUrlBtn').addEventListener('click',function(){ lispFromUrl(); });
   window.__lispDownload=function(i){
     var a=lispLoad(); if(!a[i]) return;
     var name=(a[i].name||'lisp')+'.lsp';
@@ -14735,7 +14787,9 @@ document.getElementById('btnLisp').addEventListener('click', function(){
 document.getElementById('lispSave').addEventListener('click', function(){
   var t=document.getElementById('lispIn').value.trim();
   if(!t){ lispMsgSet('الصق الكود الأول',false); toast('الصق الكود الأول'); return; }
-  /* v522: الكود اللي مفيهوش (defun c:NAME) ميتحفظش خالص — بدل ما يتحفظ باسم «ليسب N» ويفضل ميتشغّلش */
+  /* v523: الكود اللي مفيهوش (defun c:NAME) ميتحفظش خالص — بدل ما يتحفظ باسم «ليسب N» ويفضل ميتشغّلش */
+  var __bad=(window.__lispLint?window.__lispLint(t):[]);
+  if(__bad.length){ lispMsgSet('السطر '+__bad[0].line+': الدالة «'+__bad[0].name+'» مش موجودة — '+__bad[0].snip,false); toast('السطر '+__bad[0].line+': «'+__bad[0].name+'» مش موجودة'); return; }
   var cmd=lispCmdName(t);
   if(!cmd){ lispMsgSet('الكود ناقص — مفيش أمر فيه. اتأكد إنك لصقت الكود كله',false); toast('الكود ناقص — مفيش أمر فيه'); return; }
   var a=lispLoad();
@@ -20983,6 +21037,13 @@ function ui(msg,btns,opt){
       row.appendChild(inp); setTimeout(function(){inp.focus();},60); }
     btns.forEach(function(b){ btn(b.t,function(){ done(b.input&&inp?inp.value:b.v); },b.input?'#2f6fd0':null); });
     btn('✕ إلغاء',function(){ clean(); rej(new LErr('اتلغى',true)); },'#3a2733');
+    /* v523: لو الشريط طلع بره الشاشة (موبايل/كيبورد مفتوح) نرجّعه جواها */
+    try{
+      var rb=d.getBoundingClientRect();
+      if(rb.top<6||rb.bottom>window.innerHeight-6){ d.style.bottom='96px'; d.style.top='auto'; rb=d.getBoundingClientRect(); }
+      if(rb.top<6){ d.style.top='64px'; d.style.bottom='auto'; }
+      if(rb.bottom>window.innerHeight-6){ d.style.bottom='8px'; d.style.top='auto'; }
+    }catch(e){}
     if(opt.setup) stop=opt.setup(done);
   });
 }
@@ -21843,8 +21904,56 @@ async function showErr(e){
   if(ms.length){ try{ var k='dsoky_lisp_missing',o=JSON.parse(localStorage.getItem(k)||'{}'); ms.forEach(function(n){o[n]=(o[n]||0)+1;}); localStorage.setItem(k,JSON.stringify(o)); }catch(x){} }
   try{ await ui('⚠ الليسب وقف: '+e.message+(ms.length?'\n(اتسجلت الدالة دي — ابعتها للمطوّر يضيفها)':''),[{t:'تمام',v:1}]); }catch(x){}
 }
+
+function lispDecode(t){
+  t=String(t);
+  for(var pass=0;pass<2;pass++){
+    t=t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/&apos;/g,"'").replace(/&amp;/g,'&');
+  }
+  return t;
+}
+function lispLint(code){
+  var known=Object.create(null), out=[];
+  for(var k in B) known[k]=1;
+  for(var k2 in SF) known[k2]=1;
+  for(var k3 in FN) known[k3]=1;
+  known['T']=1; known['NIL']=1;
+  var m, re=/\(defun\s+(?:c:)?([^\s()]+)/gi;
+  while((m=re.exec(code))) known[m[1].toUpperCase()]=1;
+  var re2=/\(setq\s+([^\s()]+)/gi;
+  while((m=re2.exec(code))) known[m[1].toUpperCase()]=1;
+  var re3=/\(foreach\s+([^\s()]+)/gi;
+  while((m=re3.exec(code))) known[m[1].toUpperCase()]=1;
+  /* v523: أسماء معاملات ومتغيرات (defun/lambda) مش دوال — لازم تتضاف للمعروف قبل الفحص */
+  var re4=/\((?:defun|lambda)\s*(?:c:)?[^\s()]*\s*\(([^()]*)\)/gi;
+  while((m=re4.exec(code))){ var __pa=String(m[1]).split(/[\s\/]+/); for(var __pj=0;__pj<__pa.length;__pj++){ if(__pa[__pj]) known[__pa[__pj].toUpperCase()]=1; } }
+  var i=0,n=code.length,line=1,inStr=false;
+  while(i<n){
+    var c=code[i];
+    if(inStr){ if(c==='\\'){i+=2;continue;} if(c==='"')inStr=false; if(c==='\n')line++; i++; continue; }
+    if(c===';'){ while(i<n&&code[i]!=='\n')i++; continue; }
+    if(c==='"'){ inStr=true; i++; continue; }
+    if(c==='\n'){ line++; i++; continue; }
+    if(c==='('){
+      var j=i+1;
+      while(j<n&&/\s/.test(code[j])){ if(code[j]==='\n')line++; j++; }
+      var k4=j; while(k4<n&&!/[\s()'";]/.test(code[k4]))k4++;
+      var tok=code.slice(j,k4);
+      if(tok && !/^[+-]?(\d|\.\d)/.test(tok) && tok.charAt(0)!=="'"){
+        var u=tok.toUpperCase();
+        if(!known[u] && G[u]===undefined){
+          out.push({name:u, line:line, snip:code.slice(Math.max(0,i-15),i+45).replace(/\s+/g,' ')});
+        }
+      }
+      i=j; continue;
+    }
+    i++;
+  }
+  return out;
+}
+try{ window.__lispLint=lispLint; window.__lispDecode=lispDecode; }catch(e){}
 window.__lispRun=async function(code){
-  var fx=fixParens(String(code)),notes=[],forms,cmds=[];
+  var fx=fixParens(lispDecode(String(code))),notes=[],forms,cmds=[];
   if(fx.removed) notes.push('اتشال '+fx.removed+' قوس زيادة');
   if(fx.added) notes.push('اتضاف '+fx.added+' قوس ناقص');
   OUT=[]; steps=0; MISS={}; KW=[]; LISPLOG=[];
@@ -21855,16 +21964,243 @@ window.__lispRun=async function(code){
       await ev(f); }
     loading=false;
     if(notes.length) try{toast('اتصلح تلقائي: '+notes.join(' + '));}catch(e){}
-    if(!cmds.length){ try{toast('الليسب اتحمّل');}catch(e){} return; }
+    if(!cmds.length){ try{ toast('الليسب اتحمّل بس مافيهوش أمر (defun c:...) — يمكن الكود ناقص'); }catch(e){} try{ await ui('الليسب اتحمّل بس مافيهوش أي أمر (defun c:NAME) — يعني مش هيعمل حاجة. امسحه والصق الكود كامل تاني.',[{t:'تمام',v:1}]); }catch(e){} return; }
     var cmd=cmds.length===1?cmds[0]:await ui('اختار الأمر',cmds.map(function(c){return {t:c.slice(2),v:c};}));
     await ev([sym(cmd)]);
-  }catch(e){ if(!e.cancel) await showErr(e); }
+  }catch(e){
+    try{
+      if(!e.cancel && e && e.message && e.message.indexOf('مش مدعومة')>=0){
+        var hits=lispLint(lispDecode(String(code)));
+        if(hits.length){ var h=hits[0]; e.message=e.message+'\nالسطر '+h.line+': '+h.name+' — '+h.snip+'\n(يعني الكود ناقص أو اتلخبط وقت النسخ — امسح والصق تاني)'; }
+      }
+    }catch(q){}
+    if(!e.cancel) await showErr(e);
+  }
   finally{ loading=false; var __hadOut=(OUT&&OUT.length>0); commit(); if(__hadOut){ try{ fireReactors('vlr-modified'); }catch(e){} }
     try{ if(LISPLOG.length){ var __lp=document.getElementById('lispMsg');
       if(__lp && document.getElementById('lisppanel') && document.getElementById('lisppanel').classList.contains('open')){ __lp.textContent=LISPLOG.slice(-10).join('   ·   '); }
       else { toast(LISPLOG.slice(-4).join(' · ')); } } }catch(e){} }
 };
 window.__lispFix=fixParens;
+/* ===== v523 / Batch A: الكيانات والاختيار + دوال vl- + stubs واضحة + قايمة التغطية ===== */
+(function(){
+  var PI2=Math.PI;
+  /* نقطة تمثيلية لأي شكل — عشان ssget تشوف الخطوط والبولي لاينات */
+  shapePt=function(s){
+    if(!s) return null;
+    if(s.p) return [s.p[0],s.p[1]];
+    if(s.c) return [s.c[0],s.c[1]];
+    if(s.pts&&s.pts.length){
+      if(s.pts.length===1) return [s.pts[0][0],s.pts[0][1]];
+      var a=s.pts[0], b=s.pts[s.pts.length-1];
+      return [(a[0]+b[0])/2,(a[1]+b[1])/2];
+    }
+    return null;
+  };
+  var ACI_REV={'#ff5555':1,'#ffd166':2,'#4cd964':3,'#4fd8e0':4,'#5b8cff':5,'#ff5ecb':6,'#ffffff':7};
+  function entList2(s){
+    if(!s||!s.kind) return null;
+    var L=[dp(-1,s), dp(0,shapeType(s)), dp(8,s.layer||'0')];
+    var pc=(s.c&&s.c.length?s.c:(s.p&&s.p.length?s.p:(s.pts&&s.pts.length?s.pts[0]:[0,0])));
+    var ci=ACI_REV[String(s.col||'').toLowerCase()];
+    if(ci) L.push(dp(62,ci));
+    if(s.kind==='text'){ var tp=(s.p&&s.p.length?s.p:pc);
+      L.push([10,tp[0],tp[1],0]); L.push(dp(1,String(s.t))); L.push(dp(40,Number(s.h||0.25))); }
+    else if(s.kind==='circle'){ L.push([10,pc[0],pc[1],0]); L.push(dp(40,Number(s.r||1))); }
+    else if(s.kind==='point'){ L.push([10,pc[0],pc[1],0]); }
+    else if(s.kind==='line'){ L.push([10,s.pts[0][0],s.pts[0][1],0]); L.push([11,s.pts[1][0],s.pts[1][1],0]); }
+    else if(s.kind==='poly'&&s.pts){
+      for(var i=0;i<s.pts.length;i++) L.push([10,s.pts[i][0],s.pts[i][1],0]);
+      L.push(dp(70,(s.closed?1:0)));
+    }
+    else if(s.kind==='arc'&&s.c){
+      L.push([10,s.c[0],s.c[1],0]); L.push(dp(40,Number(s.r||1)));
+      if(typeof s.a1==='number') L.push(dp(50, s.a1*180/PI2));
+      if(typeof s.a2==='number') L.push(dp(51, s.a2*180/PI2));
+    }
+    return L;
+  }
+  B.ENTGET=function(e){ var s=(e&&e.shape)?e.shape:e; return entList2(s); };
+  B.ENTMAKEX=function(l){ return B.ENTMAKE(l); };
+  function matchFlt2(s,flt){
+    if(!flt||!Array.isArray(flt)) return true;
+    for(var i=0;i<flt.length;i++){
+      var it=flt[i]; if(!Array.isArray(it)) continue;
+      var code=it[0], val=it.dot?it[1]:it.slice(1);
+      if(code===0){ var want=String(val).toUpperCase().split(','); if(want.indexOf(shapeType(s))<0) return false; }
+      else if(code===8){ if(String(val)!==String(s.layer||'0')) return false; }
+      else if(code===70){ if(((Number(val)||0)&1)!==((s.closed?1:0)&1)) return false; }
+      else if(code===62){ if(ACI_REV[String(s.col||'').toLowerCase()]!==Number(val)) return false; }
+    }
+    return true;
+  }
+  B.SSGET=function(flt){
+    if(flt===undefined||flt===null) return chooseSS();
+    var items=[], pl=lpool();
+    for(var i=0;i<pl.length;i++){ var sh=pl[i];
+      if(shapeType(sh)&&matchFlt2(sh,flt)){ var p=shapePt(sh); if(p) items.push({shape:sh,p:[p[0],p[1]]}); } }
+    return items.length?{ss:true,items:items}:null;
+  };
+  B.SSGETFIRST=function(ss){ return (ss&&ss.items&&ss.items.length)?ss.items[0]:null; };
+  B.SSNAMEX=function(ss,i){ return (ss&&ss.items&&ss.items[i])?ss.items[i]:null; };
+  B.SSSETFIRST=function(ss){ return ss||null; };
+  B.SSMEMB=function(e,ss){
+    if(!ss||!ss.items||!e) return null;
+    for(var i=0;i<ss.items.length;i++){ if(ss.items[i]===e||ss.items[i].shape===(e.shape||e)) return ss.items[i]; }
+    return null;
+  };
+  B.REGAPP=function(n){ return String(n||''); };
+  B.XDROOM=function(n,l){ return l; };
+  B.XDSIZE=function(l){ return nil(l)?0:l.length; };
+  /* دوال vl- */
+  B['VL-SORT-I']=async function(l,f){
+    if(nil(l)) return null;
+    var pairs=l.map(function(v,i){ return {v:v,i:i}; });
+    for(var a=1;a<pairs.length;a++){ var key=pairs[a], b=a-1;
+      while(b>=0 && tr(await callf(f,[key.v, pairs[b].v]))){ pairs[b+1]=pairs[b]; b--; }
+      pairs[b+1]=key; }
+    return pairs.map(function(p){ return p.i; });
+  };
+  B['VL-LIST-LENGTH']=function(l){ return nil(l)?0:l.length; };
+  B['VL-MEMBER-IF']=async function(f,l){ if(!Array.isArray(l)) return null; for(var i=0;i<l.length;i++){ if(tr(await callf(f,[l[i]]))) return l.slice(i); } return null; };
+  B['VL-MEMBER-IF-NOT']=async function(f,l){ if(!Array.isArray(l)) return null; for(var i=0;i<l.length;i++){ if(!tr(await callf(f,[l[i]]))) return l.slice(i); } return null; };
+  B['VL-STRING-ELT']=function(s,i){ s=String(s); return (i>=0&&i<s.length)?s.charAt(i):null; };
+  B['VL-STRING-POSITION']=function(ch,s,st){ var i=String(s).indexOf(String(ch), st||0); return i<0?null:i; };
+  B['VL-STRING-MISMATCH']=function(a,b,st){ a=String(a); b=String(b); var i=st||0;
+    while(i<a.length&&i<b.length){ if(a.charAt(i)!==b.charAt(i)) return i; i++; }
+    return (i<a.length||i<b.length)?i:null; };
+  B['VL-STRING-TRANSLATE']=function(from,to,s){
+    s=String(s); from=String(from); to=String(to); var o='';
+    for(var i=0;i<s.length;i++){ var k=from.indexOf(s.charAt(i)); o+=(k>=0&&k<to.length)?to.charAt(k):s.charAt(i); }
+    return o; };
+  B['VL-SYMBOL-NAME']=function(s){ return (s instanceof Sym)?s.n:(typeof s==='string'?s:null); };
+  B['VL-SYMBOL-VALUE']=function(s){ return (s instanceof Sym)?(G[s.n]===undefined?null:G[s.n]):s; };
+  B['VL-SYMBOLP']=function(s){ return (s instanceof Sym)?true:null; };
+  B['VL-CONSP']=function(v){ return (Array.isArray(v)&&v.length&&v.dot)?true:null; };
+  B['VL-EXIT-WITH-ERROR']=function(){ throw new LErr('اتلغى',true); };
+  B['VL-EXIT-WITH-VALUE']=function(){ throw new LErr('اتلغى',true); };
+  B['VL-LIST-EXPORTED-FUNCTIONS']=function(){ var o=[]; for(var k in FN) o.push(k); return o.length?o:null; };
+  B['VL-DIRECTORY-FILES']=function(){ var o=[]; for(var k in VFS) o.push(k); return o.length?o:null; };
+  B['VL-FILE-SYSTIME']=function(p){ return (VFS[p]!==undefined)?Date.now():null; };
+  B['VL-FILE-DIRECTORY-P']=function(){ return null; };
+  B['VL-MKDIR']=function(){ return null; };
+  B['VL-BB-REF']=function(k){ try{ return localStorage.getItem('lispbb:'+String(k)); }catch(e){ return null; } };
+  B['VL-BB-SET']=function(k,v){ try{ localStorage.setItem('lispbb:'+String(k), String(v)); return true; }catch(e){ return null; } };
+  B['VL-ACAD-DEFUN']=function(n,f){ if(n instanceof Sym) FN[n.n]={lam:true,p:[],l:[],body:[[sym('QUOTE'),f]]}; return n; };
+  B['VL-ACAD-UNDEFUN']=function(n){ if(n instanceof Sym) delete FN[n.n]; return null; };
+  B['VL-PROPAGATE']=function(v){ return v; };
+  B['VL-GET-RESOURCE']=function(k){ return String(k||''); };
+  /* ملفات */
+  B['READ-CHAR']=function(fh){ var h=FH[fh]; if(!h) return null;
+    if(h.pos>=h.lines.length) return null;
+    var s=String(h.lines[h.pos]); if(!s.length) return null;
+    h.lines[h.pos]=s.slice(1); return s.charCodeAt(0); };
+  B['WRITE-CHAR']=function(n,fh){ var h=FH[fh]; if(!h) return null;
+    if(!h.lines.length) h.lines.push('');
+    h.lines[h.lines.length-1]+=String.fromCharCode(Number(n)||0); return n; };
+  /* نظام */
+  B.VER=function(){ return 'DSOKY-1.0'; };
+  B.GETCNAME=function(n){ return String(n||''); };
+  B.TEXTSCR=function(){ return null; };
+  B.GRAPHSCR=function(){ return null; };
+  B.TRACE=function(){ return null; };
+  B.UNTRACE=function(){ return null; };
+  B.GC=function(){ return null; };
+  B.SETVIEW=function(){ return null; };
+  B.TERM_DIALOG=function(){ return null; };
+  B.CLIENT_DATA_TILE=function(){ return null; };
+  B.EXPAND=function(){ return null; };
+  B.DUMPALLPROPERTIES=function(){ return null; };
+  B.SETPROPERTYVALUE=function(){ return null; };
+  B.ISPROPERTYREADONLY=function(){ return null; };
+  B['ATOMS-FAMILY']=function(){ return null; };
+  B.ACDIMENABLEUPDATE=function(){ return null; };
+  B['ACAD-PUSH-DBMOD']=function(){ return null; };
+  B['ACAD-POP-DBMOD']=function(){ return null; };
+  B.LAYOUTLIST=function(){ return null; };
+  B.SNBALID=undefined; delete B.SNBALID;
+  B.SNVALID=function(s){ s=String(s||''); return /^[A-Za-z0-9_\-$]+$/.test(s)?s:null; };
+  B.TBLOBJNAME=function(t,n){ return String(n||''); };
+  B['COMMAND-S']=function(){ return B.COMMAND.apply(null,arguments); };
+  B['DEFUN-Q']=function(){ return null; };
+  B['DEFUN-Q-LIST-REF']=function(){ return null; };
+  B['DEFUN-Q-LIST-SET']=function(){ return null; };
+  /* ===== stubs: كل دالة في المرجع ومش متنفذة بتقول سببها ===== */
+  var DOC=["ABS", "ACAD-POP-DBMOD", "ACAD-PUSH-DBMOD", "ACAD_COLORDLG", "ACAD_HELPDLG", "ACAD_STRLSORT", "ACAD_TRUECOLORCLI", "ACAD_TRUECOLORDLG", "ACDIMENABLEUPDATE", "ACET-ENT-GEOMEXTENTS", "ACET-FILE-ATTR", "ACET-FILE-CHDIR", "ACET-FILE-COPY", "ACET-FILE-CWD", "ACET-FILE-DIR", "ACET-FILE-MKDIR", "ACET-FILE-MOVE", "ACET-FILE-REMOVE", "ACET-FILE-RMDIR", "ACET-HELP", "ACET-HELP-TRAP", "ACET-INI-GET", "ACET-INI-SET", "ACET-LAYERP-MARK", "ACET-LAYERP-MODE", "ACET-LAYTRANS", "ACET-LOAD-EXPRESSTOOLS", "ACET-MS-TO-PS", "ACET-PS-TO-MS", "ACET-REG-DEL", "ACET-REG-GET", "ACET-REG-MACHINE-PRODKEY", "ACET-REG-PRODKEY", "ACET-REG-PUT", "ACET-REG-USER-PRODKEY", "ACET-SS-DRAG-MOVE", "ACET-SS-DRAG-ROTATE", "ACET-SS-DRAG-SCALE", "ACET-STR-COLLATE", "ACET-STR-EQUAL", "ACET-STR-FIND", "ACET-STR-FORMAT", "ACET-STR-REPLACE", "ACET-STR-WCMATCH", "ACET-SYS-BEEP", "ACET-SYS-COMMAND", "ACET-SYS-FOREGROUND", "ACET-SYS-KEYSTATE", "ACET-SYS-LASTERR", "ACET-SYS-PROCID", "ACET-SYS-SLEEP", "ACET-SYS-SPAWN", "ACET-SYS-TERM", "ACET-SYS-WAIT", "ACET-UI-MESSAGE", "ACET-UI-PICKDIR", "ACET-UI-PROGRESS", "ACET-UI-STATUS", "ACET-UI-TXTED", "ACTION_TILE", "ADD_LIST", "ALERT", "ALLOC", "AND", "ANGLE", "ANGTOF", "ANGTOS", "APPEND", "APPLY", "ARX", "ARXLOAD", "ARXUNLOAD", "ASCII", "ASSOC", "ATAN", "ATOF", "ATOI", "ATOM", "ATOMS-FAMILY", "AUTOARXLOAD", "AUTOLOAD", "BOOLE", "BOUNDP", "CADDR", "CADR", "CAR", "CDR", "CHR", "CLIENT_DATA_TILE", "CLOSE", "COMMAND", "COMMAND-S", "COND", "CONS", "COS", "CVUNIT", "DEFUN", "DEFUN-Q", "DEFUN-Q-LIST-REF", "DEFUN-Q-LIST-SET", "DICTADD", "DICTNEXT", "DICTREMOVE", "DICTRENAME", "DICTSEARCH", "DIMX_TILE", "DIMY_TILE", "DISTANCE", "DISTOF", "DONE_DIALOG", "DUMPALLPROPERTIES", "END_IMAGE", "END_LIST", "ENTDEL", "ENTGET", "ENTLAST", "ENTMAKE", "ENTMAKEX", "ENTMOD", "ENTNEXT", "ENTSEL", "ENTUPD", "EQ", "EQUAL", "EVAL", "EXIT", "EXP", "EXPAND", "EXPT", "FILL_IMAGE", "FINDFILE", "FINDTRUSTEDFILE", "FIX", "FLOAT", "FOREACH", "FUNCTION", "GC", "GCD", "GETANGLE", "GETCFG", "GETCNAME", "GETCORNER", "GETDIST", "GETENV", "GETFILED", "GETINT", "GETKWORD", "GETORIENT", "GETPOINT", "GETPROPERTYVALUE", "GETREAL", "GETSTRING", "GETVAR", "GET_ATTR", "GET_TILE", "GRAPHSCR", "GRCLEAR", "GRDRAW", "GRREAD", "GRTEXT", "GRVECS", "HANDENT", "HELP", "IF", "INITCOMMANDVERSION", "INITDIA", "INITGET", "INTERS", "ISPROPERTYREADONLY", "ITOA", "LAMBDA", "LAST", "LAYERSTATE-ADDLAYERS", "LAYERSTATE-COMPARE", "LAYERSTATE-DELETE", "LAYERSTATE-EXPORT", "LAYERSTATE-GETLASTRESTORED", "LAYERSTATE-GETLAYERS", "LAYERSTATE-GETNAMES", "LAYERSTATE-HAS", "LAYERSTATE-IMPORT", "LAYERSTATE-IMPORTFROMDB", "LAYERSTATE-REMOVELAYERS", "LAYERSTATE-RENAME", "LAYERSTATE-RESTORE", "LAYERSTATE-SAVE", "LAYOUTLIST", "LENGTH", "LIST", "LISTP", "LOAD", "LOAD_DIALOG", "LOG", "LOGAND", "LOGIOR", "LSH", "MAPCAR", "MAX", "MEM", "MEMBER", "MENUCMD", "MENUGROUP", "MIN", "MINUSP", "MODE_TILE", "OPEN", "OR", "OSNAP", "POLAR", "PRIN1", "PRINC", "PRINT", "PROGN", "PROMPT", "QUIT", "QUOTE", "READ", "READ-CHAR", "READ-LINE", "REDRAW", "REGAPP", "REM", "REPEAT", "REVERSE", "RTOS", "SET", "SETCFG", "SETENV", "SETFUNHELP", "SETPROPERTYVALUE", "SETQ", "SETVAR", "SETVIEW", "SET_TILE", "SHOWHTMLMODALWINDOW", "SIN", "SLIDE_IMAGE", "SNVALID", "SQRT", "SSADD", "SSDEL", "SSGET", "SSGETFIRST", "SSLENGTH", "SSMEMB", "SSNAME", "SSNAMEX", "SSSETFIRST", "STARTAPP", "START_DIALOG", "START_IMAGE", "START_LIST", "STRCASE", "STRCAT", "STRLEN", "SUBST", "SUBSTR", "TABLET", "TBLNEXT", "TBLOBJNAME", "TBLSEARCH", "TERM_DIALOG", "TERPRI", "TEXTBOX", "TEXTPAGE", "TEXTSCR", "TRACE", "TRANS", "TYPE", "UNLOAD_DIALOG", "UNTRACE", "VECTOR_IMAGE", "VER", "VL-ACAD-DEFUN", "VL-ACAD-UNDEFUN", "VL-ARX-IMPORT", "VL-BB-REF", "VL-BB-SET", "VL-CATCH-ALL-APPLY", "VL-CATCH-ALL-ERROR-MESSAGE", "VL-CATCH-ALL-ERROR-P", "VL-CMDF", "VL-CONSP", "VL-DIRECTORY-FILES", "VL-DOC-EXPORT", "VL-DOC-IMPORT", "VL-DOC-REF", "VL-DOC-SET", "VL-EVERY", "VL-EXIT-WITH-ERROR", "VL-EXIT-WITH-VALUE", "VL-FILE-COPY", "VL-FILE-DELETE", "VL-FILE-DIRECTORY-P", "VL-FILE-RENAME", "VL-FILE-SIZE", "VL-FILE-SYSTIME", "VL-FILENAME-BASE", "VL-FILENAME-DIRECTORY", "VL-FILENAME-EXTENSION", "VL-FILENAME-MKTEMP", "VL-GET-RESOURCE", "VL-LIST-EXPORTED-FUNCTIONS", "VL-LIST-LENGTH", "VL-LIST-LOADED-VLX", "VL-LOAD-ALL", "VL-LOAD-COM", "VL-LOAD-REACTORS", "VL-MEMBER-IF", "VL-MEMBER-IF-NOT", "VL-MKDIR", "VL-POSITION", "VL-PRIN1-TO-STRING", "VL-PRINC-TO-STRING", "VL-PROPAGATE", "VL-REGISTRY-DELETE", "VL-REGISTRY-DESCENDENTS", "VL-REGISTRY-READ", "VL-REGISTRY-WRITE", "VL-REMOVE", "VL-REMOVE-IF", "VL-REMOVE-IF-NOT", "VL-SOME", "VL-SORT", "VL-SORT-I", "VL-STRING-ELT", "VL-STRING-LEFT-TRIM", "VL-STRING-MISMATCH", "VL-STRING-POSITION", "VL-STRING-RIGHT-TRIM", "VL-STRING-SEARCH", "VL-STRING-SUBST", "VL-STRING-TRANSLATE", "VL-STRING-TRIM", "VL-SYMBOL-NAME", "VL-SYMBOL-VALUE", "VL-SYMBOLP", "VL-UNLOAD-VLX", "VL-VBALOAD", "VL-VBARUN", "VL-VLX-LOADED-P", "VLAX-ADD-CMD", "VLAX-CREATE-OBJECT", "VLAX-DUMP-OBJECT", "VLAX-ERASED-P", "VLAX-FOR", "VLAX-GET-ACAD-OBJECT", "VLAX-GET-OBJECT", "VLAX-GET-OR-CREATE-OBJECT", "VLAX-GET-PROPERTY", "VLAX-IMPORT-TYPE-LIBRARY", "VLAX-INVOKE-METHOD", "VLAX-LDATA-DELETE", "VLAX-LDATA-GET", "VLAX-LDATA-LIST", "VLAX-LDATA-PUT", "VLAX-LDATA-TEST", "VLAX-MACHINE-PRODUCT-KEY", "VLAX-MAKE-SAFEARRAY", "VLAX-MAKE-VARIANT", "VLAX-MAP-COLLECTION", "VLAX-METHOD-APPLICABLE-P", "VLAX-OBJECT-RELEASED-P", "VLAX-PRODUCT-KEY", "VLAX-PROPERTY-AVAILABLE-P", "VLAX-PUT-PROPERTY", "VLAX-READ-ENABLED-P", "VLAX-RELEASE-OBJECT", "VLAX-REMOVE-CMD", "VLAX-SAFEARRAY-FILL", "VLAX-SAFEARRAY-GET-DIM", "VLAX-SAFEARRAY-GET-ELEMENT", "VLAX-SAFEARRAY-GET-L-BOUND", "VLAX-SAFEARRAY-GET-U-BOUND", "VLAX-SAFEARRAY-PUT-ELEMENT", "VLAX-SAFEARRAY-TYPE", "VLAX-TMATRIX", "VLAX-TYPEINFO-AVAILABLE-P", "VLAX-USER-PRODUCT-KEY", "VLAX-VARIANT-CHANGE-TYPE", "VLAX-VARIANT-TYPE", "VLAX-VARIANT-VALUE", "VLAX-WRITE-ENABLED-P", "VLISP-COMPILE", "VLR-ACDB-REACTOR", "VLR-ADD", "VLR-ADDED-P", "VLR-BEEP-REACTION", "VLR-COMMAND-REACTOR", "VLR-CURRENT-REACTION-NAME", "VLR-DATA", "VLR-DATA-SET", "VLR-DEEPCLONE-REACTOR", "VLR-DOCMANAGER-REACTOR", "VLR-DWG-REACTOR", "VLR-DXF-REACTOR", "VLR-EDITOR-REACTOR", "VLR-INSERT-REACTOR", "VLR-LINKER-REACTOR", "VLR-LISP-REACTOR", "VLR-MISCELLANEOUS-REACTOR", "VLR-MOUSE-REACTOR", "VLR-NOTIFICATION", "VLR-OBJECT-REACTOR", "VLR-OWNER-ADD", "VLR-OWNER-REMOVE", "VLR-OWNERS", "VLR-PERS", "VLR-PERS-LIST", "VLR-PERS-P", "VLR-PERS-RELEASE", "VLR-REACTION-NAME", "VLR-REACTION-SET", "VLR-REACTIONS", "VLR-REACTORS", "VLR-REMOVE", "VLR-REMOVE-ALL", "VLR-SET-NOTIFICATION", "VLR-SYSVAR-REACTOR", "VLR-TOOLBAR-REACTOR", "VLR-TRACE-REACTION", "VLR-TYPE", "VLR-TYPES", "VLR-UNDO-REACTOR", "VLR-WBLOCK-REACTOR", "VLR-WINDOW-REACTOR", "VLR-XREF-REACTOR", "VPORTS", "WCMATCH", "WHILE", "WRITE-CHAR", "WRITE-LINE", "XDROOM", "XDSIZE", "ZEROP"];
+  var PREFIX={'VLAX-':'واجهة COM بتاعة ويندوز','VLR-':'reactors محتاجة أوتوكاد سطح المكتب','ACET-':'من Express Tools (إضافة أوتوكاد سطح المكتب)','ACAD_':'نوافذ أوتوكاد','LAYERSTATE-':'ملفات Layer States على الديسك'};
+  var EXACT={'ARX':'محتاجة أوتوكاد سطح المكتب','ARXLOAD':'محتاجة أوتوكاد سطح المكتب','ARXUNLOAD':'محتاجة أوتوكاد سطح المكتب','AUTOARXLOAD':'محتاجة أوتوكاد سطح المكتب','AUTOLOAD':'محتاجة أوتوكاد سطح المكتب','VLISP-COMPILE':'محتاجة ويندوز','MENUCMD':'محتاجة أوتوكاد سطح المكتب','MENUGROUP':'محتاجة أوتوكاد سطح المكتب','TABLET':'محتاجة جهاز tablet','SHOWHTMLMODALWINDOW':'نافذة HTML على ويندوز','INITDIA':'نوافذ أوتوكاد','INITCOMMANDVERSION':'محتاجة أوتوكاد سطح المكتب','ALLOC':'إدارة ذاكرة على ويندوز','MEM':'إدارة ذاكرة على ويندوز','GRREAD':'قراءة لوحة مفاتيح/ماوس','SLIDE_IMAGE':'ملفات شرائح أوتوكاد','START_IMAGE':'ملفات شرائح أوتوكاد','END_IMAGE':'ملفات شرائح أوتوكاد','VECTOR_IMAGE':'ملفات شرائح أوتوكاد','FILL_IMAGE':'ملفات شرائح أوتوكاد','TEXTPAGE':'محتاجة أوتوكاد سطح المكتب','FINDTRUSTEDFILE':'محتاجة أوتوكاد سطح المكتب','VL-ARX-IMPORT':'محتاجة أوتوكاد سطح المكتب','VL-DOC-EXPORT':'بين ملفات VLX','VL-DOC-IMPORT':'بين ملفات VLX','VL-DOC-REF':'بين ملفات VLX','VL-DOC-SET':'بين ملفات VLX','VL-LOAD-ALL':'تحميل VLX','VL-UNLOAD-VLX':'تحميل VLX','VL-VLX-LOADED-P':'تحميل VLX','VL-LIST-LOADED-VLX':'تحميل VLX','VL-VBALOAD':'VBA','VL-VBARUN':'VBA','VL-REGISTRY-DESCENDENTS':'رجستري ويندوز'};
+  var STUB={};
+  function installStubs(){
+    DOC.forEach(function(n){
+      if(B[n]) return;
+      var why=EXACT[n]||'لسه مش مضافة في نسخة الموبايل';
+      if(!EXACT[n]){ for(var p in PREFIX){ if(n.indexOf(p)===0){ why=PREFIX[p]; break; } } }
+      STUB[n]=why;
+      B[n]=function(){ throw new LErr(n+' مش مدعومة على الموبايل — '+why); };
+    });
+  }
+  installStubs();
+  window.__LISP_STUBS=STUB;
+  window.__LISP_COVERAGE=(function(){
+    var ok=[], st={}, miss=[];
+    DOC.forEach(function(n){ if(B[n]&&!STUB[n]) ok.push(n); else if(STUB[n]) st[n]=STUB[n]; else miss.push(n); });
+    return {total:DOC.length, ok:ok.length, stub:Object.keys(st).length, missing:miss, stubs:st};
+  })();
+  window.__lispCov=function(n){
+    n=String(n||'').toUpperCase();
+    if(STUB[n]) return 'stub: '+STUB[n];
+    if(B[n]||SF[n]||FN[n]) return 'ok';
+    return 'not found';
+  };
+})();
+
+  /* v523: اختيار نقطة زي أداة القياس — علامة بتتحرك مع الصباع وبتبان فوقه بـ48 بكسل، والنقطة بتتاخد لما تدوس «تم» */
+  function askPick(msg){
+    return new Promise(function(res,rej){
+      var d=mkbar(); d.innerHTML=''; d.style.display='block';
+      var m=document.createElement('div'); m.textContent=msg;
+      m.style.cssText='margin-bottom:8px;color:#ffd166;white-space:pre-wrap'; d.appendChild(m);
+      var hh=document.createElement('div');
+      hh.textContent='اسحب صباعك على الرسمة — العلامة فوق صباعك — وبعدين دوس تم';
+      hh.style.cssText='font-size:11px;color:#9fc6ea;margin-bottom:6px'; d.appendChild(hh);
+      var rd=document.createElement('div');
+      rd.style.cssText='font:12px/1.5 monospace;color:#9fe6b8;direction:ltr;margin-bottom:8px';
+      rd.textContent='X ---   Y ---'; d.appendChild(rd);
+      var row=document.createElement('div'); row.style.cssText='display:flex;gap:6px'; d.appendChild(row);
+      var okBtn=document.createElement('button'); okBtn.type='button'; okBtn.textContent='تم';
+      var xBtn=document.createElement('button'); xBtn.type='button'; xBtn.textContent='إلغاء';
+      [okBtn,xBtn].forEach(function(b){ b.style.cssText='flex:1;background:#2a3644;border:0;color:#e8eef5;border-radius:8px;padding:9px 12px;font-size:13px'; row.appendChild(b); });
+      okBtn.style.background='#2f6fd0';
+      var cand=null, off=48, down=false;
+      try{ var vw=toWorld((cv.clientWidth||300)/2,(cv.clientHeight||300)/2);
+        cand=[vw[0],vw[1],0]; window.__pickMark={x:vw[0],y:vw[1]};
+        rd.textContent='X= '+vw[0].toFixed(3)+'   Y= '+vw[1].toFixed(3); draw(); }catch(e){}
+      function setC(e){
+        var r=cv.getBoundingClientRect();
+        var x=(e.clientX===undefined?0:e.clientX)-r.left;
+        var y=(e.clientY===undefined?0:e.clientY)-r.top-off;
+        var w=toWorld(x,y);
+        cand=[w[0],w[1],0];
+        window.__pickMark={x:w[0],y:w[1]};
+        rd.textContent='X= '+w[0].toFixed(3)+'   Y= '+w[1].toFixed(3);
+        try{ draw(); }catch(q){}
+      }
+      function dn(e){ e.preventDefault(); e.stopImmediatePropagation(); down=true; setC(e); }
+      function mv(e){ if(!down) return; e.preventDefault(); e.stopImmediatePropagation(); setC(e); }
+      function up(e){ if(!down) return; down=false; e.preventDefault(); e.stopImmediatePropagation(); setC(e); }
+      function clean(){
+        cv.removeEventListener('pointerdown',dn,true); cv.removeEventListener('pointermove',mv,true); cv.removeEventListener('pointerup',up,true);
+        try{ window.__pickMark=null; draw(); }catch(e){}
+        d.style.display='none'; d.innerHTML='';
+      }
+      cv.addEventListener('pointerdown',dn,true); cv.addEventListener('pointermove',mv,true); cv.addEventListener('pointerup',up,true);
+      okBtn.onclick=function(){ if(!cand) return; var v=cand; clean(); res(v); };
+      xBtn.onclick=function(){ clean(); rej(new LErr('اتلغى',true)); };
+    });
+  }
+  B.GETPOINT=function(){ var m=[].slice.call(arguments).filter(function(a){return typeof a==='string';})[0]||'دوس على نقطة'; return askPick(m); };
+  B.GETCORNER=function(){ var m=[].slice.call(arguments).filter(function(a){return typeof a==='string';})[0]||'حدد الركن التاني'; return askPick(m); };
+
 window.__lispEngine={parse:parse,ev:ev,G:G,OUT:function(){return OUT;},B:B,SF:SF};
 })();
 
