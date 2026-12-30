@@ -1,4 +1,4 @@
-/* DSOKY service worker — offline app shell · w138 (v518)
+/* DSOKY service worker — offline app shell · w139 (v519)
    ---------------------------------------------------------------------------
    القاعدة الجديدة: التطبيق يفتح من غير نت على طول، ومستحيل تطلع شاشة بيضا.
    · التثبيت (install) بقى خفيف جدًا: بيحفظ صفحة «مفيش إنترنت» بس — عشان آيفون
@@ -13,8 +13,9 @@
    · الكاش القديم مابيتمسحش غير بعد ما النسخة الجديدة تكون اتحفظت.
    · w138: الصفحة مابتحاولش تحمّل sw.js والنت مقطوع، ومابتسجّلش الوركر تاني لو مسجل،
      وأي خطأ من الوركر مابيوصلش للشاشة كبانر أحمر.
+   · w139: manual.html (كتيب التطبيق) بقى بيتحفظ مع الهيكل، فبيفتح أوفلاين بعد أول فتح أونلاين.
    --------------------------------------------------------------------------- */
-var TAG = 'w138';
+var TAG = 'w139';
 var SHELL = 'dsoky-shell-' + TAG;   /* الهيكل: صفحة التطبيق + الملفات الصغيرة */
 var RT    = 'dsoky-rt-' + TAG;      /* أي حاجة تانية بتتحمّل وقت الاستخدام */
 var SHELL_KEY = './__shell.html';   /* مفتاح ثابت لصفحة التطبيق */
@@ -94,7 +95,7 @@ function storeDoc(resp){
 }
 
 function warm(){
-  var list = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon.png', './download.html'];
+  var list = ['./index.html', './manual.html', './manifest.json', './icon-192.png', './icon-512.png', './icon.png', './download.html'];
   var chain = Promise.resolve();
   list.forEach(function(u){
     chain = chain.then(function(){
