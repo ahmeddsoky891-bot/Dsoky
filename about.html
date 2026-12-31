@@ -728,7 +728,7 @@ lb.addEventListener("click",function(){lb.classList.remove("on");im.removeAttrib
 <button id="dsokyDocBack" type="button" aria-label="رجوع" style="display:none;position:fixed;top:10px;right:10px;z-index:2147483647;width:46px;height:46px;border-radius:50%;background:#12212e;color:#cfe4f5;font-size:20px;line-height:1;border:1px solid #2b4050;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.45);cursor:pointer">&#10005;</button><script>(function(){var b=document.getElementById('dsokyDocBack');if(!b)return;var emb=false;try{emb=(window.self!==window.top)}catch(e){emb=true}if(!emb)return;b.style.display='flex';b.onclick=function(){try{parent.postMessage({dsoky:'closeDoc'},'*')}catch(e){}setTimeout(function(){try{if(parent&&parent!==window)parent.history.back()}catch(e){}},120)};})();</script><script>
 /* w159: رقم النسخة في الصفحة دي بيتحدّث لوحده من sw.js — مابيقِدمش */
 (function(){
-  var cur='v539';
+  var cur='v540';
   function fix(t){
     return String(t)
       .replace(/^v(\d{3,4})\b/, cur)
