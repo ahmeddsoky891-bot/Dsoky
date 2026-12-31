@@ -464,7 +464,7 @@ document.addEventListener('dsoky:lang',function(){ try{ fitAll(); setTimeout(fit
 
 </script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dsoky Surveyor — عن المطوّر</title>
 <meta name="description" content="م/ أحمد الدسوقي مصطفى (Ahmed El-Desouky Mostafa) — مساح إنشاءات ومبرمج تطبيق Dsoky Surveyor لفتح رسومات DXF على الموبايل.">
 <link rel="canonical" href="https://ahmeddsoky891-bot.github.io/Dsoky/about.html">
@@ -659,6 +659,12 @@ document.addEventListener('dsoky:lang',function(){ try{ fitAll(); setTimeout(fit
   .links a.s{background:#16222d;color:#cfe0ee;border:1px solid #243441}
   footer{text-align:center;color:#5f6d7d;font-size:11px;margin-top:24px;line-height:1.55}
   footer a{color:#7d8ea3;text-decoration:none}
+</style>
+
+<style id="dsokySafeAreaPages">
+/* w158: الصفحات المستقلة بتحترم النوتش وشريط الحالة ومؤشر الهوم */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+body{padding-top:var(--sat)!important;padding-bottom:var(--sab)!important;padding-left:var(--sal)!important;padding-right:var(--sar)!important}
 </style>
 </head>
 <body>

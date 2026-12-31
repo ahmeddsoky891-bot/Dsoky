@@ -7361,8 +7361,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=537;
-var APP_TAG='w157';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=538;
+var APP_TAG='w158';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -31152,6 +31152,16 @@ html.bw #cr a{color:#1b64a8!important}
 #quickbar{bottom:calc(var(--bbh) + var(--ro) + 10px + var(--sab))!important}
 #readout{padding-bottom:calc(10px + var(--sab))!important}
 #pickbar{bottom:calc(54px + var(--sab))!important}
+/* ==== w158: كل اللوحات/الشيتات اللي بتاخد الشاشة كلها تحترم النوتش وشريط الحالة
+   وكل حاجة ملزوقة في تحت الشاشة تسيب مساحة لمؤشر الهوم ==== */
+#panel{padding-top:calc(10px + var(--sat))!important;padding-bottom:calc(10px + var(--sab))!important;padding-left:calc(10px + var(--sal))!important;padding-right:calc(10px + var(--sar))!important}
+#overlay{padding-top:calc(14px + var(--sat))!important;padding-bottom:calc(14px + var(--sab))!important;padding-left:calc(14px + var(--sal))!important;padding-right:calc(14px + var(--sar))!important}
+#m3,#cmp,#dims,#aps,#als,#arr,#ml{padding-top:var(--sat)!important;padding-bottom:var(--sab)!important}
+#tiBox{padding-top:calc(14px + var(--sat))!important;padding-bottom:calc(14px + var(--sab))!important}
+#manBar{padding-top:calc(6px + var(--sat))!important}
+#manOv{padding-bottom:var(--sab)!important}
+#portOv{padding-top:var(--sat)!important;padding-bottom:var(--sab)!important}
+#layers{padding-top:calc(10px + var(--sat))!important;padding-bottom:calc(10px + var(--sab))!important}
 </style>
 <script>
 /* w49: fallback — جوه WebView (تطبيق أندرويد) قيم env(safe-area) بترجع صفر، فبنحط ارتفاع شريط الحالة بإيدينا */
@@ -31165,7 +31175,17 @@ html.bw #cr a{color:#1b64a8!important}
       if(v>0.5) return;
       var ua=navigator.userAgent||'';
       var wv = !!window.Android || /;\s*wv\)/i.test(ua);
-      if(!wv) return;
+      if(!wv){
+        /* w158: آيفون مثبت على الشاشة (standalone) وبيرجّع صفر → نحط ارتفاع شريط الحالة بإيدينا */
+        var ios=/iPad|iPhone|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+        var sa=false;
+        try{ sa=!!(window.navigator.standalone) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches); }catch(e2){}
+        if(ios && sa){
+          document.documentElement.style.setProperty('--sat','47px');
+          try{ if(typeof layout==='function'){ setTimeout(layout,30); setTimeout(layout,400); } }catch(e3){}
+        }
+        return;
+      }
       var h=0;
       try{
         if(window.Android){

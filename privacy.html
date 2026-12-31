@@ -463,7 +463,7 @@ document.addEventListener('dsoky:lang',function(){ try{ fitAll(); setTimeout(fit
 
 </script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>سياسة الخصوصية — Dsoky Surveyor</title>
 <meta name="description" content="سياسة خصوصية تطبيق Dsoky Surveyor: مفيش حساب، الرسومات بتتخزن على جهازك، مفيش إعلانات ولا تتبّع. Privacy Policy for Dsoky Surveyor.">
 <link rel="canonical" href="https://ahmeddsoky891-bot.github.io/Dsoky/privacy.html">
@@ -496,6 +496,12 @@ document.addEventListener('dsoky:lang',function(){ try{ fitAll(); setTimeout(fit
   .links a{flex:1;min-width:150px;text-align:center;text-decoration:none;padding:12px;border-radius:12px;font-weight:700;font-size:14.5px}
   .links a.p{background:#2f6fd0;color:#fff}
   .links a.s{background:#16222d;color:#cfe0ee;border:1px solid #243441}
+</style>
+
+<style id="dsokySafeAreaPages">
+/* w158: الصفحات المستقلة بتحترم النوتش وشريط الحالة ومؤشر الهوم */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+body{padding-top:var(--sat)!important;padding-bottom:var(--sab)!important;padding-left:var(--sal)!important;padding-right:var(--sar)!important}
 </style>
 </head>
 <body>
