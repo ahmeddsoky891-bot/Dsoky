@@ -5998,12 +5998,14 @@ function endIdModeIfOn(){
 /* العلامة بتتحسب فوق صباعك بحوالي ٤٦ بكسل عشان تشوف النقطة اللي بتختارها */
 /* العلامة + فوق الصباع بـ٤٦ بكسل، والنقطة اللي بتتسجل هي مكان + نفسه (مش مكان الصباع).
    السناب كمان بيتحسب على مكان + — تدوس جنب مركز القايم يروح على المركز بالظبط. */
-window.__pickOffsetY = 48;
+window.__pickOffsetY = 46;
 function pickClientXY(e){
-  var oy=(window.__dsElemTool && window.__dsElemTool())?0:((typeof window.__pickOffsetY==='number')?window.__pickOffsetY:0);
+  /* v537: الماوس مالوش صباع بيغطي النقطة → مفيش إزاحة. اللمس/القلم بإزاحة. */
+  var _noOff=(e && e.pointerType==='mouse') || (window.__dsElemTool && window.__dsElemTool());
+  var oy=_noOff?0:((typeof window.__pickOffsetY==='number')?window.__pickOffsetY:0);
   var rect=cv.getBoundingClientRect();
   var y=e.clientY-oy;
-  if(y < rect.top+18) y=e.clientY;      /* قريب من أعلى الشاشة: مانطلعش بره */
+  if(oy && y < rect.top) y=rect.top;    /* قريب من أعلى الشاشة: العلامة تفضل جوه الرسمة */
   try{ window.__pickOffApplied=e.clientY-y; }catch(q){}   /* بكام بكسل العلامة اترفعت فوق الصباع */
   try{ window.__pickFinger={x:e.clientX,y:e.clientY,t:Date.now()}; }catch(q2){}
   return [e.clientX, y];
@@ -7359,8 +7361,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=536;
-var APP_TAG='w156';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=537;
+var APP_TAG='w157';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -21492,9 +21494,9 @@ var EXT={
   },
   SUBST:function(nw,od,l){
     if(l===null||l===undefined) return null;
-    if(!Array.isArray(l)) return eq(l,od)?nw:l;
-    if(l.dot) return eq(l,od)?nw:l;
-    return l.map(function(x){ return eq(x,od)?nw:((Array.isArray(x)&&!x.dot)?substDeep(nw,od,x):x); });
+    if(!Array.isArray(l)) return deq(l,od)?nw:l;
+    if(l.dot) return deq(l,od)?nw:l;
+    return l.map(function(x){ return deq(x,od)?nw:((Array.isArray(x)&&!x.dot)?substDeep(nw,od,x):x); });
   },
   'VL-POSITION':function(a,l){ if(!Array.isArray(l)) return null; for(var i=0;i<l.length;i++){ if(eq(l[i],a)) return i; } return null; },
   'VL-REMOVE':function(a,l){ return Array.isArray(l)?l.filter(function(x){return !eq(x,a);}):null; },
@@ -21551,7 +21553,18 @@ var EXT={
   GETCFG:function(){ return null; },
   BOOLE:function(){ return null; }
 };
-function substDeep(nw,od,x){ if(Array.isArray(x)) return x.map(function(y){ return eq(y,od)?nw:substDeep(nw,od,y); }); return eq(x,od)?nw:x; }
+/* v537: subst بيقارن بالقيمة زي أوتوكاد (مش بالمرجع) — والـdotted pair مايتفكّش */
+function deq(a,b){
+  if(eq(a,b)) return true;
+  if(Array.isArray(a)&&Array.isArray(b)){
+    if(a.length!==b.length) return false;
+    if(!!a.dot!==!!b.dot) return false;
+    for(var i=0;i<a.length;i++) if(!deq(a[i],b[i])) return false;
+    return true;
+  }
+  return !!(a&&b&&typeof a==='object'&&typeof b==='object'&&typeof a.v==='number'&&a.v===b.v);
+}
+function substDeep(nw,od,x){ if(deq(x,od)) return nw; if(Array.isArray(x)&&!x.dot) return x.map(function(y){ return substDeep(nw,od,y); }); return x; }
 for(var _ek in EXT){ if(!B[_ek]) B[_ek]=EXT[_ek]; }
 /* ===== حزمة الكيانات والاختيار ===== */
 function lpool(){ try{ return OUT.length? shapes.concat(OUT) : shapes; }catch(e){ return shapes; } }
@@ -22204,7 +22217,14 @@ window.__lispFix=fixParens;
     return L;
   }
   B.ENTGET=function(e){ var s=(e&&e.shape)?e.shape:e; return entList2(s); };
-  B.ENTMAKEX=function(l){ return B.ENTMAKE(l); };
+  B.ENTMAKEX=function(l){                 /* زي أوتوكاد: بترجّع العنصر اللي اتعمل، مش القايمة */
+    var n0; try{ n0=lpool().length; }catch(e0){ n0=0; }
+    var r=B.ENTMAKE(l);
+    if(!r) return null;
+    var n1; try{ n1=lpool().length; }catch(e1){ return null; }
+    if(n1<=n0) return null;               /* ماعملش عنصر (نوع مش مدعوم) → nil مش آخر عنصر قديم */
+    return B.ENTLAST()||r;
+  };
   function matchFlt2(s,flt){
     if(!flt||!Array.isArray(flt)) return true;
     for(var i=0;i<flt.length;i++){
@@ -22355,7 +22375,10 @@ window.__lispFix=fixParens;
       var xBtn=document.createElement('button'); xBtn.type='button'; xBtn.textContent=_pt('إلغاء');
       [okBtn,xBtn].forEach(function(b){ b.style.cssText='flex:1;background:#2a3644;border:0;color:#e8eef5;border-radius:8px;padding:9px 12px;font-size:13px'; row.appendChild(b); });
       okBtn.style.background='#2f6fd0';
-      var cand=null, off=48, down=false;
+      var cand=null, down=false;
+      var oldBottom=d.style.bottom;
+      d.style.bottom='calc(var(--bbh,52px) + 8px)';   /* v537: الشريط ينزل تحت علشان مايغطيش الرسمة */
+      d.setAttribute('data-picking','1');
       /* v525: العلامة تبان من أول لحظة — في نص الشاشة قبل أي لمسة */
       try{
         var _cwL=cv.clientWidth||1, _chL=cv.clientHeight||1, _wL=toWorld(_cwL/2,_chL/2);
@@ -22366,9 +22389,9 @@ window.__lispFix=fixParens;
         rd.textContent='X= '+vw[0].toFixed(3)+'   Y= '+vw[1].toFixed(3); draw(); }catch(e){}
       function setC(e){
         var r=cv.getBoundingClientRect();
-        var x=(e.clientX===undefined?0:e.clientX)-r.left;
-        var y=(e.clientY===undefined?0:e.clientY)-r.top-off;
-        var w=toWorld(x,y);
+        var q=pickClientXY(e);              /* v537: نفس إزاحة العلامة بتاعت باقي الأدوات */
+        var w=toWorld(q[0]-r.left, q[1]-r.top);
+        try{ w=tableSnap(w)||w; }catch(es){}
         cand=[w[0],w[1],0];
         window.__pickMark={x:w[0],y:w[1]};
         rd.textContent='X= '+w[0].toFixed(3)+'   Y= '+w[1].toFixed(3);
@@ -22380,7 +22403,7 @@ window.__lispFix=fixParens;
       function clean(){
         cv.removeEventListener('pointerdown',dn,true); cv.removeEventListener('pointermove',mv,true); cv.removeEventListener('pointerup',up,true);
         try{ window.__pickMark=null; }catch(e){}
-        d.style.display='none'; d.innerHTML='';
+        d.style.display='none'; d.innerHTML=''; d.style.bottom=oldBottom; d.removeAttribute('data-picking');
         try{ if(window.__dsokyEndPickFlow) window.__dsokyEndPickFlow(); }catch(e2){}
         try{ if(typeof hideLoupe==='function') hideLoupe(); }catch(e3){}
       }
@@ -22389,6 +22412,21 @@ window.__lispFix=fixParens;
       xBtn.onclick=function(){ clean(); rej(new LErr('اتلغى',true)); };
     });
   }
+  /* v537: getdist / getangle — من الرسمة (نقطتين) أو بالكتابة زي أوتوكاد.
+     getangle بيرجّع راديان من محور +X عكس عقارب الساعة (نفس اتفاقية angle/polar في اللايسب). */
+  ['GETDIST','GETANGLE'].forEach(function(n){
+    var typed=B[n]; if(typeof typed!=='function') return;
+    B[n]=async function(){
+      var args=[].slice.call(arguments);
+      var m=args.filter(function(a){return typeof a==='string';})[0]||(n==='GETDIST'?'المسافة':'الزاوية');
+      var base=args.filter(function(a){return Array.isArray(a);})[0];
+      var how=await ui(m,[{t:'من الرسمة',v:'p'},{t:'أكتب الرقم',v:'t'}]);
+      if(how!=='p') return typed.apply(null,args);
+      var a=base||await askPick(m+' — النقطة الأولى'); if(!a) return null;
+      var b=await askPick(m+' — النقطة التانية'); if(!b) return null;
+      return n==='GETDIST'?Math.hypot(b[0]-a[0],b[1]-a[1]):(Math.atan2(b[1]-a[1],b[0]-a[0])+2*Math.PI)%(2*Math.PI);
+    };
+  });
   B.GETPOINT=function(){ var m=[].slice.call(arguments).filter(function(a){return typeof a==='string';})[0]||'دوس على نقطة'; return askPick(m); };
   B.GETCORNER=function(){ var m=[].slice.call(arguments).filter(function(a){return typeof a==='string';})[0]||'حدد الركن التاني'; return askPick(m); };
 
@@ -39012,7 +39050,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
       if(moved>18 || dt>1200) return;            /* سحب أو ضغط مطوّل = مش دوسة */
       var r=cv.getBoundingClientRect();
       var p=null;
-      try{ p=toWorld(e.clientX-r.left, e.clientY-r.top-48); }catch(e3){}
+      try{ var q=pickClientXY(e); p=toWorld(q[0]-r.left, q[1]-r.top); }catch(e3){}
       if(!p){ try{ p=curPt(); }catch(e2){} }
       if(p) addPoint(p);
     },true);
