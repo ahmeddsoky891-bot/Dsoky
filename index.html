@@ -1543,6 +1543,9 @@ body.litedraw #toast{bottom:calc(66px + var(--sab) + 96px)!important}
 #quickbar .qb.on,#quickbar button.on{background:#0f3b45!important;border-color:#57e0e8!important;box-shadow:0 0 0 1px #57e0e8 inset}
 #quickbar .qb.on .qbic svg,#quickbar button.on .qbic svg{stroke:#7ff0f7!important}
 #bar button.on{background:#0f3b45!important;border-color:#57e0e8!important}
+#liteBot button[data-lt="home"]{width:62px;background:#123a52;border-color:#3d7fa6}
+#liteBot button[data-lt="home"] svg{color:#7fe3ea}
+#liteBot button[data-lt="home"] span{color:#d6f6fa;font-weight:800}
 #liteBot button.on{background:#0f3b45!important;border-color:#57e0e8!important;box-shadow:0 0 0 1px #57e0e8 inset,0 0 12px rgba(87,224,232,.35)}
 #liteBot button.on svg{color:#7ff0f7}
 #liteBot button.on span{color:#bff4f8}
@@ -7463,8 +7466,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=547;
-var APP_TAG='w167';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=548;
+var APP_TAG='w168';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -40413,7 +40416,8 @@ window.__intPanel=function(){
     id:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>',
     line:'<path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/>',
     ang:'<path d="M4 20h16"/><path d="M4 20L18 6"/><path d="M10 20a7 7 0 0 1 2-4"/>',
-    dist:'<path d="M4 19L19 4"/><path d="M4 13v6h6"/><path d="M14 4h6v6"/>'
+    dist:'<path d="M4 19L19 4"/><path d="M4 13v6h6"/><path d="M14 4h6v6"/>',
+    home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.2V20h13V10.2"/><path d="M10 20v-5h4v5"/>'
   };
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function g(i){ return document.getElementById(i); }
@@ -40429,8 +40433,8 @@ window.__intPanel=function(){
       +'<button id="liteSave" title="حفظ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z"/><path d="M8 3v6h7V3"/><rect x="8" y="13.5" width="8" height="6" rx="1"/></svg><span>حفظ</span></button>';
     document.body.appendChild(t);
     var b=document.createElement('div'); b.id='liteBot';
-    var order=['dist','id','line','ang','lay','lib','file'];
-    var lbl={dist:'قياس مسافة',id:'إحداثي نقطة',line:'رسم خط',ang:'قياس زاوية',lay:'طبقات',lib:'رسوماتي',file:'فتح رسمة'};
+    var order=['dist','id','line','ang','lay','lib','file','home'];
+    var lbl={dist:'قياس مسافة',id:'إحداثي نقطة',line:'رسم خط',ang:'قياس زاوية',lay:'طبقات',lib:'رسوماتي',file:'فتح رسمة',home:'الرئيسية'};
     order.forEach(function(k){
       var bt=document.createElement('button'); bt.setAttribute('data-lt',k);
       bt.innerHTML=ic(k)+'<span>'+lbl[k]+'</span>';
@@ -40444,6 +40448,7 @@ window.__intPanel=function(){
     b.addEventListener('click',function(e){
       var bt=e.target&&e.target.closest?e.target.closest('button[data-lt]'):null; if(!bt) return;
       var k=bt.getAttribute('data-lt');
+      if(k==='home'){ try{ window.liteExit(false); }catch(q){} return; }
       try{ window.__liteToolTap(k); }catch(q){}
       for(var i=0;i<TOOLS.length;i++){
         var tt=TOOLS[i];
