@@ -1511,6 +1511,24 @@ body.cadmode #cadpgTop>#cadpgExit{background:#8e2436!important;border-color:#c24
 #liteBack svg{width:14px;height:14px;flex:0 0 auto}
 #liteBack:active{background:#1b3a44}
 body.cadmode #liteBack{top:auto;bottom:calc(var(--cadbot,0px) + 10px)}
+/* ===== v542: شاشة الرسم في Lite ===== */
+#liteTop{position:fixed;top:0;left:0;right:0;z-index:100004;display:none;gap:5px;padding:calc(6px + var(--sat)) 6px 6px;background:#0f1720;border-bottom:1px solid #1e2a36}
+body.litedraw #liteTop{display:flex}
+#liteTop button{flex:1 1 0;min-width:0;height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  background:#232f3d;border:1px solid #2f3d4d;border-radius:9px;color:#dfe8f2;font:700 9.5px system-ui,Tahoma,sans-serif;padding:0 2px;line-height:1.05}
+#liteTop button svg{width:15px;height:15px;color:#8fd0ff;flex:0 0 auto}
+#liteTop button:active{background:#31414f}
+#liteTop #liteX{flex:0 0 42px;background:#8e2436;border-color:#c2405a;color:#fff}
+#liteTop #liteX .xx{font:800 16px system-ui,Tahoma,sans-serif;line-height:1;color:#fff}
+#liteBot{position:fixed;bottom:0;left:0;right:0;z-index:100004;display:none;gap:4px;padding:7px 5px calc(7px + var(--sab));background:#0f1720;border-top:1px solid #1e2a36;overflow-x:auto;overflow-y:hidden}
+body.litedraw #liteBot{display:flex}
+#liteBot::-webkit-scrollbar{display:none}
+#liteBot button{flex:0 0 auto;width:54px;height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:#1a2431;border:1px solid #2a3644;border-radius:11px;color:#dfe8f2;font:700 8.5px system-ui,Tahoma,sans-serif;padding:0 1px;line-height:1.05}
+#liteBot button svg{width:17px;height:17px;color:#8fd0ff}
+#liteBot button:active{background:#31414f}
+body.litedraw #bar,body.litedraw #botbar,body.litedraw #quickbar,body.litedraw #cadbar,body.litedraw #cr,body.litedraw #toolshelf{display:none!important}
+body.litedraw #liteBack{display:none!important}
 #botbar [data-bb="lite"] .ic{background:rgba(87,224,232,.14)}
 #botbar [data-bb="lite"] .ic svg{stroke:#57e0e8}
 </style>
@@ -7425,8 +7443,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=541;
-var APP_TAG='w161';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=542;
+var APP_TAG='w162';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -40206,8 +40224,8 @@ window.__intPanel=function(){
 </script>
 <script>
 /* ============================================================================
-   LITE — شاشة مبسّطة أول ما يفتح بعد التثبيت أو التحديث (v540)
-   سبع أدوات بس + زرار واضح للتطبيق الكامل. التطبيق الكامل زي ما هو بالحرف.
+   LITE — وضع مبسّط: صفحة بداية + شاشة رسم مصغّرة (v542)
+   الأدوات بتشتغل جوه Lite وما بتخرجوش منه. الخروج الوحيد: «افتح التطبيق الكامل».
    ============================================================================ */
 (function(){
   var LS='dsoky_lite_ver';
@@ -40230,8 +40248,45 @@ window.__intPanel=function(){
     dist:'<path d="M4 19L19 4"/><path d="M4 13v6h6"/><path d="M14 4h6v6"/>'
   };
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function g(i){ return document.getElementById(i); }
+  function ic(k){ return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+IC[k]+'</svg>'; }
+
+  /* ---------- شريط علوي وسفلي لشاشة الرسم في Lite ---------- */
+  function chrome(){
+    if(g('liteTop')) return;
+    var t=document.createElement('div'); t.id='liteTop';
+    t.innerHTML='<button id="liteX" title="رجوع لصفحة Lite"><span class="xx">✕</span></button>'
+      +'<button id="liteUndo" title="تراجع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h9.4a5 5 0 0 1 0 10H8.4"/><path d="M8 6 4 10l4 4"/></svg><span>تراجع</span></button>'
+      +'<button id="liteRedo" title="إعادة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10h-9.4a5 5 0 0 0 0 10h5"/><path d="M16 6l4 4-4 4"/></svg><span>إعادة</span></button>'
+      +'<button id="liteSave" title="حفظ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z"/><path d="M8 3v6h7V3"/><rect x="8" y="13.5" width="8" height="6" rx="1"/></svg><span>حفظ</span></button>';
+    document.body.appendChild(t);
+    var b=document.createElement('div'); b.id='liteBot';
+    var order=['dist','id','line','ang','lay','lib','file'];
+    var lbl={dist:'قياس مسافة',id:'إحداثي نقطة',line:'رسم خط',ang:'قياس زاوية',lay:'طبقات',lib:'رسوماتي',file:'فتح رسمة'};
+    order.forEach(function(k){
+      var bt=document.createElement('button'); bt.setAttribute('data-lt',k);
+      bt.innerHTML=ic(k)+'<span>'+lbl[k]+'</span>';
+      b.appendChild(bt);
+    });
+    document.body.appendChild(b);
+    g('liteX').onclick=function(){ window.litePage(); };
+    g('liteUndo').onclick=function(){ var x=g('cadUndo'); if(x) x.click(); else { var y=g('btnUndo'); if(y) y.click(); } };
+    g('liteRedo').onclick=function(){ var x=g('cadRedo'); if(x) x.click(); else { var y=g('btnRedo'); if(y) y.click(); } };
+    g('liteSave').onclick=function(){ var x=g('btnSave'); if(x) x.click(); };
+    b.addEventListener('click',function(e){
+      var bt=e.target&&e.target.closest?e.target.closest('button[data-lt]'):null; if(!bt) return;
+      var k=bt.getAttribute('data-lt');
+      for(var i=0;i<TOOLS.length;i++){
+        var tt=TOOLS[i];
+        var map={dist:'قياس مسافة',id:'إحداثي نقطة',line:'رسم خط',ang:'قياس زاوية',lay:'طبقات',lib:'رسوماتي',file:'فتح رسمة'};
+        if(tt.t===map[k]){ try{ tt.run(); }catch(q){} return; }
+      }
+    });
+  }
+
+  /* ---------- صفحة Lite ---------- */
   function build(){
-    var old=document.getElementById('liteOv'); if(old&&old.parentNode) old.parentNode.removeChild(old);
+    var old=g('liteOv'); if(old&&old.parentNode) old.parentNode.removeChild(old);
     var d=document.createElement('div'); d.id='liteOv';
     d.style.cssText='position:fixed;inset:0;z-index:100002;background:#0b0f13;display:flex;flex-direction:column;direction:rtl;'+
       'font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding-top:var(--sat,0px);padding-bottom:var(--sab,0px)';
@@ -40244,11 +40299,16 @@ window.__intPanel=function(){
       +'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M20 12H6"/><path d="M11 5l-7 7 7 7"/></svg>'
       +'افتح التطبيق الكامل</button>'
       +'<div style="text-align:center;font-size:10.5px;color:#6f8296;margin-top:8px">كل أدوات الرسم والتعديل والحصر موجودة هناك</div></div>';
+    if(window.__liteVisitedDraw){
+      h+='<div style="padding:0 14px 8px"><button id="liteBackDraw" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:#12262c;color:#7fe3ea;border:1px solid #2f6f92;border-radius:13px;padding:13px;font:800 14px system-ui">'
+        +'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7fe3ea" stroke-width="2.2" stroke-linecap="round"><path d="M20 12H6"/><path d="M11 5l-7 7 7 7"/></svg>'
+        +'الرجوع للرسمة المفتوحة</button></div>';
+    }
     h+='<div id="liteGrid" style="flex:1;overflow:auto;padding:10px 14px 12px;display:grid;grid-template-columns:1fr 1fr;gap:11px;align-content:start"></div>';
     h+='<div style="text-align:center;font-size:10.5px;color:#5b6d7e;padding:6px 0 10px">Dsoky Surveyor · v'+APP_VER+'</div>';
     d.innerHTML=h;
     document.body.appendChild(d);
-    var grid=document.getElementById('liteGrid');
+    var grid=g('liteGrid');
     TOOLS.forEach(function(t,i){
       var c=document.createElement('div');
       c.style.cssText='background:#18202a;border:1px solid #2a3644;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:9px;min-height:118px;justify-content:space-between;cursor:pointer';
@@ -40256,31 +40316,47 @@ window.__intPanel=function(){
         +'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#57e0e8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+IC[t.ic]+'</svg></div>'
         +'<div><div style="font-size:14.5px;font-weight:700">'+esc(t.t)+'</div>'
         +'<div style="font-size:11px;color:#8fa2b8;line-height:1.5;margin-top:2px">'+esc(t.d)+'</div></div>';
-      c.onclick=function(){ window.liteHide(); setTimeout(function(){ try{ t.run(); }catch(e){} },60); };
+      c.onclick=function(){ window.liteGo(t); };
       grid.appendChild(c);
     });
-    document.getElementById('liteExit').onclick=function(){ window.liteExit(false); };
+    g('liteExit').onclick=function(){ window.liteExit(false); };
+    var bd=g('liteBackDraw'); if(bd) bd.onclick=function(){ window.liteGo(null); };
   }
-  /* v541: Lite بقى وضع (mode) — الأدوات بتشتغل جواه وما بتخرجوش منه */
+
+  /* ---------- الوضع ---------- */
   function pill(show){
-    var p=document.getElementById('liteBack');
+    var p=g('liteBack');
     if(!show){ if(p&&p.parentNode) p.parentNode.removeChild(p); return; }
     if(p) return;
     p=document.createElement('button'); p.id='liteBack'; p.type='button'; p.title='رجوع لصفحة Lite';
     p.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#7fe3ea" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H6"/><path d="M11 5l-7 7 7 7"/></svg><span>Lite</span>';
-    p.onclick=function(){ window.liteOpen(); };
+    p.onclick=function(){ window.litePage(); };
     document.body.appendChild(p);
   }
-  /* يخفي صفحة Lite ويسيبها في الوضع من غير ما يقفله */
-  window.liteHide=function(){
-    var d=document.getElementById('liteOv'); if(d) d.style.display='none';
+  /* يدخل شاشة الرسم في Lite ويشغّل الأداة جوه Lite */
+  window.liteGo=function(t){
+    window.__liteVisitedDraw=true;
     window.__liteMode=true; try{ document.body.classList.add('litemode'); }catch(e){}
-    pill(true);
+    var d=g('liteOv'); if(d) d.style.display='none';
+    chrome();
+    try{ document.body.classList.add('litedraw'); }catch(e){}
+    pill(false);
+    if(t&&t.run) setTimeout(function(){ try{ t.run(); }catch(e){} },90);
   };
-  /* خروج نهائي من Lite (زرار «افتح التطبيق الكامل») */
+  /* يرجع لصفحة Lite (زرار ✕) — الرسمة تفضل مفتوحة في الذاكرة */
+  window.litePage=function(){
+    try{ document.body.classList.remove('litedraw'); }catch(e){}
+    window.__liteMode=true; try{ document.body.classList.add('litemode'); }catch(e){}
+    var d=g('liteOv');
+    if(!d) build(); else d.style.display='flex';
+    pill(false);
+  };
+  window.liteHide=function(){ window.liteGo(null); };
+  /* خروج نهائي من Lite */
   window.liteExit=function(fromTool){
-    var d=document.getElementById('liteOv'); if(d&&d.parentNode) d.parentNode.removeChild(d);
-    window.__liteMode=false; try{ document.body.classList.remove('litemode'); }catch(e){}
+    var d=g('liteOv'); if(d&&d.parentNode) d.parentNode.removeChild(d);
+    window.__liteMode=false;
+    try{ document.body.classList.remove('litemode'); document.body.classList.remove('litedraw'); }catch(e){}
     pill(false);
     try{ localStorage.setItem(LS,String(APP_VER)); }catch(e){}
     if(!fromTool){ try{ toast('التطبيق الكامل'); }catch(e){} }
@@ -40291,7 +40367,7 @@ window.__intPanel=function(){
   };
   function boot(){
     if(!window.liteShouldShow()) return;
-    try{ var s=document.getElementById('startOv'); if(s) s.style.display='none'; }catch(e){}
+    try{ var s=g('startOv'); if(s) s.style.display='none'; }catch(e){}
     build();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(boot,120); });
