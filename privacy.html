@@ -642,5 +642,30 @@ body{padding-top:var(--sat)!important;padding-bottom:var(--sab)!important;paddin
 <div id="dsokyLangFab" style="position:fixed;inset-inline-start:12px;bottom:12px;z-index:9998">
   <button type="button" onclick="window.DsokyLang&&window.DsokyLang.open()" style="display:inline-flex;align-items:center;gap:2px;background:#12212e;color:#cfe4f5;border:1px solid #2b4050;border-radius:999px;padding:8px 13px;font:inherit;font-size:13px;cursor:pointer"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px;margin-inline-end:6px"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="dsoky-lang-cur">العربية</span></button>
 </div>
-<button id="dsokyDocBack" type="button" aria-label="رجوع" style="display:none;position:fixed;top:10px;right:10px;z-index:2147483647;width:46px;height:46px;border-radius:50%;background:#12212e;color:#cfe4f5;font-size:20px;line-height:1;border:1px solid #2b4050;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.45);cursor:pointer">&#10005;</button><script>(function(){var b=document.getElementById('dsokyDocBack');if(!b)return;var emb=false;try{emb=(window.self!==window.top)}catch(e){emb=true}if(!emb)return;b.style.display='flex';b.onclick=function(){try{parent.postMessage({dsoky:'closeDoc'},'*')}catch(e){}setTimeout(function(){try{if(parent&&parent!==window)parent.history.back()}catch(e){}},120)};})();</script></body>
+<button id="dsokyDocBack" type="button" aria-label="رجوع" style="display:none;position:fixed;top:10px;right:10px;z-index:2147483647;width:46px;height:46px;border-radius:50%;background:#12212e;color:#cfe4f5;font-size:20px;line-height:1;border:1px solid #2b4050;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.45);cursor:pointer">&#10005;</button><script>(function(){var b=document.getElementById('dsokyDocBack');if(!b)return;var emb=false;try{emb=(window.self!==window.top)}catch(e){emb=true}if(!emb)return;b.style.display='flex';b.onclick=function(){try{parent.postMessage({dsoky:'closeDoc'},'*')}catch(e){}setTimeout(function(){try{if(parent&&parent!==window)parent.history.back()}catch(e){}},120)};})();</script><script>
+/* w159: رقم النسخة في الصفحة دي بيتحدّث لوحده من sw.js — مابيقِدمش */
+(function(){
+  var cur='v539';
+  function fix(t){
+    return String(t)
+      .replace(/^v(\d{3,4})\b/, cur)
+      .replace(/(الإصدار\s+)v\d{3,4}\b/, '$1'+cur)
+      .replace(/(نسخة\s+|version\s+|versión\s+|versione\s+|versão\s+|версии\s+|版本\s*|संस्करण\s+|ورژن\s+|versiyon\s+)v\d{3,4}/gi, '$1'+cur)
+      .replace(/\bv\d{3,4}(?=\s*·)/g, cur);
+  }
+  function walk(root){
+    try{
+      var it=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null), n;
+      while((n=it.nextNode())){ if(/v\d{3,4}/.test(n.nodeValue)){ var v=fix(n.nodeValue); if(v!==n.nodeValue) n.nodeValue=v; } }
+    }catch(e){}
+  }
+  function apply(v){ cur=v; walk(document.body); }
+  function start(){ walk(document.body);
+    try{ var mo=new MutationObserver(function(){ walk(document.body); }); mo.observe(document.body,{childList:true,subtree:true,characterData:true}); }catch(e){}
+    try{ fetch('sw.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){ var m=t.match(/var\s+VER\s*=\s*(\d+)/); if(m) apply('v'+m[1]); }).catch(function(){}); }catch(e){}
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+})();
+</script>
+</body>
 </html>
