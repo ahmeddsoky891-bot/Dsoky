@@ -7359,8 +7359,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=533;
-var APP_TAG='w153';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=534;
+var APP_TAG='w154';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -31196,7 +31196,7 @@ html.bw #cr a{color:#1b64a8!important}
     ensureCss();
     if(!elTop){
       elTop=el('div'); elTop.id='angTop';
-      elTop.innerHTML='<div class="t1"></div><div class="t2">اضغط مطوّل للالتقاط بدقة</div><button class="q">?</button>';
+      elTop.innerHTML='<div class="t1"></div><div class="t2">دوس على النقطة — والسناب بيظبطها لوحدها</div><button class="q">?</button>';
       document.body.appendChild(elTop);
       elTop.querySelector('.q').onclick=function(e){ e.preventDefault(); e.stopPropagation();
         try{ note('١. دوس على رأس الزاوية  ٢. دوس على نهاية الضلع الأول  ٣. دوس على نهاية الضلع الثاني',4200); }catch(x){} };
@@ -31261,10 +31261,18 @@ html.bw #cr a{color:#1b64a8!important}
   function angOf(a){
     if(!a||!a.v||!a.p1||!a.p2) return null;
     var s1=toScreen(a.p1[0],a.p1[1]), sv=toScreen(a.v[0],a.v[1]), s2=toScreen(a.p2[0],a.p2[1]);
-    var a1=Math.atan2(s1[1]-sv[1], s1[0]-sv[0]);
-    var a2=Math.atan2(s2[1]-sv[1], s2[0]-sv[0]);
-    var sw=a2-a1; while(sw<0) sw+=Math.PI*2;
-    return {sv:sv,s1:s1,s2:s2,a1:a1,a2:a2,sweep:sw,deg:sw*180/Math.PI};
+    /* v534: الزاوية بتتحسب في إحداثيات الرسمة (Y لفوق) مش على الشاشة (Y لتحت).
+       الحساب القديم على الشاشة كان بيقلب الاتجاه، فكل زاوية عكس عقارب الساعة في الرسمة
+       كانت بتطلع المنعكسة (٩٠ تطلع ٢٧٠، ٤٥ تطلع ٣١٥). دلوقتي بنطلع الزاوية الداخلية ٠–١٨٠. */
+    var w1=Math.atan2(a.p1[1]-a.v[1], a.p1[0]-a.v[0]);
+    var w2=Math.atan2(a.p2[1]-a.v[1], a.p2[0]-a.v[0]);
+    var dw=w2-w1;
+    while(dw<=-Math.PI) dw+=Math.PI*2;
+    while(dw>Math.PI) dw-=Math.PI*2;
+    var deg=Math.abs(dw)*180/Math.PI;
+    /* الرسم على الشاشة: زاوية البداية معكوسة الإشارة، والقوس بيمشي في اتجاه دلتا معكوسة */
+    var a1=-w1, sweep=-dw;
+    return {sv:sv,s1:s1,s2:s2,a1:a1,a2:-w2,sweep:sweep,deg:deg};
   }
 
   function drawOne(ctx,a,strong){
