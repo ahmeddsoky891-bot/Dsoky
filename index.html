@@ -7463,8 +7463,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=545;
-var APP_TAG='w165';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=546;
+var APP_TAG='w166';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -13495,6 +13495,7 @@ var labelH=0.5;
 var redoStack=[];
 
 function buildSnapIdx(){
+  try{ window.__idxGen=(window.__idxGen||0)+1; }catch(e){}   /* v545c: كل إعادة بناء بتلغي كاش الضلوع */
   segIdx=null;                       /* the segment index belongs to the old geometry */
   var n=0,i,k;
   var _lk=loadList(LOCK_KEY);
@@ -40159,28 +40160,81 @@ window.__intPanel=function(){
   }
   function layOff(s){ try{ return !!(s&&s.layer&&window.layers&&layers.get(s.layer)===false); }catch(e){ return false; } }
 
+  /* ===== v546: فهرس مكاني للضلوع (شبكة زي فهرس النقط) =====
+     بدل ما نلف على كل الرسمة مع كل حركة صباع، بنجيب بس الضلوع اللي في خلايا مربع البحث. */
+  var _sg=null,_sgGen=-1,_seen=null,_stamp=0,_segKey=null,_segVal=null;
+  function segGrid(){
+    var gen=(window.__idxGen||0);
+    if(_sg && _sgGen===gen) return _sg;
+    var g=null;
+    try{ if(!snapIdx) buildSnapIdx(); g=snapIdx; }catch(e){}
+    if(!g||!g.grid){ _sg={empty:true,cells:[],long:[],segs:[],gx:0,gy:0,cw:1,ch:1,minX:0,minY:0}; _sgGen=gen; return _sg; }
+    var gx=g.gx,gy=g.gy,cw=g.cw,ch=g.ch,minX=g.minX,minY=g.minY;
+    var cells=new Array(gx*gy), long=[], segs=[];
+    var S=(typeof shapes!=='undefined'&&shapes)?shapes:[];
+    for(var i=0;i<S.length;i++){
+      var s=S[i]; if(!s) continue;
+      if(layOff(s)) continue;
+      if(!((s.kind==='line'||s.kind==='poly'||s.kind==='lead')&&s.pts&&s.pts.length>1)) continue;
+      var p=s.pts, cnt=p.length-1+(s.closed?1:0);
+      for(var j=0;j<cnt;j++){
+        var a=p[j], b=p[(j+1)%p.length];
+        if(!a||!b) continue;
+        if(!isFinite(a[0])||!isFinite(a[1])||!isFinite(b[0])||!isFinite(b[1])) continue;
+        var sg=[a[0],a[1],b[0],b[1]];
+        var id=segs.length; segs.push(sg);
+        var x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]);
+        var y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);
+        var ix0=Math.floor((x0-minX)/cw), ix1=Math.floor((x1-minX)/cw);
+        var iy0=Math.floor((y0-minY)/ch), iy1=Math.floor((y1-minY)/ch);
+        if(ix0<0)ix0=0; if(iy0<0)iy0=0; if(ix1>=gx)ix1=gx-1; if(iy1>=gy)iy1=gy-1;
+        if((ix1-ix0)*(iy1-iy0)>64){ long.push(id); continue; }
+        for(var yy=iy0;yy<=iy1;yy++) for(var xx=ix0;xx<=ix1;xx++){
+          var cid=yy*gx+xx; var cc=cells[cid]||(cells[cid]=[]); cc.push(id);
+        }
+      }
+    }
+    _sg={empty:false,cells:cells,long:long,segs:segs,gx:gx,gy:gy,cw:cw,ch:ch,minX:minX,minY:minY};
+    _sgGen=gen;
+    return _sg;
+  }
+
   function segsNear(x,y,R,cap){
     var out=[], lim=R*3;
+    var key=(window.__idxGen||0)+'|'+Math.floor(x/(R*6))+'|'+Math.floor(y/(R*6))+'|'+R.toFixed(6);
+    if(_segKey===key) return _segVal;
     try{
-      var S=shapes||[];
-      for(var i=0;i<S.length;i++){
-        var s=S[i]; if(!s) continue;
-        if(layOff(s)) continue;
-        var b=s.b;
-        if(b && (x<b[0]-lim || x>b[2]+lim || y<b[1]-lim || y>b[3]+lim)) continue;
-        if((s.kind==='line'||s.kind==='poly'||s.kind==='lead') && s.pts && s.pts.length>1){
-          var p=s.pts;
-          var cnt=p.length-1+(s.closed?1:0);
-          for(var j=0;j<cnt;j++){
-            var a1=p[j], a2=p[(j+1)%p.length];
-            if(!a1||!a2) continue;
-            if(segDist(x,y,a1[0],a1[1],a2[0],a2[1])>lim) continue;
-            out.push([a1[0],a1[1],a2[0],a2[1]]);
-            if(out.length>=(cap||80)) return out;
-          }
+      var G=segGrid();
+      if(G.empty){ _segKey=key; _segVal=out; return out; }
+      var segs=G.segs;
+      if(!_seen || _seen.length<segs.length){ _seen=new Int32Array(Math.max(16,segs.length*2)); _stamp=0; }
+      _stamp++;
+      var ix0=Math.floor((x-lim-G.minX)/G.cw), ix1=Math.floor((x+lim-G.minX)/G.cw);
+      var iy0=Math.floor((y-lim-G.minY)/G.ch), iy1=Math.floor((y+lim-G.minY)/G.ch);
+      if(ix0<0)ix0=0; if(iy0<0)iy0=0; if(ix1>=G.gx)ix1=G.gx-1; if(iy1>=G.gy)iy1=G.gy-1;
+      var i;
+      for(var yy=iy0;yy<=iy1;yy++) for(var xx=ix0;xx<=ix1;xx++){
+        var cc=G.cells[yy*G.gx+xx]; if(!cc) continue;
+        for(i=0;i<cc.length;i++){
+          var id=cc[i]; if(_seen[id]===_stamp) continue; _seen[id]=_stamp;
+          var sg=segs[id]; if(!sg) continue;
+          if(segDist(x,y,sg[0],sg[1],sg[2],sg[3])>lim) continue;
+          out.push(sg);
+          if(out.length>=(cap||80)) break;
+        }
+        if(out.length>=(cap||80)) break;
+      }
+      if(out.length<(cap||80) && G.long.length){
+        for(i=0;i<G.long.length;i++){
+          var id2=G.long[i]; if(_seen[id2]===_stamp) continue; _seen[id2]=_stamp;
+          var sg2=segs[id2]; if(!sg2) continue;
+          if(segDist(x,y,sg2[0],sg2[1],sg2[2],sg2[3])>lim) continue;
+          out.push(sg2);
+          if(out.length>=(cap||80)) break;
         }
       }
     }catch(e){}
+    _segKey=key; _segVal=out;
     return out;
   }
 
