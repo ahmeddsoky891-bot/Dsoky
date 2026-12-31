@@ -7359,8 +7359,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=535;
-var APP_TAG='w155';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=536;
+var APP_TAG='w156';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -16197,6 +16197,12 @@ window.__gpCur=gpCur; window.__gpRead=gpRead;
     T('خط','Line',['L','LI','LINE'],function(){ setTool('line'); },'خط line مستقيم'),
     T('بولي لاين','Polyline',['PL','PLINE','BL','POLYLINE','بولي'],function(){ setTool('poly'); },'بولي polyline خطوط متعددة'),
     T('دائرة','Circle',['C','CI','CIRCLE'],function(){ setTool('circle'); },'دائرة circle دايرة'),
+    T('تقسيم قطعة أرض','Split Parcel',['SPLITAREA','PARCEL'],function(){ window.__splitPanel(); },'تقسيم ارض قطعة مساحة parcel split area','١. اكتب أركان القطعة بالترتيب، كل ركن في سطر (شرق,شمال). ٢. اكتب المساحة المطلوبة م². ٣. اكتب رقم الضلع اللي القسمة هتكون موازية له، أو رقم الركن للقسمة من الركن. ٤. دوس «خط موازي للضلع» أو «خط من الركن». ٥. «ارسم القطعة وخط القسمة» ينزلهم على الرسمة على طبقة «تقسيم».'),
+    T('التوقيع من محطة','Station Setout',['SETOUT'],function(){ window.__stnPanel(); },'station backsight محطة رجوع توقيع توتال','١. اكتب إحداثيات المحطة ونقطة الرجوع. ٢. اكتب نقط التوقيع كل نقطة في سطر. ٣. دوس «احسب جدول التوقيع» — يطلعلك الزاوية مع عقارب الساعة من الرجوع والمسافة لكل نقطة. ٤. في الموقع: صفّر على الرجوع ولف بالزاوية وامشِ المسافة. ٥. تقدر تصدّر الجدول CSV أو ترسم النقط.'),
+    T('منحنى أفقي','Horizontal Curve',['CURVE'],function(){ window.__curvePanel(); },'curve منحنى منحني مماس انحراف قوس دائري','١. اكتب نصف القطر وزاوية الانحراف Δ. ٢. اختار اتجاه المنحنى يمين أو شمال. ٣. اكتب محطة PI لو عايز محطات PC و PT وجدول التوقيع. ٤. للرسم: اكتب إحداثيات PI وسمت المماس الأول ودوس «ارسم». ٥. تقدر تصدّر جدول التوقيع CSV.'),
+    T('تقاطع النقط','Point Intersection',['COGOINT'],function(){ window.__intPanel(); },'intersection resection تقاطع سمت مسافة نقطة','١. اكتب إحداثيات النقطتين A و B. ٢. «بالسمتين»: اكتب سمت من A وسمت من B — لازم الاتنين يتقاطعوا قدام النقطتين. ٣. «بالمسافتين»: اكتب مسافة من A ومسافة من B، وبيطلعلك حلين: شمالك ويمينك وانت واقف في A وباصص على B. ٤. «ارسم النقطة» ينزلها على الرسمة.'),
+    T('حساب عكسي ومباشر','Inverse / Forward',['INVERSE','INV','COGO','SLOPE'],function(){ window.__cogoPanel(); },'inverse forward azimuth bearing slope grade عكسي مباشر سمت انحراف مسافة ميل','عكسي: من إحداثيات نقطتين يطلعلك المسافة الأفقية والسمت من الشمال مع عقارب الساعة، وفرق المنسوب والميل لو كتبت Z. مباشر: من نقطة وسمت ومسافة يطلعلك إحداثيات النقطة. السمت بيقبل درجات عشرية أو DMS زي 45 30 00.'),
+
     T('قوس','Arc',['A','ARC'],function(){ setTool('arc'); },'قوس arc منحنى'),
     T('مستطيل','Rectangle',['REC','RECTANG','RECT'],function(){ setTool('rect'); },'مستطيل rect'),
     T('مضلع','Polygon',['POL','POLYGON','HEX'],function(){ setTool('poly2'); },'مضلع polygon مسدس'),
@@ -39463,6 +39469,486 @@ document.addEventListener('click',function(ev){
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',hook); else hook();
 })();
 </script>
+<script>
+/* ============================================================================
+   COGO — حساب عكسي/مباشر + أدوات مساحة (v536 · w156)
+   الاتفاقية: X = شرق (E) · Y = شمال (N) · السمت من الشمال مع عقارب الساعة.
+   ملاحظة: window.__cogo محجوز لأداة «خط بزاوية ومسافة» (بتحفظ آخر خط)،
+   فالموديول ده في مساحة اسم مستقلة عشان مايتلخبطش معاها.
+   ============================================================================ */
+window.__cogoM=(function(){
+  var R=Math.PI/180, TOL=1e-9;
+
+  /* ---- هندسة أساسية ---- */
+  function polyArea(p){                      /* shoelace بالنسبة لأول ركن — موجب = عكس عقارب الساعة */
+    var s=0,o=p[0],i,a,b,n=p.length;
+    for(i=0;i<n;i++){ a=p[i]; b=p[(i+1)%n]; s+=(a[0]-o[0])*(b[1]-o[1])-(b[0]-o[0])*(a[1]-o[1]); }
+    return s/2;
+  }
+  function onSeg(a,b,c){
+    return Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))<1e-9
+      && c[0]>=Math.min(a[0],b[0])-1e-9 && c[0]<=Math.max(a[0],b[0])+1e-9
+      && c[1]>=Math.min(a[1],b[1])-1e-9 && c[1]<=Math.max(a[1],b[1])+1e-9;
+  }
+  function crosses(p){                        /* ضلعين مش متجاورين بيتقاطعوا؟ */
+    var n=p.length,i,j;
+    function o(a,b,c){ var v=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]); return Math.abs(v)<1e-12?0:(v>0?1:-1); }
+    for(i=0;i<n;i++) for(j=i+2;j<n;j++){
+      if(i===0&&j===n-1) continue;
+      var a=p[i],b=p[(i+1)%n],c=p[j],d=p[(j+1)%n];
+      if(o(a,b,c)*o(a,b,d)<0 && o(c,d,a)*o(c,d,b)<0) return true;
+      if(onSeg(a,b,c)||onSeg(a,b,d)||onSeg(c,d,a)||onSeg(c,d,b)) return true;
+    }
+    return false;
+  }
+  function isConvex(p){
+    var n=p.length, sg=polyArea(p)>0?1:-1;
+    for(var i=0;i<n;i++){
+      var u=p[i], v=p[(i+1)%n], w=p[(i+2)%n];
+      if(((v[0]-u[0])*(w[1]-v[1])-(v[1]-u[1])*(w[0]-v[0]))*sg < -1e-9) return false;
+    }
+    return true;
+  }
+  function same(a,b){ return Math.abs(a[0]-b[0])<1e-9 && Math.abs(a[1]-b[1])<1e-9; }
+  function dedupe(list){
+    var out=[];
+    list.forEach(function(q){ for(var i=0;i<out.length;i++) if(same(out[i],q)) return; out.push(q); });
+    return out;
+  }
+
+  /* ---- إدخال ---- */
+  function norm(t){
+    return String(t==null?'':t)
+      .replace(/[٠-٩]/g,function(c){ return String.fromCharCode(48+c.charCodeAt(0)-1632); })
+      .replace(/[۰-۹]/g,function(c){ return String.fromCharCode(48+c.charCodeAt(0)-1776); })
+      .replace(/٫/g,'.').replace(/٬/g,'').replace(/[−–—]/g,'-').trim();
+  }
+  function num(t){ var s=norm(t); if(s==='') return NaN; var v=Number(s); return isFinite(v)?v:NaN; }
+  function ang(t){                            /* درجات عشرية أو DMS: 45.5 · 45 30 00 · 45°30'00" */
+    var s=norm(t).replace(/[°dD]/g,' ').replace(/['′mM]/g,' ').replace(/["″sS]/g,' ');
+    var a=s.split(/[\s,:]+/).filter(function(x){ return x!==''; }).map(Number);
+    if(!a.length) return NaN;
+    for(var i=0;i<a.length;i++) if(!isFinite(a[i])) return NaN;
+    if(a.length===1) return a[0];
+    var sg=a[0]<0?-1:1, v=Math.abs(a[0])+(a[1]||0)/60+(a[2]||0)/3600;
+    return sg*v;
+  }
+  function fmtAz(a){                          /* يعرض DMS لو التطبيق عنده dmsStr، وإلا درجات عشرية */
+    if(a==null||!isFinite(a)) return '—';
+    a=((a%360)+360)%360; if(a>=359.99995) a=0;
+    try{ if(typeof dmsStr==='function') return dmsStr(a); }catch(e){}
+    return a.toFixed(4)+'°';
+  }
+
+  /* ---- حساب عكسي ومباشر ---- */
+  function inverse(e1,n1,z1,e2,n2,z2){
+    var de=e2-e1, dn=n2-n1, d=Math.hypot(de,dn);
+    var az=d>0?((Math.atan2(de,dn)*180/Math.PI+360)%360):null;
+    var dz=(isFinite(z1)&&isFinite(z2))?z2-z1:null;
+    return {d:d, az:az, de:de, dn:dn, dz:dz, slope:(dz!==null&&d>0)?dz/d*100:null};
+  }
+  function forward(e,n,az,d){                 /* az من الشمال مع عقارب الساعة */
+    var r=az*R;
+    return {e:e+d*Math.sin(r), n:n+d*Math.cos(r)};
+  }
+
+  /* ---- تقاطع ---- */
+  function byAz(a,az1,b,az2){                 /* نص سمت من A ونص سمت من B — للأمام بس */
+    var d1=[Math.sin(az1*R),Math.cos(az1*R)], d2=[Math.sin(az2*R),Math.cos(az2*R)];
+    var den=d1[0]*d2[1]-d1[1]*d2[0];
+    if(Math.abs(den)<1e-9) return {err:'السمتين متوازيين — مفيش تقاطع'};
+    var x=b[0]-a[0], y=b[1]-a[1];
+    var t=(x*d2[1]-y*d2[0])/den, u=(x*d1[1]-y*d1[0])/den;
+    if(t<-1e-9) return {err:'تقاطع السمتين واقع ورا النقطة A — راجع اتجاه السمت الأول'};
+    if(u<-1e-9) return {err:'تقاطع السمتين واقع ورا النقطة B — راجع اتجاه السمت التاني'};
+    return {p:[a[0]+d1[0]*t, a[1]+d1[1]*t], t:t, u:u};
+  }
+  function byDist(a,r1,b,r2){                 /* تقاطع دايرتين — شمالك ويمينك وانت واقف في A */
+    var dx=b[0]-a[0], dy=b[1]-a[1], d=Math.hypot(dx,dy);
+    if(!(d>1e-12)) return {err:'النقطتين A و B فوق بعض — محتاج نقطتين مختلفتين'};
+    if(d>r1+r2+1e-9) return {err:'المسافتين مش بيتلاقوا (المسافة بين النقطتين '+d.toFixed(3)+' أكبر من مجموع المسافتين)'};
+    if(d<Math.abs(r1-r2)-1e-9) return {err:'دايرة جوّه التانية (المسافة بين النقطتين '+d.toFixed(3)+' أصغر من الفرق)'};
+    var l=(r1*r1-r2*r2+d*d)/(2*d), h=Math.sqrt(Math.max(0,r1*r1-l*l));
+    var x=a[0]+l*dx/d, y=a[1]+l*dy/d;
+    return {left:[x-h*dy/d, y+h*dx/d], right:[x+h*dy/d, y-h*dx/d], tangent:(h<1e-9), d:d, r1:r1, r2:r2};
+  }
+
+  /* ---- منحنى أفقي ---- */
+  function curve(rad,deltaDeg){
+    var h=deltaDeg*R/2;
+    return {R:rad, deg:deltaDeg, T:rad*Math.tan(h), L:rad*deltaDeg*R,
+            C:2*rad*Math.sin(h), E:rad*(1/Math.cos(h)-1), M:rad*(1-Math.cos(h))};
+  }
+
+  /* ---- تقسيم قطعة ---- */
+  function clipHalf(p,t,h){
+    var out=[],cut=[],n=p.length,i;
+    function push(arr,q){ var l=arr[arr.length-1]; if(l&&same(l,q)) return; arr.push(q); }
+    for(i=0;i<n;i++){
+      var u=p[i], v=p[(i+1)%n], hu=h(u)-t, hv=h(v)-t;
+      if(hu<=1e-12) push(out,u);
+      if((hu<0&&hv>0)||(hu>0&&hv<0)){
+        var k=hu/(hu-hv), x=[u[0]+(v[0]-u[0])*k, u[1]+(v[1]-u[1])*k];
+        push(out,x); push(cut,x);
+      }
+    }
+    if(out.length>1&&same(out[0],out[out.length-1])) out.pop();
+    return {out:out, cut:cut};
+  }
+  function splitParallel(p,side,A){
+    var n=p.length;
+    if(n<3) return {err:'القطعة محتاجة 3 أركان على الأقل'};
+    if(!(side>=0&&side<n)) return {err:'رقم الضلع غلط'};
+    var a=p[side], b=p[(side+1)%n], L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    if(!(L>TOL)) return {err:'الضلع اللي اخترته طوله صفر'};
+    var T=Math.abs(polyArea(p));
+    if(!(A>0&&A<T)) return {err:'المساحة المطلوبة لازم تكون بين صفر ومساحة القطعة ('+T.toFixed(3)+' م²)'};
+    var sg=polyArea(p)>0?1:-1, ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L;
+    var nx=-uy*sg, ny=ux*sg;                       /* اتجاه الداخل للقطعة */
+    function h(q){ return (q[0]-a[0])*nx+(q[1]-a[1])*ny; }
+    var lo=0, hi=-Infinity, i, t;
+    for(i=0;i<n;i++){ t=h(p[i]); if(t>hi) hi=t; }
+    if(!(hi>TOL)) return {err:'مش قادر أحدد اتجاه الداخل للقطعة — راجع ترتيب الأركان'};
+    var best=null;
+    for(i=0;i<90;i++){
+      var m=(lo+hi)/2, c=clipHalf(p,m,h);
+      if(Math.abs(polyArea(c.out))>=A){ hi=m; best=c; } else lo=m;
+    }
+    if(!best) return {err:'مفيش حل على الضلع ده — جرّب ضلع تاني'};
+    var cut=dedupe(best.cut);
+    if(cut.length!==2) return {err:'خط القسمة طلع في نقطة واحدة (الخط ماسّ ركن) — جرّب ضلع تاني'};
+    var got=Math.abs(polyArea(best.out));
+    if(Math.abs(got-A)>Math.max(0.005,A*1e-7)) return {err:'الدقة مش كافية على الشكل ده — جرّب ضلع تاني'};
+    if(crosses(best.out)) return {err:'الشكل ده مش بيتقسم بخط واحد موازي للضلع — جرّب ضلع تاني'};
+    return {cut:cut, area:got, rest:T-got};
+  }
+  function splitVertex(p,k,A){
+    var n=p.length;
+    if(n<3) return {err:'القطعة محتاجة 3 أركان على الأقل'};
+    if(!(k>=0&&k<n)) return {err:'رقم الركن غلط'};
+    var T=Math.abs(polyArea(p));
+    if(!(A>0&&A<T)) return {err:'المساحة المطلوبة لازم تكون بين صفر ومساحة القطعة ('+T.toFixed(3)+' م²)'};
+    if(!isConvex(p)) return {err:'القسمة من ركن بتشتغل على القطع المحدبة بس — استخدم «خط موازي للضلع»'};
+    var o=p[k], sum=0, i;
+    for(i=1;i<n-1;i++){
+      var a=p[(k+i)%n], b=p[(k+i+1)%n], t=Math.abs(polyArea([o,a,b]));
+      if(sum+t>=A-1e-9){
+        var f=t>1e-12?(A-sum)/t:0; if(f<0) f=0; if(f>1) f=1;
+        return {cut:[o.slice(),[a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f]], area:A, rest:T-A};
+      }
+      sum+=t;
+    }
+    return {err:'مش قادر أقسم من الركن ده'};
+  }
+
+  return {polyArea:polyArea, crosses:crosses, isConvex:isConvex, norm:norm, num:num, ang:ang, fmtAz:fmtAz,
+          inverse:inverse, forward:forward, byAz:byAz, byDist:byDist, curve:curve,
+          splitParallel:splitParallel, splitVertex:splitVertex, clipHalf:clipHalf};
+})();
+</script>
+<script>
+/* ============================================================================
+   لوحات أدوات المساحة — كلها بتقرا وبتكتب بنفس اتفاقية التطبيق:
+   X = شرق · Y = شمال · السمت من الشمال مع عقارب الساعة.
+   ============================================================================ */
+(function(){
+var M=window.__cogoM, R=Math.PI/180;
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function inp(i,l,ph){ return '<label class="small ar">'+l+'</label><input id="'+i+'" dir="ltr" inputmode="decimal" placeholder="'+esc(ph||'')+'" style="width:100%;margin:2px 0 6px">'; }
+function ta(i,l,ph,rows){ return '<label class="small ar">'+l+'</label><textarea id="'+i+'" dir="ltr" rows="'+(rows||5)+'" placeholder="'+esc(ph||'')+'" style="width:100%;margin:2px 0 6px"></textarea>'; }
+function btn(i,l,cls){ return '<button class="'+(cls||'primary')+'" id="'+i+'">'+l+'</button>'; }
+function ordSel(){ return '<label class="small ar">ترتيب الأعمدة في كل سطر</label>'
+  +'<select id="cgOrd" style="width:100%;margin:2px 0 6px"><option value="EN">E,N — شرق ثم شمال</option><option value="NE">N,E — شمال ثم شرق</option></select>'; }
+function openP(t,h){ openPanel(t,'<div class="card">'+h+'</div><div class="card ar" id="cgOut" style="white-space:pre-wrap;font-size:12.5px;line-height:1.9"></div>'); }
+function out(t){ var o=$('cgOut'); if(o) o.textContent=t; }
+function val(i){ return M.num($(i)?$(i).value:''); }
+function aval(i){ return M.ang($(i)?$(i).value:''); }
+function need(a){ for(var i=0;i<a.length;i++) if(!isFinite(a[i])) return false; return true; }
+function ord(){ var s=$('cgOrd'); return s?s.value:'EN'; }
+function f3(v){ return Number(v).toFixed(3); }
+function pt2(q){ return 'E '+f3(q[0])+'   N '+f3(q[1]); }
+function parsePts(txt){
+  var lines=String(txt||'').split(/\r?\n/), r=[], bad=0, o=ord();
+  for(var i=0;i<lines.length;i++){
+    var ln=M.norm(lines[i]).replace(/[#;].*$/,'').trim();
+    if(!ln) continue;
+    var a=ln.split(/[\s,;]+/).filter(function(x){ return x!==''; }).map(Number);
+    if(a.length<2||!isFinite(a[0])||!isFinite(a[1])){ bad++; continue; }
+    r.push(o==='NE'?[a[1],a[0]]:[a[0],a[1]]);
+  }
+  return {pts:r, bad:bad};
+}
+
+/* ---- الرسم على الرسمة ---- */
+function bboxOf(pts){
+  var x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  pts.forEach(function(p){ if(p[0]<x0)x0=p[0]; if(p[0]>x1)x1=p[0]; if(p[1]<y0)y0=p[1]; if(p[1]>y1)y1=p[1]; });
+  return [x0,y0,x1,y1];
+}
+function pushSh(sh){ mutateShapes(function(){ shapes.push(sh); drawn.push(sh); }); }
+function drawItems(items,layer){
+  try{
+    snap();
+    items.forEach(function(it){
+      if(it.poly&&it.poly.length>=3){
+        pushSh({kind:'poly',pts:it.poly.map(function(q){return q.slice();}),closed:true,layer:layer,col:it.col||'#8fd0ff',dr:true,b:bboxOf(it.poly)});
+      } else if(it.line&&it.line.length>=2){
+        pushSh({kind:'line',pts:it.line.map(function(q){return q.slice();}),layer:layer,col:it.col||'#ffcc00',dr:true,b:bboxOf(it.line)});
+      } else if(it.pt){
+        pushSh({kind:'point',p:it.pt.slice(),layer:layer,col:it.col||'#ffd166',dr:true,b:[it.pt[0],it.pt[1],it.pt[0],it.pt[1]]});
+      } else if(it.txt){
+        pushSh({kind:'text',p:it.at.slice(),t:String(it.txt),h:0.1,fixed:true,fs:11,noclash:true,drn:6,
+                layer:layer,col:it.col||'#ffd166',b:[it.at[0],it.at[1],it.at[0],it.at[1]]});
+      }
+    });
+    saveDrawn(); draw();
+    toast('اترسم على طبقة «'+layer+'»');
+    return true;
+  }catch(e){ out('مقدرتش أرسم: '+(e&&e.message?e.message:e)); return false; }
+}
+function csv(name,rows){
+  try{ download(name,rows.join('\n'),'text/csv;charset=utf-8',{excel:true}); }
+  catch(e){ out('مش قادر أصدّر: '+(e&&e.message?e.message:e)); }
+}
+
+/* ================= ١) حساب عكسي ومباشر ================= */
+window.__cogoPanel=function(){
+  openP('حساب عكسي ومباشر',
+     '<div class="small ar" style="color:#9fc6ea;line-height:1.85;margin-bottom:6px">السمت من الشمال مع عقارب الساعة. المسافة أفقية بالمتر.</div>'
+    +inp('cgE1','شرق النقطة الأولى E1')+inp('cgN1','شمال النقطة الأولى N1')+inp('cgZ1','منسوب Z1 (اختياري)')
+    +inp('cgE2','شرق النقطة التانية E2')+inp('cgN2','شمال النقطة التانية N2')+inp('cgZ2','منسوب Z2 (اختياري)')
+    +btn('cgInv','عكسي: مسافة + سمت + ميل')
+    +'<div style="height:10px"></div>'
+    +inp('cgAz','السمت بالدرجات (أو DMS: 45 30 00)')+inp('cgD','المسافة الأفقية')
+    +btn('cgFwd','مباشر: إحداثيات النقطة')
+    +'<div style="height:8px"></div>'+btn('cgPts','ارسم النقطتين على الرسمة',''));
+  $('cgInv').onclick=function(){
+    var a=[val('cgE1'),val('cgN1'),val('cgE2'),val('cgN2')];
+    if(!need(a)) return out('اكتب E و N للنقطتين');
+    var r=M.inverse(a[0],a[1],val('cgZ1'),a[2],a[3],val('cgZ2'));
+    out('المسافة الأفقية: '+f3(r.d)
+      +'\nالسمت: '+(r.az==null?'— (النقطتين فوق بعض)':M.fmtAz(r.az)+'   ('+r.az.toFixed(4)+'°)')
+      +'\nΔE: '+f3(r.de)+'   ΔN: '+f3(r.dn)
+      +(r.dz==null?'':'\nفرق المنسوب: '+f3(r.dz)+(r.slope==null?'':'\nالميل: '+r.slope.toFixed(3)+' %')));
+  };
+  $('cgFwd').onclick=function(){
+    var e=val('cgE1'), n=val('cgN1'), az=aval('cgAz'), d=val('cgD');
+    if(!need([e,n,az,d])) return out('اكتب E1 و N1 والسمت والمسافة');
+    var r=M.forward(e,n,az,d);
+    out('E: '+f3(r.e)+'\nN: '+f3(r.n)+'\n(السمت '+M.fmtAz(az)+' • المسافة '+f3(d)+' م)');
+  };
+  $('cgPts').onclick=function(){
+    var a=[val('cgE1'),val('cgN1'),val('cgE2'),val('cgN2')];
+    if(!need(a)) return out('اكتب E و N للنقطتين الأول');
+    drawItems([{pt:[a[0],a[1]],col:'#6ee7a0'},{txt:'P1',at:[a[0],a[1]],col:'#6ee7a0'},
+               {pt:[a[2],a[3]],col:'#6ee7a0'},{txt:'P2',at:[a[2],a[3]],col:'#6ee7a0'},
+               {line:[[a[0],a[1]],[a[2],a[3]]],col:'#6ee7a0'}],'COGO');
+  };
+};
+
+/* ================= ٢) تقسيم قطعة أرض ================= */
+window.__splitPanel=function(){
+  var cut=null, P=null;
+  openP('تقسيم قطعة أرض',
+     ta('cgP','أركان القطعة بالترتيب — كل ركن في سطر','0,0\n100,0\n100,100\n0,100',6)
+    +ordSel()
+    +inp('cgA','المساحة المطلوبة م²','4000')
+    +inp('cgK','رقم الضلع (القسمة موازية له) أو رقم الركن','1')
+    +btn('cgPar','خط موازي للضلع')+' '+btn('cgVer','خط من الركن','')
+    +'<div style="height:8px"></div>'+btn('cgDraw','ارسم القطعة وخط القسمة',''));
+  function readPts(){
+    var r=parsePts($('cgP').value);
+    if(r.bad) { out('فيه '+r.bad+' سطر مش مفهوم — كل سطر لازم يكون نقطتين أرقام (E,N)'); return null; }
+    if(r.pts.length<3) { out('اكتب 3 أركان على الأقل'); return null; }
+    if(M.crosses(r.pts)) { out('الأضلاع بتتقاطع — راجع ترتيب الأركان'); return null; }
+    return r.pts;
+  }
+  function run(par){
+    cut=null; P=readPts(); if(!P) return;
+    var A=val('cgA'), k=val('cgK');
+    if(!isFinite(A)) return out('اكتب المساحة المطلوبة');
+    if(!(k>=1&&k<=P.length&&k%1===0)) return out('رقم الضلع/الركن لازم يكون من 1 لـ '+P.length);
+    var T=Math.abs(M.polyArea(P));
+    var r=(par?M.splitParallel(P,k-1,A):M.splitVertex(P,k-1,A));
+    if(r.err) return out(r.err);
+    cut=r.cut;
+    out('مساحة القطعة: '+f3(T)+' م²'
+      +'\nالجزء المطلوب ('+(par?'ناحية الضلع ':'من الركن ')+k+'): '+f3(r.area)+' م²'
+      +'\nالباقي: '+f3(r.rest)+' م²'
+      +'\nنقطة القسمة 1: '+pt2(cut[0])
+      +'\nنقطة القسمة 2: '+pt2(cut[1])
+      +'\nطول خط القسمة: '+f3(Math.hypot(cut[1][0]-cut[0][0],cut[1][1]-cut[0][1]))+' م');
+  }
+  $('cgPar').onclick=function(){ run(true); };
+  $('cgVer').onclick=function(){ run(false); };
+  $('cgDraw').onclick=function(){
+    if(!cut||!P) return out('احسب القسمة الأول');
+    drawItems([{poly:P},{line:[cut[0],cut[1]],col:'#ffcc00'},
+               {pt:cut[0]},{pt:cut[1]}],'تقسيم');
+  };
+};
+
+/* ================= ٣) التوقيع من محطة ================= */
+window.__stnPanel=function(){
+  var last=null;
+  openP('التوقيع من محطة',
+     inp('cgSE','المحطة E')+inp('cgSN','المحطة N')
+    +inp('cgBE','نقطة الرجوع (الظهر) E')+inp('cgBN','نقطة الرجوع N')
+    +ta('cgP','نقط التوقيع — كل نقطة في سطر','120,80\n60,140',5)+ordSel()
+    +btn('cgGo','احسب جدول التوقيع')
+    +'<div style="height:8px"></div>'+btn('cgCsv','تصدير CSV','')+' '+btn('cgDraw','ارسم النقط',''));
+  $('cgGo').onclick=function(){
+    var a=[val('cgSE'),val('cgSN'),val('cgBE'),val('cgBN')];
+    if(!need(a)) return out('اكتب المحطة ونقطة الرجوع');
+    var r=parsePts($('cgP').value);
+    if(!r.pts.length) return out('اكتب نقط التوقيع');
+    if(r.bad) return out('فيه '+r.bad+' سطر مش مفهوم في النقط');
+    var b=M.inverse(a[0],a[1],NaN,a[2],a[3],NaN);
+    if(b.az==null) return out('نقطة الرجوع هي نفس المحطة');
+    var rows=[['no','name','E','N','angle_cw_deg','distance_m']], lines=[];
+    var txt='سمت الرجوع: '+M.fmtAz(b.az)+'  ('+b.az.toFixed(4)+'°)\nمسافة الرجوع: '+f3(b.d)+' م'
+      +'\n(صفّر على الرجوع، والزاوية مع عقارب الساعة)';
+    r.pts.forEach(function(q,i){
+      var v=M.inverse(a[0],a[1],NaN,q[0],q[1],NaN);
+      var ang=(v.az==null?null:((v.az-b.az)+360)%360);
+      lines.push('\n'+(i+1)+') '+(ang==null?'فوق المحطة':M.fmtAz(ang)+'   ('+ang.toFixed(4)+'°)')
+        +'   مسافة '+f3(v.d)+' م   → '+pt2(q));
+      rows.push([i+1,'P'+(i+1),q[0].toFixed(4),q[1].toFixed(4),ang==null?'':ang.toFixed(6),v.d.toFixed(4)]);
+    });
+    out(txt+lines.join(''));
+    last={st:[a[0],a[1]],bs:[a[2],a[3]],pts:r.pts};
+  };
+  $('cgCsv').onclick=function(){
+    if(!last) return out('احسب الجدول الأول');
+    var rows=[['no','E','N','angle_cw_deg','distance_m']];
+    last.pts.forEach(function(q,i){
+      var v=M.inverse(last.st[0],last.st[1],NaN,q[0],q[1],NaN);
+      var b=M.inverse(last.st[0],last.st[1],NaN,last.bs[0],last.bs[1],NaN);
+      var ang=(v.az==null?null:((v.az-b.az)+360)%360);
+      rows.push([i+1,q[0].toFixed(4),q[1].toFixed(4),ang==null?'':ang.toFixed(6),v.d.toFixed(4)]);
+    });
+    csv('dsoky-setout.csv',rows.map(function(r){ return r.join(','); }));
+  };
+  $('cgDraw').onclick=function(){
+    if(!last) return out('احسب الجدول الأول');
+    var it=[{pt:last.st,col:'#6ee7a0'},{txt:'محطة',at:last.st,col:'#6ee7a0'},
+            {pt:last.bs,col:'#8fd0ff'},{txt:'رجوع',at:last.bs,col:'#8fd0ff'},
+            {line:[last.st,last.bs],col:'#8fd0ff'}];
+    last.pts.forEach(function(q,i){ it.push({pt:q}); it.push({txt:'P'+(i+1),at:q}); });
+    drawItems(it,'توقيع');
+  };
+};
+
+/* ================= ٤) منحنى أفقي ================= */
+window.__curvePanel=function(){
+  var last=null;
+  openP('المنحنى الأفقي',
+     inp('cgR','نصف القطر R')+inp('cgDl','زاوية الانحراف Δ (درجات أو DMS)')
+    +inp('cgPI','محطة PI (للجدول — اختياري)')+inp('cgI','المسافة بين نقط التوقيع (مثلاً 20)')
+    +'<div class="small ar" style="color:#9fc6ea;margin:8px 0 2px">للرسم على الرسمة: إحداثيات PI وسمت المماس الأول</div>'
+    +inp('cgPE','PI: E (اختياري)')+inp('cgPN','PI: N (اختياري)')+inp('cgPA','سمت المماس الأول (درجات)')
+    +'<label class="small ar">اتجاه المنحنى</label><select id="cgTurn" style="width:100%;margin:2px 0 6px"><option value="R">يمين (مع عقارب الساعة)</option><option value="L">شمال (عكس عقارب الساعة)</option></select>'
+    +btn('cgGo','احسب المنحنى')
+    +'<div style="height:8px"></div>'+btn('cgCsv','تصدير CSV','')+' '+btn('cgDraw','ارسم PC و PI و PT',''));
+  $('cgGo').onclick=function(){
+    var r=val('cgR'), D=aval('cgDl'), pi=val('cgPI'), I=val('cgI');
+    if(!(r>0)) return out('نصف القطر لازم يكون أكبر من صفر');
+    if(!(D>0&&D<180)) return out('زاوية الانحراف لازم تكون بين 0 و180');
+    var c=M.curve(r,D);
+    var t='نصف القطر R: '+f3(r)+' م\nالانحراف Δ: '+M.fmtAz(D)+'\n'
+      +'المماس T: '+f3(c.T)+' م\nطول المنحنى L: '+f3(c.L)+' م\nالوتر الطويل C: '+f3(c.C)+' م\n'
+      +'المسافة الخارجية E: '+f3(c.E)+' م\nسهم القوس M: '+f3(c.M)+' م';
+    last={c:c, pc:null, pt:null, pi:pi, list:null, rows:null};
+    if(isFinite(pi)){
+      var pc=pi-c.T, pt=pc+c.L;
+      last.pc=pc; last.pt=pt;
+      t+='\n\nمحطة PC: '+f3(pc)+'\nمحطة PI: '+f3(pi)+'\nمحطة PT: '+f3(pt);
+      var turn=($('cgTurn')&&$('cgTurn').value==='L')?-1:1;
+      last.turn=turn;
+      if(I>0&&c.L/I<=500){
+        var s=(Math.floor(pc/I)+1)*I, list=[], rows=[['station','deflection_deg','chord_from_PC_m']];
+        for(;s<pt-1e-6;s+=I) list.push(s);
+        list.push(pt);
+        t+='\n\nالتوقيع من PC (محطة | زاوية الانحراف | الوتر من PC) — '+(turn>0?'يمين':'شمال')+':';
+        list.forEach(function(st){
+          var d=(st-pc)/(2*r), deg=turn*d/R;
+          t+='\n'+f3(st)+' | '+(deg<0?'-':'')+M.fmtAz(Math.abs(deg))+' | '+f3(2*r*Math.sin(d));
+          rows.push([st.toFixed(3),deg.toFixed(6),(2*r*Math.sin(d)).toFixed(4)]);
+        });
+        last.list=list; last.rows=rows;
+      }
+    }
+    out(t);
+  };
+  $('cgCsv').onclick=function(){
+    if(!last) return out('احسب المنحنى الأول');
+    if(!last.rows) return out('مفيش جدول توقيع — اكتب محطة PI والمسافة بين النقط');
+    csv('dsoky-curve.csv',last.rows.map(function(r){ return r.join(','); }));
+  };
+  $('cgDraw').onclick=function(){
+    if(!last) return out('احسب المنحنى الأول');
+    var pe=val('cgPE'), pn=val('cgPN'), az=aval('cgPA');
+    if(!need([pe,pn,az])) return out('اكتب إحداثيات PI وسمت المماس الأول عشان أقدر أرسم');
+    var c=last.c, pi=[pe,pn], turn=(last.turn||1);
+    var pc=M.forward(pe,pn,az+180,c.T), pt=M.forward(pe,pn,az+turn*c.deg,c.T);
+    last.pcPt=pc; last.ptPt=pt;
+    drawItems([{pt:[pc.e,pc.n],col:'#6ee7a0'},{txt:'PC',at:[pc.e,pc.n],col:'#6ee7a0'},
+               {pt:pi,col:'#ffd166'},{txt:'PI',at:pi,col:'#ffd166'},
+               {pt:[pt.e,pt.n],col:'#ff8fb1'},{txt:'PT',at:[pt.e,pt.n],col:'#ff8fb1'},
+               {line:[[pc.e,pc.n],pi],col:'#9fc6ea'},{line:[pi,[pt.e,pt.n]],col:'#9fc6ea'}],'منحنى');
+    out('PC: '+pt2([pc.e,pc.n])+'\nPI: '+pt2(pi)+'\nPT: '+pt2([pt.e,pt.n]));
+  };
+};
+
+/* ================= ٥) تقاطع النقط ================= */
+window.__intPanel=function(){
+  var res=null;
+  openP('تقاطع النقط',
+     inp('cgAE','النقطة A: E')+inp('cgAN','A: N')+inp('cgBE','النقطة B: E')+inp('cgBN','B: N')
+    +inp('cg1','من A: سمت (درجات أو DMS) — أو مسافة')
+    +inp('cg2','من B: سمت (درجات أو DMS) — أو مسافة')
+    +btn('cgAz','تقاطع بالسمتين')+' '+btn('cgDs','تقاطع بالمسافتين','')
+    +'<div style="height:8px"></div>'+btn('cgDraw','ارسم النقطة',''));
+  function base(){
+    var a=[val('cgAE'),val('cgAN'),val('cgBE'),val('cgBN')];
+    if(!need(a)){ out('كمل إحداثيات A و B'); return null; }
+    return a;
+  }
+  $('cgAz').onclick=function(){
+    var a=base(); if(!a) return;
+    var z1=aval('cg1'), z2=aval('cg2');
+    if(!need([z1,z2])) return out('اكتب السمتين بالدرجات');
+    var r=M.byAz([a[0],a[1]],z1,[a[2],a[3]],z2);
+    if(r.err) return out(r.err);
+    res=[{p:r.p,txt:'تقاطع'}];
+    out('نقطة التقاطع: '+pt2(r.p)
+      +'\nمن A: '+f3(r.t)+' م على سمت '+M.fmtAz(z1)
+      +'\nمن B: '+f3(r.u)+' م على سمت '+M.fmtAz(z2));
+  };
+  $('cgDs').onclick=function(){
+    var a=base(); if(!a) return;
+    var d1=val('cg1'), d2=val('cg2');
+    if(!(d1>0&&d2>0)) return out('اكتب المسافتين (أكبر من صفر)');
+    var r=M.byDist([a[0],a[1]],d1,[a[2],a[3]],d2);
+    if(r.err) return out(r.err);
+    res=[{p:r.left,txt:'شمالك'},{p:r.right,txt:'يمينك'}];
+    out(r.tangent?'النقطتين متماسين — حل واحد: '+pt2(r.left)
+      :'فيه حلين، وانت واقف في A وباصص على B:\nشمالك: '+pt2(r.left)+'\nيمينك: '+pt2(r.right)
+       +'\n(المسافة بين A و B: '+f3(r.d)+' م)');
+  };
+  $('cgDraw').onclick=function(){
+    if(!res) return out('احسب التقاطع الأول');
+    var a=[val('cgAE'),val('cgAN'),val('cgBE'),val('cgBN')];
+    var it=[{pt:[a[0],a[1]],col:'#8fd0ff'},{txt:'A',at:[a[0],a[1]],col:'#8fd0ff'},
+            {pt:[a[2],a[3]],col:'#8fd0ff'},{txt:'B',at:[a[2],a[3]],col:'#8fd0ff'}];
+    res.forEach(function(r){ it.push({pt:r.p,col:'#ffd166'}); it.push({txt:r.txt,at:r.p,col:'#ffd166'}); });
+    drawItems(it,'تقاطع');
+  };
+};
+})();
+</script>
+
 </body>
 
 
