@@ -5019,6 +5019,7 @@ function __measHoldStart(e){
   __holdX=e.clientX; __holdY=e.clientY;
   window.__measHoldReady=false;
   window.__measLastPt=[e.clientX,e.clientY];
+  if(MEAS_HOLD_MS<=0){ window.__measHoldReady=true; }   /* v532b: مفيش انتظار — جاهز من أول لمسة */
   __holdT=setTimeout(function(){
     __holdT=null;
     window.__measHoldReady=true;
@@ -6048,7 +6049,7 @@ cv.addEventListener('pointermove',e=>{
     const rr=cv.getBoundingClientRect();
     const _pc=pickClientXY(e);
     const p0=toWorld(_pc[0]-rr.left, _pc[1]-rr.top);
-    if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>(measuring?10:6)){ window.__pickDragged=1; moved=true; }   /* v532: السحب مش نقطة — النقطة بتتاخد بالدوسة الصافية أو زر التأكيد بس */
+    if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>(measuring?10:6)) window.__pickDragged=1;   /* v532b: السحب بيحرّك النقطة بس — والنقطة بتتاخد عند رفع الصباع زي الأول */
     if(window.__pickDragged && !window.__tablePick){ pick=[p0[0],p0[1]]; snapHit=null; if(isFinite(p0[0])&&isFinite(p0[1])) window.__pickMark=[p0[0],p0[1]]; }
     else { pick=applySnap(p0[0],p0[1]); if(pick) window.__pickMark=[pick[0],pick[1]]; }
     if(!pick) pick=[p0[0],p0[1]];
@@ -7358,8 +7359,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=532;
-var APP_TAG='w152';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=533;
+var APP_TAG='w153';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -13308,7 +13309,7 @@ function updateMeasure(){
   var tip=document.getElementById('measTip');
   if(tip){
     if(measuring){
-      tip.textContent = (o.n===0)?'حدد النقطة الأولى — ضغط مطوّل للضبط الدقيق':((o.n===1)?'النقطة الثانية: اضغط مطوّل وبعدين ارفع صباعك':'المقاس اتسجل ✔ — دوس مكان جديد للمقاس اللي بعده');
+      tip.textContent = (o.n===0)?'حدد النقطة الأولى':((o.n===1)?'النقطة الثانية: اضغط عليها أو اسحب العلامة وارفع صباعك':'المقاس اتسجل ✔ — دوس مكان جديد للمقاس اللي بعده');
       var tTop=66;
       try{ var mp=document.getElementById('modePill');
         if(mp && getComputedStyle(mp).display!=='none'){ var mr=mp.getBoundingClientRect(); if(mr.height) tTop=Math.round(mr.bottom+6); } }catch(e){}
