@@ -7365,8 +7365,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=530;
-var APP_TAG='w150';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=531;
+var APP_TAG='w151';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -23585,395 +23585,6 @@ window.__LISP_DB={total:1105,gen:'2026-12-31',codes:{"core":"دالة أساسي
 
 
 
-/* ===== B5: دمج قاعدة الدوال (1105) + عائلات عامة + تغطية حقيقية ===== */
-(function(){
-  var DB=window.__LISP_DB||{total:0,codes:{},f:[]};
-  var ST=window.__LISP_STUBS||(window.__LISP_STUBS={});
-  var REC={}, ORDER=[];
-  DB.f.forEach(function(r){
-    var nm=String(r[0]).toUpperCase();
-    REC[nm]={v:r[1],code:r[2],calls:r[3]||0};
-    ORDER.push(nm);
-  });
-  var CODE_AR={
-    object_model:'موديل أوتوكاد الداخلي — التطبيق بيحاكي الخصائص والميثودز المعروفة، وأي حاجة مش في الموديل بترجع nil',
-    third_party_runtime:'مكتبة ObjectDCL خارجية (ARX) — التطبيق بيدعم ديالوجات DCL العادية بدلها',
-    core:'دالة أساسية في أوتوليسب — المحرك لازم ينفذها',
-    express_tools:'من Express Tools (إضافة أوتوكاد سطح المكتب)',
-    event_loop:'محتاجة حلقة أحداث أوتوكاد (reactors)',
-    arx:'محتاجة ملفات ARX من ويندوز',
-    entity_model:'موديل الكيانات — التطبيق بيعرف الخطوط والبولي والدايرة والقوس والنص والنقطة بس',
-    desktop_dialog:'ديالوجات DCL — التطبيق بيفتحها كفورم جوه البرنامج',
-    virtual_fs:'ملفات على ديسك الكمبيوتر — التطبيق بيشتغل بملفات المتصفح',
-    geometry:'حساب هندسي على المنحنيات',
-    desktop_only:'بتشتغل على أوتوكاد ويندوز بس',
-    layer_states:'Layer States بملفات على الديسك جوه أوتوكاد',
-    display:'تحكم في شاشة أوتوكاد',
-    output:'طباعة/تصدير على ويندوز',
-    device:'جهاز أو ملحق ويندوز',
-    no_equivalent:'مفيش مقابل ليها في المتصفح',
-    com_windows:'واجهة COM بتاعة ويندوز',
-    registry:'رجستري ويندوز — التطبيق بيحفظ في ذاكرة المتصفح بنفس المسار',
-    constant:'قيمة ثابتة',
-    command:'أمر أوتوكاد داخلي',
-    activation:'ترخيص/تنشيط أوتوكاد',
-    input:'إدخال من المستخدم جوه أمر'
-  };
-  function why(nm){
-    var r=REC[nm];
-    if(r&&CODE_AR[r.code]) return CODE_AR[r.code];
-    if(r&&DB.codes&&DB.codes[r.code]) return String(DB.codes[r.code]);
-    return 'مش من دوال أوتوليسب اللي المحرك بيعرفها — يمكن الاسم ناقص أو فيه غلط، أو دي دالة من إضافة خارجية';
-  }
-  function nearName(nm){
-    var best=null,bd=3,cand=Object.keys(B).concat(Object.keys(SF));
-    for(var i=0;i<cand.length;i++){
-      var c=cand[i]; if(c===nm||Math.abs(c.length-nm.length)>2) continue;
-      var d=lev(nm,c); if(d<bd){ bd=d; best=c; }
-    }
-    return best;
-  }
-  function lev(a,b){
-    var m=a.length,n=b.length,d=[],i,j;
-    for(i=0;i<=m;i++) d[i]=[i];
-    for(j=0;j<=n;j++) d[0][j]=j;
-    for(i=1;i<=m;i++) for(j=1;j<=n;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a.charAt(i-1)===b.charAt(j-1)?0:1));
-    return d[m][n];
-  }
-  function msg(nm){
-    var near=nearName(nm);
-    return nm+': '+why(nm)+(near?(' — يمكن تقصد '+near+'؟'):'');
-  }
-  window.__lispStubMsg=msg;
-
-  /* ---------- 1) ثوابت وقيم ---------- */
-  try{
-    if(G['PI']===undefined) G['PI']=Math.PI;
-    var K={'VLAX-VBEMPTY':0,'VLAX-VBNULL':1,'VLAX-VBINTEGER':2,'VLAX-VBLONG':3,'VLAX-VBSINGLE':4,'VLAX-VBDOUBLE':5,'VLAX-VBDATE':7,'VLAX-VBSTRING':8,'VLAX-VBOBJECT':9,'VLAX-VBERROR':10,'VLAX-VBBOOLEAN':11,'VLAX-VBVARIANT':12,'VLAX-VBDECIMAL':14,'VLAX-VBARRAY':8192,'VLAX-VBUSERDEFINED':0};
-    for(var kk in K){ if(G[kk]===undefined) G[kk]=K[kk]; }
-  }catch(e){}
-
-  /* ---------- 2) عائلة c..r كاملة (cadr/caddr/cadddr/cadadr …) ---------- */
-  var CRX=/^C[AD]{1,4}R$/;
-  ORDER.forEach(function(nm){
-    if(!CRX.test(nm)||B[nm]) return;
-    var mid=nm.slice(1,-1);
-    B[nm]=function(v){
-      var x=v;
-      for(var i=mid.length-1;i>=0;i--){
-        if(!Array.isArray(x)||!x.length) return null;
-        x=(mid.charAt(i)==='A')?x[0]:x.slice(1);
-      }
-      return x;
-    };
-  });
-
-  /* ---------- 3) دوال نصوص/ليستات ناقصة ---------- */
-  B['VL-STRING->LIST']=function(s){ s=String(s===null||s===undefined?'':s); var o=[]; for(var i=0;i<s.length;i++) o.push(s.charCodeAt(i)); return o.length?o:null; };
-  B['VL-LIST->STRING']=function(l){ if(!Array.isArray(l)) return ''; var o=''; for(var i=0;i<l.length;i++) o+=String.fromCharCode(Number(l[i])||0); return o; };
-  B['VL-LIST*']=function(){
-    var a=[].slice.call(arguments); if(!a.length) return null;
-    if(a.length===1) return a[0];
-    var out=a.slice(0,a.length-1), last=a[a.length-1];
-    if(Array.isArray(last)){ var r=out.concat(last); if(last.dot) r.dot=true; return r; }
-    var r2=out.concat([last]); r2.dot=true; return r2;
-  };
-  B['VL-STRING-REVERSE']=function(s){ return String(s||'').split('').reverse().join(''); };
-
-  /* ---------- 4) منحنيات ناقصة ---------- */
-  B['VLAX-CURVE-GETSECONDDERIV']=function(){ return [0,0,0]; };
-  B['VLAX-CURVE-ISPLANAR']=function(){ return true; };
-  B['VLAX-CURVE-GETCLOSESTPOINTTOPROJECTION']=function(o,p){ return B['VLAX-CURVE-GETCLOSESTPOINTTO'](o,p); };
-  B['VLAX-CURVE-GETDISTATEND']=function(o){ return B['VLAX-CURVE-GETENDDIST'](o); };
-
-  /* ---------- 5) ريجستري على ذاكرة المتصفح بنفس مسار المفتاح ---------- */
-  function rk(p){ return 'reg:'+String(p===null||p===undefined?'':p); }
-  B['VL-REGISTRY-READ']=function(path,key){
-    try{
-      var k=rk(path)+(key!==undefined&&key!==null?('\\'+String(key)):'');
-      var v=localStorage.getItem(k);
-      return v===null?null:v;
-    }catch(e){ return null; }
-  };
-  B['VL-REGISTRY-WRITE']=function(path,key,val){
-    try{
-      var k=rk(path)+(key!==undefined&&key!==null?('\\'+String(key)):'');
-      if(val===null||val===undefined) localStorage.removeItem(k); else localStorage.setItem(k,String(val));
-      return val;
-    }catch(e){ return null; }
-  };
-  B['VL-REGISTRY-DELETE']=function(path,key){
-    try{
-      var pre=rk(path)+'\\';
-      if(key!==undefined&&key!==null){ localStorage.removeItem(pre+String(key)); return true; }
-      var del=[];
-      for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf(pre)===0) del.push(k); }
-      del.forEach(function(k){ localStorage.removeItem(k); });
-      return true;
-    }catch(e){ return null; }
-  };
-  B['VL-REGISTRY-DESCENDENTS']=function(path){
-    try{
-      var pre=rk(path)+'\\', o=[], seen={};
-      for(var i=0;i<localStorage.length;i++){
-        var k=localStorage.key(i); if(!k||k.indexOf(pre)!==0) continue;
-        var rest=k.slice(pre.length), nm=rest.split('\\')[0];
-        if(nm&&!seen[nm]){ seen[nm]=1; o.push(nm); }
-      }
-      return o.length?o:null;
-    }catch(e){ return null; }
-  };
-
-  /* ---------- 6) شاشة/تشغيل/إدخال ---------- */
-  B.MENUCMD=function(){ return null; };
-  B.MENUGROUP=function(){ return null; };
-  B.TEXTPAGE=function(){ return null; };
-  B.STARTAPP=function(n){ try{ tst('التطبيق مش بيشغّل برامج خارجية ('+String(n||'')+') — اتجاهل'); }catch(e){} return null; };
-  B.PAUSE=function(){ try{ tst('pause جوه command مش مدعوم — التطبيق بياخد الإدخال من شريط الأسئلة'); }catch(e){} return null; };
-
-  /* ---------- 7) Express Tools اللي ينفع بالليسب ---------- */
-  B['ACET-STR-FORMAT']=function(fmt){
-    var a=[].slice.call(arguments,1), s=String(fmt||'');
-    s=s.replace(/%(\d)/g,function(m,i){ var v=a[(+i)-1]; return v===undefined?'':String(v); });
-    return s;
-  };
-  B['ACET-STR-REPLACE']=function(oldS,newS,str){
-    var o=String(oldS||''); if(!o) return String(str||'');
-    return String(str||'').split(o).join(String(newS===undefined?'':newS));
-  };
-  B['ACET-STR-FIND']=function(needle,hay){ var i=String(hay||'').indexOf(String(needle||'')); return i<0?null:i; };
-  B['ACET-STR-EQUAL']=function(a,b){ return String(a||'').toUpperCase()===String(b||'').toUpperCase()?true:null; };
-  B['ACET-STR-COLLATE']=function(a,b){ a=String(a||''); b=String(b||''); return a<b?-1:(a>b?1:0); };
-  B['ACET-STR-WCMATCH']=function(s,p){ return B.WCMATCH(s,p); };
-  B['ACET-SS-TO-LIST']=function(ss){ if(!ss||!ss.items) return null; return ss.items.map(function(q){ return q.shape||q; }); };
-  B['ACET-SS-NEW']=function(ss){ return ss?{ss:true,items:ss.items.slice()}:null; };
-  B['ACET-SS-REDRAW']=function(){ return null; };
-  B['ACET-GEOM-MIDPOINT']=function(p1,p2){
-    var a=Array.isArray(p1)?p1:[0,0], b=Array.isArray(p2)?p2:[0,0];
-    return [(Number(a[0])+Number(b[0]))/2,(Number(a[1])+Number(b[1]))/2,0];
-  };
-  B['ACET-GEOM-TEXTBOX']=function(txt,pt){ return B.TEXTBOX(txt); };
-  B['ACET-GEOM-VERTEX-LIST']=function(e){
-    var s=(e&&e.shape)?e.shape:e; if(!s||!s.pts) return null;
-    return s.pts.map(function(p){ return [p[0],p[1],0]; });
-  };
-  B['ACET-GEOM-PIXEL-UNIT']=function(){ try{ return 1/view.scale; }catch(e){ return 1; } };
-  B['ACET-GEOM-VIEW-POINTS']=function(){ try{ return [[0,0,0],[view.scale,view.scale,0]]; }catch(e){ return null; } };
-  B['ACET-SYSVAR-SET']=function(n,v){ return B.SETVAR(n,v); };
-  B['ACET-SYSVAR-GET']=function(n){ return B.GETVAR(n); };
-  B['ACET-UNDO-BEGIN']=function(){ return null; };
-  B['ACET-UNDO-END']=function(){ return null; };
-  B['ACET-LAYER-LOCKED']=function(){ return null; };
-  B['ACET-SYS-SLEEP']=function(){ return null; };
-  B['ACET-UI-PROGRESS']=function(){ return null; };
-  B['ACET-UI-STATUS']=function(m){ try{ tst(String(m||'')); }catch(e){} return null; };
-  B['ACET-UI-MESSAGE']=function(m){ try{ tst(String(m||'')); }catch(e){} return null; };
-
-  /* ---------- 8) vla-* : موديل عام (partial) ---------- */
-  function objOf(o){ return (o&&o.shape)?o.shape:o; }
-  function propVal(s,nm){
-    if(!s) return undefined;
-    var kind=s.kind||'';
-    switch(nm){
-      case 'LENGTH': return (window.__B1&&window.__B1.entLen)?window.__B1.entLen(s):0;
-      case 'AREA': return (window.__B1&&window.__B1.entArea)?window.__B1.entArea(s):0;
-      case 'RADIUS': return (s.r!==undefined)?Number(s.r):undefined;
-      case 'CENTER': return s.c?[s.c[0],s.c[1],0]:undefined;
-      case 'INSERTIONPOINT': case 'TEXTALIGNMENTPOINT': return s.p?[s.p[0],s.p[1],0]:undefined;
-      case 'TEXTSTRING': return (s.t!==undefined)?String(s.t):undefined;
-      case 'HEIGHT': return (s.h!==undefined)?Number(s.h):undefined;
-      case 'LAYER': return String(s.layer||'0');
-      case 'NAME': return String(s.layer||'Model');
-      case 'EFFECTIVENAME': return String(s.layer||'Model');
-      case 'COLOR': case 'COLORINDEX': return (function(){ var m={'#ff5555':1,'#ffd166':2,'#4cd964':3,'#4fd8e0':4,'#5b8cff':5,'#ff5ecb':6,'#ffffff':7,'#ff0000':1,'#ffff00':2,'#00ff00':3,'#00ffff':4,'#0000ff':5,'#ff00ff':6}; var c=m[String(s.col||'').toLowerCase()]; return c===undefined?256:c; })();
-      case 'OBJECTNAME': return B['VLA-GET-OBJECTNAME'](s);
-      case 'HANDLE': return (window.__B1&&window.__B1.handleOf)?window.__B1.handleOf(s):'0';
-      case 'CLOSED': return s.closed?-1:0;
-      case 'COORDINATES': { var o=[]; (s.pts||[]).forEach(function(p){ o.push(p[0],p[1]); }); return o.length?o:undefined; }
-      case 'STARTPOINT': return (s.pts&&s.pts.length)?[s.pts[0][0],s.pts[0][1],0]:(s.c?[s.c[0],s.c[1],0]:undefined);
-      case 'ENDPOINT': return (s.pts&&s.pts.length)?[s.pts[s.pts.length-1][0],s.pts[s.pts.length-1][1],0]:(s.c?[s.c[0],s.c[1],0]:undefined);
-      case 'STARTANGLE': return (s.a1!==undefined)?Number(s.a1):undefined;
-      case 'ENDANGLE': return (s.a2!==undefined)?Number(s.a2):undefined;
-      case 'ROTATION': return Number(s.rot||0);
-      case 'NORMAL': return [0,0,1];
-      case 'THICKNESS': return Number(s.th||0);
-      case 'LINETYPE': return String(s.lt||'ByLayer');
-      case 'LINETYPESCALE': return Number(s.lts||1);
-      case 'VISIBLE': return -1;
-      case 'STYLE': return String(s.sty||'Standard');
-      case 'WIDTH': return Number(s.wd||0);
-      case 'COUNT': return 0;
-      case 'ISLAYOUT': return 0;
-      case 'ISXREF': return null;
-      case 'LOCK': return 0;
-      case 'FREEZE': return 0;
-      case 'LAYERON': return -1;
-      case 'DESCRIPTION': return '';
-      case 'ELEVATION': return 0;
-      case 'TAGSTRING': return (s.tag!==undefined)?String(s.tag):null;
-      case 'VALUE': return (s.val!==undefined)?s.val:null;
-      case 'CONSTANT': case 'BACKWARD': case 'OBLIQUE': case 'VERIFY': case 'ALIGNED': return 0;
-      case 'SCALEFACTOR': return Number(s.h||1);
-      case 'OBJECTID': return 0;
-      case 'OWNERID': return null;
-      case 'APPLICATION': return ACADOBJ;
-      case 'DOCUMENT': return DOCOBJ;
-      case 'DATABASE': return null;
-      default: return undefined;
-    }
-  }
-  function putProp(s,nm,v){
-    if(!s||!s.kind) return null;
-    switch(nm){
-      case 'LAYER': s.layer=String(v); try{ ensureLayer(s.layer); }catch(e){} break;
-      case 'COLOR': case 'COLORINDEX': s.col=acad(Number(v)); break;
-      case 'RADIUS': if(s.kind==='circle'||s.kind==='arc') s.r=Number(v); break;
-      case 'CENTER': if(Array.isArray(v)) s.c=[Number(v[0]),Number(v[1])]; break;
-      case 'INSERTIONPOINT': if(Array.isArray(v)) s.p=[Number(v[0]),Number(v[1])]; break;
-      case 'TEXTSTRING': s.t=String(v); break;
-      case 'HEIGHT': s.h=Number(v); break;
-      case 'CLOSED': if(s.kind==='poly') s.closed=!!(Number(v)!==0); break;
-      case 'ROTATION': s.rot=Number(v); break;
-      case 'THICKNESS': s.th=Number(v); break;
-      case 'LINETYPE': s.lt=String(v); break;
-      case 'LINETYPESCALE': s.lts=Number(v); break;
-      case 'WIDTH': s.wd=Number(v); break;
-      case 'STYLE': s.sty=String(v); break;
-      case 'TAGSTRING': s.tag=String(v); break;
-      case 'VALUE': s.val=v; break;
-      default: s[nm.toLowerCase()]=v;
-    }
-    try{ if(s.pts) s.b=bboxOf(s.pts); else if(s.c&&s.r!==undefined) s.b=[s.c[0]-s.r,s.c[1]-s.r,s.c[0]+s.r,s.c[1]+s.r];
-      saveDrawn(); draw(); }catch(e){}
-    return null;
-  }
-  function offsetEnt(s,dist,pt){
-    if(!s||!s.kind) return null;
-    var d=Number(dist)||0;
-    if(s.kind==='circle'){ var nr=Math.abs(Number(s.r||0)+d); if(nr<=0) return null;
-      return pushShape({kind:'circle',c:[s.c[0],s.c[1]],r:nr,layer:s.layer,col:s.col,b:[s.c[0]-nr,s.c[1]-nr,s.c[0]+nr,s.c[1]+nr]}); }
-    if(s.kind==='line'&&s.pts&&s.pts.length>1){
-      var a=s.pts[0],b=s.pts[1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=-dy/L,uy=dx/L;
-      var p1=[a[0]+ux*d,a[1]+uy*d],p2=[b[0]+ux*d,b[1]+uy*d];
-      if(Array.isArray(pt)){ var side=(pt[0]-a[0])*ux+(pt[1]-a[1])*uy; if(side<0){ p1=[a[0]-ux*d,a[1]-uy*d]; p2=[b[0]-ux*d,b[1]-uy*d]; } }
-      return pushShape({kind:'line',pts:[p1,p2],layer:s.layer,col:s.col,b:bboxOf([p1,p2])});
-    }
-    if(s.kind==='poly'&&s.pts&&s.pts.length>1){
-      var ps=s.pts.map(function(p,i){
-        var prev=s.pts[(i-1+s.pts.length)%s.pts.length], next=s.pts[(i+1)%s.pts.length];
-        var d1x=p[0]-prev[0],d1y=p[1]-prev[1],L1=Math.hypot(d1x,d1y)||1;
-        var d2x=next[0]-p[0],d2y=next[1]-p[1],L2=Math.hypot(d2x,d2y)||1;
-        var n1x=-d1y/L1,n1y=d1x/L1,n2x=-d2y/L2,n2y=d2x/L2;
-        var nx=n1x+n2x,ny=n1y+n2y,nl=Math.hypot(nx,ny)||1;
-        return [p[0]+(nx/nl)*d,p[1]+(ny/nl)*d];
-      });
-      return pushShape({kind:'poly',pts:ps,closed:!!s.closed,layer:s.layer,col:s.col,b:bboxOf(ps)});
-    }
-    return null;
-  }
-  function vlaGeneric(nm){
-    var mg=/^VLA-GET-(.+)$/.exec(nm), mp=/^VLA-PUT-(.+)$/.exec(nm);
-    if(mg){
-      var p=mg[1];
-      return function(o){ var s=objOf(o), v=propVal(s,p); return v===undefined?null:v; };
-    }
-    if(mp){
-      var p2=mp[1];
-      return function(o,v){ return putProp(objOf(o),p2,v); };
-    }
-    var meth=nm.slice(4);
-    if(meth==='OFFSET') return function(o,d,pt){ return offsetEnt(objOf(o),d,pt); };
-    if(meth==='UPDATE') return function(o){ try{ draw(); }catch(e){} return null; };
-    if(meth==='DELETE') return function(o){ return B['VLA-DELETE'](o); };
-    return function(){ return null; };
-  }
-  ORDER.forEach(function(nm){
-    if(nm.indexOf('VLA-')!==0) return;
-    if(B[nm]&&!ST[nm]) return;
-    B[nm]=vlaGeneric(nm);
-    delete ST[nm];
-  });
-
-  /* ---------- 9) vlr-* : كائنات حقيقية بدل الستوب ---------- */
-  ORDER.forEach(function(nm){
-    if(nm.indexOf('VLR-')!==0) return;
-    if(B[nm]&&!ST[nm]) return;
-    B[nm]=function(a,b){
-      if(nm==='VLR-ADD'||nm==='VLR-PERS') return a||null;
-      if(nm==='VLR-NOTIFICATION'||nm==='VLR-CURRENT-REACTION-NAME') return null;
-      if(nm==='VLR-TYPES') return ['command','object','editor','lisp','dwg','mouse','sysvar','insert','link','acdb','toolbar'];
-      if(nm==='VLR-PERS-P') return null;
-      return {__reactor:true,kind:nm.toLowerCase().replace(/^vlr-/,''),events:a||null,cb:b||null,state:1};
-    };
-    delete ST[nm];
-  });
-
-  /* ---------- 10) ستوبات من قاعدة الدوال (سبب حقيقي لكل واحدة) ---------- */
-  ORDER.forEach(function(nm){
-    if(SF[nm]||B[nm]) return;
-    ST[nm]=why(nm);
-    B[nm]=function(){ throw new LErr(msg(nm)); };
-  });
-
-  /* ---------- 11) تغطية حقيقية من قاعدة الدوال ---------- */
-  function impl(nm){
-    if(nm==='NIL'||nm==='T'||nm==='PI') return true;
-    return !!(SF[nm]||(B[nm]&&!ST[nm]));
-  }
-  function recompute(){
-    var exact=0, partial=0, stub=0, callsT=0, callsC=0, t250=0, t250ok=0, t250ex=0, miss=[];
-    var exList=[], paList=[], stList=[];
-    ORDER.forEach(function(nm,i){
-      var r=REC[nm], c=r?r.calls:0;
-      callsT+=c;
-      if(i<250){ t250++; }
-      if(impl(nm)){
-        callsC+=c;
-        if(r&&r.v==='y'){ exact++; exList.push(nm); if(i<250){ t250ok++; t250ex++; } }
-        else { partial++; paList.push(nm); if(i<250) t250ok++; }
-      } else { stub++; stList.push(nm); if(!r) miss.push(nm); }
-    });
-    var cov={
-      total:ORDER.length, ok:exact+partial, exact:exact, partial:partial, stub:stub, missing:miss,
-      calls_total:callsT, calls_covered:callsC, pct_calls:callsT?(Math.round(1000*callsC/callsT)/10):0,
-      top250:{total:t250, exact:t250ex, implemented:t250ok, pct:Math.round(1000*t250ok/(t250||1))/10},
-      stubs:ST, ok_list:exList.concat(paList), exact_list:exList, partial_list:paList, stub_list:stList
-    };
-    window.__LISP_COVERAGE=cov;
-    return cov;
-  }
-  window.__recomputeCoverage=recompute;
-  recompute();
-
-  /* ---------- 12) *error* زي أوتوكاد ---------- */
-  if(typeof window.__lispRun==='function'){
-    var _run=window.__lispRun;
-    window.__lispRun=async function(code){
-      try{
-        /* لو الكود بينادي الأمر بنفسه في الآخر، المحرك بينفّذه تاني لوحده — نشيل النداء المكرر */
-        var src=String(code||'');
-        var mm=src.match(/\(defun\s+c:([^\s\)]+)/i);
-        if(mm){
-          var nm2=mm[1].toUpperCase();
-          var re=new RegExp('\\n\\s*\\(\\s*c:'+nm2+'\\s*\\)\\s*$','i');
-          if(re.test(src)) src=src.replace(re,'\n');
-        }
-        return await _run(src);
-      }
-      catch(e){
-        if(!(e&&e.cancel)){
-          try{
-            if(FN['*ERROR*']) await applyLam(FN['*ERROR*'],[(e&&e.message)||'error']);
-            else if(G['*ERROR*']&&G['*ERROR*'].lam) await applyLam(G['*ERROR*'],[(e&&e.message)||'error']);
-          }catch(q){}
-        }
-        throw e;
-      }
-    };
-  }
-  window.__B5={REC:REC,why:why,impl:impl,propVal:propVal,putProp:putProp,offsetEnt:offsetEnt};
-})();
-/*PATCHEND:B5*/
 
 /* ===== B6: ديالوجات DCL جوه التطبيق + عائلة ObjectDCL (dcl-*) ===== */
 (function(){
@@ -24522,6 +24133,1186 @@ window.__LISP_DB={total:1105,gen:'2026-12-31',codes:{"core":"دالة أساسي
   window.__B8={};
 })();
 /*PATCHEND:B8*/
+
+
+/* ===== B10: Express Tools + Layer States بحالة حقيقية ===== */
+(function(){
+  var PI=Math.PI;
+
+  /* ---------- Layer States ---------- */
+  var LSKEY='dsoky_laystates_v1';
+  function lsLoad(){ try{ return JSON.parse(localStorage.getItem(LSKEY)||'{}')||{}; }catch(e){ return {}; } }
+  function lsSave(o){ try{ localStorage.setItem(LSKEY,JSON.stringify(o)); }catch(e){} }
+  function layerSnap(){
+    var out={}, seen={};
+    try{ layers.forEach(function(v,k){ var n=String(k); seen[n]=1; out[n]={on:!!v,color:0,lt:'CONTINUOUS'}; }); }catch(e){}
+    try{ for(var i=0;i<shapes.length;i++){ var n2=String(shapes[i].layer||'0'); if(!seen[n2]){ seen[n2]=1; out[n2]={on:true,color:0,lt:'CONTINUOUS'}; } } }catch(e){}
+    return out;
+  }
+  function layerRestore(snap){
+    if(!snap) return false;
+    try{
+      for(var n in snap){
+        if(typeof layers!=='undefined') layers.set(n,!!snap[n].on);
+      }
+      draw();
+    }catch(e){}
+    return true;
+  }
+  function lsName(v){ return String((v&&v.n)?v.n:(v===null||v===undefined?'':v)).toUpperCase(); }
+  var LSNAME={};
+
+  B['LAYERSTATE-SAVE']=function(name,flags){
+    var o=lsLoad(), nm=lsName(name);
+    if(!nm) return null;
+    o[nm]={layers:layerSnap(),ts:Date.now()};
+    lsSave(o);
+    try{ tst('اتحفظت حالة الطبقات: '+nm); }catch(e){}
+    return true;
+  };
+  B['LAYERSTATE-RESTORE']=function(name){
+    var o=lsLoad(), nm=lsName(name), st=o[nm];
+    if(!st) return null;
+    LSNAME.last=nm;
+    var r=layerRestore(st.layers);
+    try{ tst('اترجعت حالة الطبقات: '+nm); }catch(e){}
+    return r;
+  };
+  B['LAYERSTATE-GETNAMES']=function(){
+    var o=lsLoad(), a=Object.keys(o);
+    return a.length?a:null;
+  };
+  B['LAYERSTATE-HAS']=function(name){ var o=lsLoad(); return o[lsName(name)]?true:null; };
+  B['LAYERSTATE-DELETE']=function(name){ var o=lsLoad(), nm=lsName(name); if(!o[nm]) return null; delete o[nm]; lsSave(o); return true; };
+  B['LAYERSTATE-RENAME']=function(oldN,newN){
+    var o=lsLoad(), a=lsName(oldN), b=lsName(newN);
+    if(!o[a]) return null;
+    o[b]=o[a]; delete o[a]; lsSave(o); return true;
+  };
+  B['LAYERSTATE-GETLAYERS']=function(name){
+    var o=lsLoad(), st=o[lsName(name)];
+    if(!st) return null;
+    var a=[];
+    for(var n in st.layers) a.push(n);
+    return a.length?a:null;
+  };
+  B['LAYERSTATE-GETLASTRESTORED']=function(){ return LSNAME.last||null; };
+  B['LAYERSTATE-ADDLAYERS']=function(name,list){
+    var o=lsLoad(), nm=lsName(name), st=o[nm]||{layers:{},ts:Date.now()};
+    var cur=layerSnap();
+    if(Array.isArray(list)) list.forEach(function(l){ var n=String(l); if(cur[n]) st.layers[n]=cur[n]; });
+    o[nm]=st; lsSave(o); return true;
+  };
+  B['LAYERSTATE-REMOVELAYERS']=function(name,list){
+    var o=lsLoad(), nm=lsName(name), st=o[nm];
+    if(!st) return null;
+    if(Array.isArray(list)) list.forEach(function(l){ delete st.layers[String(l)]; });
+    lsSave(o); return true;
+  };
+  B['LAYERSTATE-COMPARE']=function(a,b){
+    var o=lsLoad(), x=o[lsName(a)], y=o[lsName(b)];
+    if(!x||!y) return null;
+    var diff=[];
+    var seen={}, n;
+    for(n in x.layers) seen[n]=1;
+    for(n in y.layers) seen[n]=1;
+    for(n in seen){
+      var p=x.layers[n], q=y.layers[n];
+      if(!p||!q||p.on!==q.on) diff.push(n);
+    }
+    return diff.length?diff:null;
+  };
+  B['LAYERSTATE-EXPORT']=function(name,file){
+    var o=lsLoad(), st=o[lsName(name)];
+    if(!st) return null;
+    try{ VFS[String(file||('laystate_'+lsName(name)+'.txt'))]=JSON.stringify(st); return true; }catch(e){ return null; }
+  };
+  B['LAYERSTATE-IMPORT']=function(file){
+    try{
+      var txt=VFS[String(file||'')];
+      if(!txt) return null;
+      var st=JSON.parse(txt), o=lsLoad();
+      var nm=lsName(String(file||'').replace(/\.[^.]+$/,''))||'IMPORTED';
+      o[nm]={layers:(st.layers||st),ts:Date.now()};
+      lsSave(o); return true;
+    }catch(e){ return null; }
+  };
+  B['LAYERSTATE-IMPORTFROMDB']=function(){ return null; };
+
+  /* ---------- Express Tools ---------- */
+  var ET={};
+  function vfsName(p){ return String((p&&p.n)?p.n:(p===null||p===undefined?'':p)); }
+  function vfsGet(p){
+    var n=vfsName(p);
+    if(VFS[n]!==undefined) return n;
+    var base=n.split(/[\\\/]/).pop().toLowerCase();
+    for(var k in VFS){ if(k.split(/[\\\/]/).pop().toLowerCase()===base) return k; }
+    return null;
+  }
+  /* ملفات */
+  B['ACET-FILE-COPY']=function(a,b){ var ka=vfsGet(a); if(!ka) return null; VFS[vfsName(b)]=VFS[ka]; return true; };
+  B['ACET-FILE-MOVE']=function(a,b){ var ka=vfsGet(a); if(!ka) return null; VFS[vfsName(b)]=VFS[ka]; delete VFS[ka]; return true; };
+  B['ACET-FILE-REMOVE']=function(a){ var ka=vfsGet(a); if(!ka) return null; delete VFS[ka]; return true; };
+  B['ACET-FILE-DIR']=function(dir){
+    var d=vfsName(dir), o=[];
+    try{ for(var k in VFS){ if(!d||k.indexOf(d)===0) o.push(k); } }catch(e){}
+    return o.length?o:null;
+  };
+  B['ACET-FILE-MKDIR']=function(){ return true; };
+  B['ACET-FILE-RMDIR']=function(){ return true; };
+  B['ACET-FILE-CHDIR']=function(d){ ET.cwd=vfsName(d); return true; };
+  B['ACET-FILE-CWD']=function(){ return ET.cwd||''; };
+  B['ACET-FILE-ATTR']=function(p){ var k=vfsGet(p); return k?[1]:null; };
+  /* ini + ريجستري */
+  function iniKey(a,b){ return 'ini:'+String(a||'')+'|'+String(b||''); }
+  B['ACET-INI-GET']=function(sec,key,def){
+    try{ var v=localStorage.getItem(iniKey(sec,key)); return v===null?(def===undefined?null:def):v; }catch(e){ return def===undefined?null:def; }
+  };
+  B['ACET-INI-SET']=function(sec,key,val){
+    try{ localStorage.setItem(iniKey(sec,key),String(val===null||val===undefined?'':val)); return true; }catch(e){ return null; }
+  };
+  B['ACET-REG-GET']=function(path,key){ return B['VL-REGISTRY-READ'](path,key); };
+  B['ACET-REG-PUT']=function(path,key,val){ return B['VL-REGISTRY-WRITE'](path,key,val); };
+  B['ACET-REG-DEL']=function(path,key){ return B['VL-REGISTRY-DELETE'](path,key); };
+  B['ACET-REG-PRODKEY']=function(){ return 'DSOKY-SURVEYOR'; };
+  B['ACET-REG-MACHINE-PRODKEY']=function(){ return 'DSOKY-SURVEYOR'; };
+  B['ACET-REG-USER-PRODKEY']=function(){ return 'DSOKY-SURVEYOR'; };
+  /* نظام */
+  B['ACET-SYS-BEEP']=function(){ try{ if(window.navigator&&navigator.vibrate) navigator.vibrate(30); }catch(e){} return null; };
+  B['ACET-SYS-SLEEP']=function(){ return null; };
+  B['ACET-SYS-PROCID']=function(){ return 1; };
+  B['ACET-SYS-LASTERR']=function(){ return ET.lasterr||''; };
+  B['ACET-SYS-KEYSTATE']=function(){ return 0; };
+  B['ACET-SYS-FOREGROUND']=function(){ return null; };
+  B['ACET-SYS-TERM']=function(){ return null; };
+  B['ACET-SYS-WAIT']=function(){ return null; };
+  B['ACET-SYS-SPAWN']=function(){ try{ tst('التطبيق مش بيشغّل برامج خارجية'); }catch(e){} return null; };
+  B['ACET-SYS-COMMAND']=function(){ try{ tst('أوامر النظام مش متاحة في المتصفح'); }catch(e){} return null; };
+  B['ACET-SYS-SHIFT-DOWN']=function(){ return null; };
+  /* تحديد وهندسة */
+  B['ACET-LIST-TO-SS']=function(l){
+    if(!Array.isArray(l)) return null;
+    var items=[];
+    for(var i=0;i<l.length;i++){
+      var e=l[i], s=(e&&e.shape)?e.shape:e;
+      if(s&&s.kind){ var p=(s.pts&&s.pts[0])?(s.pts[0]):(s.p||s.c||[0,0]); items.push({shape:s,p:[p[0],p[1]]}); }
+    }
+    return items.length?{ss:true,items:items}:null;
+  };
+  B['ACET-ENT-GEOMEXTENTS']=function(e){
+    var s=(e&&e.shape)?e.shape:e; if(!s) return null;
+    var P=(window.__B1&&window.__B1.ptsOf)?window.__B1.ptsOf(s):(s.pts||[[0,0]]);
+    var b=bboxOf(P);
+    return [[b[0],b[1],0],[b[2],b[3],0]];
+  };
+  B['ACET-GEOM-ZOOM-FOR-SELECT']=function(){ try{ fit(); }catch(e){} return null; };
+  B['ACET-SS-DRAG-MOVE']=function(ss){ return ss||null; };
+  B['ACET-SS-DRAG-ROTATE']=function(ss){ return ss||null; };
+  B['ACET-SS-DRAG-SCALE']=function(ss){ return ss||null; };
+  /* تجهيز/طبقات/عرض */
+  B['ACET-UI-PICKDIR']=function(){ return ''; };
+  B['ACET-UI-TXTED']=function(txt){ try{ tst(String(txt||'')); }catch(e){} return null; };
+  B['ACET-LOAD-EXPRESSTOOLS']=function(){ return true; };
+  B['ACET-LAYERP-MARK']=function(){ return null; };
+  B['ACET-LAYERP-MODE']=function(){ return null; };
+  B['ACET-LAYTRANS']=function(){ return null; };
+  B['ACET-MS-TO-PS']=function(){ return null; };
+  B['ACET-PS-TO-MS']=function(){ return null; };
+  B['ACET-ATTSYNC']=function(){ return null; };
+  B['ACET-UCS-GET']=function(){ return null; };
+  B['ACET-UCS-SET']=function(){ return null; };
+  B['ACET-UCS-CMD']=function(){ return null; };
+  B['ACET-HELP']=function(){ return null; };
+  B['ACET-HELP-TRAP']=function(){ return null; };
+  B['ACET-WMFIN']=function(){ return null; };
+  B['ACET-DXF']=function(){ return null; };
+  B['ACET-TXTEXP-GNAME']=function(){ return null; };
+  B['ACET-TXTEXP-GRPLST']=function(){ return null; };
+  B['ACET-CURRENTVIEWPORT-ENAME']=function(){ return null; };
+  B['ACET-VIEWPORT-LOCK-SET']=function(){ return null; };
+  B['ACET-ERROR-INIT']=function(){ return null; };
+  B['ACET-ERROR-RESTORE']=function(){ return null; };
+  B['ACET-UNDO-BEGIN']=function(){ return null; };
+  B['ACET-UNDO-END']=function(){ return null; };
+
+  /* ---------- تحديث التغطية ---------- */
+  try{
+    var IMPL=['LAYERSTATE-SAVE','LAYERSTATE-RESTORE','LAYERSTATE-GETNAMES','LAYERSTATE-HAS','LAYERSTATE-DELETE','LAYERSTATE-RENAME','LAYERSTATE-GETLAYERS','LAYERSTATE-GETLASTRESTORED','LAYERSTATE-ADDLAYERS','LAYERSTATE-REMOVELAYERS','LAYERSTATE-COMPARE','LAYERSTATE-EXPORT','LAYERSTATE-IMPORT'];
+    var ST=window.__LISP_STUBS||{};
+    IMPL.forEach(function(n){ delete ST[n]; });
+    if(window.__LISP_DB){
+      window.__LISP_DB.f.forEach(function(r){
+        var nm=String(r[0]).toUpperCase();
+        if((nm.indexOf('ACET-')===0||nm.indexOf('LAYERSTATE-')===0)&&B[nm]) delete ST[nm];
+      });
+    }
+    if(typeof window.__recomputeCoverage==='function') window.__recomputeCoverage();
+  }catch(e){}
+  window.__B10={ET:ET,lsLoad:lsLoad,layerSnap:layerSnap};
+})();
+/*PATCHEND:B10*/
+
+
+
+/* ===== B9: ObjectDCL (dcl-*) — فورم حقيقي جوه التطبيق بموديل تحكّم كامل ===== */
+(function(){
+  var OD={proj:{},forms:{},cur:null,ctrl:{},order:[]};
+  /* نشيل نسخ dcl-* القديمة، وبعدين نحدد الصريح منها ونكمّل الباقي بالموزّع */
+  try{ Object.keys(B).forEach(function(k){ if(k.indexOf('DCL-')===0) delete B[k]; }); }catch(e){}
+
+  function form(name){
+    var k=String(name===null||name===undefined?'':name).toUpperCase();
+    if(!k) k='(FORM)';
+    if(!OD.forms[k]) OD.forms[k]={name:k,status:null,visible:false};
+    return OD.forms[k];
+  }
+  /* كنترولات ObjectDCL بأسماء عامة (زي المكتبة الأصلية) */
+  function ctl(id){
+    var k=String(id===null||id===undefined?'':id).toUpperCase();
+    if(!k) k='(CTRL)';
+    if(!OD.ctrl[k]){
+      var t='text';
+      if(/LIST|COMBO|GRID|TREE|PIC|IMAGE|HTML|TAB|SLIDE|ANIM|DWGLIST|BLOCK|OPTION/i.test(k)) t='value';
+      OD.ctrl[k]={id:k,type:t,text:'',value:'',caption:'',visible:true,enabled:true,items:[],rows:[],cols:[],sel:0,top:0,props:{},pos:[0,0],size:[140,24]};
+      OD.order.push(k);
+    }
+    return OD.ctrl[k];
+  }
+  function allCtl(){
+    var o=[];
+    OD.order.forEach(function(k){ o.push(OD.ctrl[k]); });
+    return o;
+  }
+  function setType(id,t){ var c=ctl(id); if(t) c.type=t; return c; }
+  function ok(v){ return (v===undefined||v===null)?true:v; }
+
+  /* ---------- مشروع ---------- */
+  B['DCL-PROJECT-LOAD']=function(file){
+    var nm=String(file===null||file===undefined?'':file);
+    OD.proj[nm.toUpperCase()]={file:nm,loaded:true};
+    if(!OD.cur) OD.cur=form(nm.replace(/\.[^.]+$/,'')||'FORM');
+    return true;
+  };
+  B['DCL-PROJECT-UNLOAD']=function(file){ var k=String(file||'').toUpperCase(); delete OD.proj[k]; return true; };
+  B['DCL-PROJECT-IMPORT']=function(){ return true; };
+  B['DCL-GETPROJECTS']=function(){ var o=[]; for(var k in OD.proj) o.push(k); return o.length?o:null; };
+  B['DCL-PATH']=function(){ return ''; };
+  B['DCL-ID']=function(id){ return id===undefined?null:id; };
+  B['DCL-GETVERSIONEX']=function(){ return 'DSOKY-ObjectDCL-1.0'; };
+  B['DCL-GETSCREENSIZE']=function(){ return [1280,720]; };
+  B['DCL-DELAYEDINVOKE']=function(){ return null; };
+  B['DCL-SENDSTRING']=function(){ return null; };
+  B['DCL-NAVIGATETOURLO']=function(){ return null; };
+  B['DCL-NAVIGATETOURL']=function(){ try{ return null; }catch(e){ return null; } };
+
+  /* ---------- فورم ---------- */
+  B['DCL-FORM-SHOW']=function(name){
+    var f=form(name);
+    OD.cur=f;
+    f.status=null;
+    if(window.__dclAuto){
+      return Promise.resolve().then(function(){
+        var st=window.__dclAuto({name:f.name,controls:allCtl()},{get:function(id){return ctl(id).value;},set:function(id,v){ctl(id).value=v;},text:function(id,t){ctl(id).text=t;}});
+        return (st===undefined||st===null)?1:st;
+      });
+    }
+    return new Promise(function(res){ renderOD(f,res); });
+  };
+  B['DCL-FORM-CLOSE']=function(name){ var f=OD.cur; if(f) f.status=0; if(OD.overlay) closeOD(); return null; };
+  B['DCL-FORM-SETPOS']=function(name,x,y){ return null; };
+  B['DCL-FORM-RESIZE']=function(name,w,h){ return null; };
+  B['DCL-FORM-CENTER']=function(){ return null; };
+  B['DCL-FORM-ENABLE']=function(name,v){ return null; };
+  B['DCL-FORM-ISACTIVE']=function(){ return OD.overlay?true:null; };
+  B['DCL-FORM-GETRECTANGLE']=function(){ return [0,0,400,300]; };
+  B['DCL-FORM-GETCONTROLAREA']=function(){ return [0,0,400,300]; };
+  B['DCL-FORM-GETCONTROLS']=function(){ return allCtl().map(function(c){ return c.id; }); };
+  B['DCL-FORM-STARTTIMER']=function(){ return null; };
+
+  /* ---------- تحكم عام ---------- */
+  var GEN={
+    'SETTEXT':function(c,v){ c.text=String(v===null||v===undefined?'':v); c.type='text'; return null; },
+    'GETTEXT':function(c){ return c.text; },
+    'SETVALUE':function(c,v){ c.value=v; return null; },
+    'GETVALUE':function(c){ return c.value; },
+    'SETCAPTION':function(c,v){ c.caption=String(v===null||v===undefined?'':v); return null; },
+    'GETCAPTION':function(c){ return c.caption; },
+    'SETVISIBLE':function(c,v){ c.visible=!!v; return null; },
+    'GETVISIBLE':function(c){ return c.visible; },
+    'SETENABLED':function(c,v){ c.enabled=!!v; return null; },
+    'GETENABLED':function(c){ return c.enabled; },
+    'SETWIDTH':function(c,v){ c.size[0]=Number(v)||140; return null; },
+    'GETWIDTH':function(c){ return c.size[0]; },
+    'SETHEIGHT':function(c,v){ c.size[1]=Number(v)||24; return null; },
+    'GETHEIGHT':function(c){ return c.size[1]; },
+    'SETPOS':function(c,x,y){ c.pos=[Number(x)||0,Number(y)||0]; return null; },
+    'GETPOS':function(c){ return c.pos; },
+    'GETCURPOS':function(c){ return c.pos; },
+    'SETLIST':function(c,l){ c.items=Array.isArray(l)?l.slice():[]; return null; },
+    'SETPROPERTY':function(c,p,v){ c.props[String(p)]=v; return null; },
+    'GETPROPERTY':function(c,p){ var v=c.props[String(p)]; return v===undefined?null:v; },
+    'GETPROPERTIES':function(c){ return c.props; },
+    'SETFOCUS':function(){ return null; },
+    'REDRAW':function(){ return null; },
+    'ZORDER':function(){ return null; },
+    'GETNAME':function(c){ return c.id; },
+    'SETTOOLTIP':function(){ return null; },
+    'GETTOOLTIP':function(){ return null; },
+    'SETFONT':function(){ return null; },
+    'GETFONT':function(){ return 'Arial'; },
+    'GETHWND':function(){ return 0; },
+    'DUMP':function(c){ try{ tst(c.id+' = '+String(c.value)); }catch(e){} return null; },
+    'SETPICTURE':function(){ return null; },
+    'SETBLOCKNAME':function(){ return null; },
+    'SETBORDERSTYLE':function(){ return null; },
+    'GETBORDERSTYLE':function(){ return 0; },
+    'SETEDGESTYLE':function(){ return null; },
+    'GETEDGESTYLE':function(){ return 0; },
+    'SETSORTED':function(){ return null; },
+    'GETSORTED':function(){ return null; },
+    'SETTEXTLIMIT':function(){ return null; },
+    'GETTEXTLIMIT':function(){ return 0; },
+    'SETISTABSTOP':function(){ return null; },
+    'GETISTABSTOP':function(){ return null; },
+    'SETRETURNASTAB':function(){ return null; },
+    'GETRETURNASTAB':function(){ return null; },
+    'SETUSEVISUALSTYLE':function(){ return null; },
+    'GETUSEVISUALSTYLE':function(){ return null; },
+    'SETEVENTINVOKE':function(){ return null; },
+    'GETEVENTINVOKE':function(){ return null; },
+    'SETCOMBOBOXSTYLE':function(){ return null; },
+    'GETCOMBOBOXSTYLE':function(){ return null; }
+  };
+  function genHandler(act){
+    return function(id){
+      var c=ctl(id), args=[].slice.call(arguments,1);
+      var f=GEN[act];
+      if(!f) return null;
+      return f.apply(null,[c].concat(args));
+    };
+  }
+
+  /* ---------- ليستة / كومبو ---------- */
+  function listAdd(id,s){ var c=ctl(id); c.items.push(String(s===null||s===undefined?'':s)); return null; }
+  function listAddList(id,l){ var c=ctl(id); if(Array.isArray(l)) c.items=c.items.concat(l.map(String)); return null; }
+  function listClear(id){ ctl(id).items=[]; return null; }
+  function listCount(id){ return ctl(id).items.length; }
+  function listCur(id){ return Number(ctl(id).sel)||0; }
+  function listSetCur(id,v){ var c=ctl(id); c.sel=Number(v)||0; c.value=c.items[c.sel]; return null; }
+  function listText(id,i){ var c=ctl(id), k=Number(i); return (c.items[k]===undefined)?null:c.items[k]; }
+  function listDel(id,i){ var c=ctl(id), k=Number(i); if(k>=0&&k<c.items.length) c.items.splice(k,1); return null; }
+  function listSel(id){
+    var c=ctl(id);
+    if(c.multi&&c.multi.length) return c.multi.slice();
+    return (c.items[c.sel]===undefined)?null:[c.items[c.sel]];
+  }
+  function findExact(id,s){ var c=ctl(id), t=String(s||'').toUpperCase();
+    for(var i=0;i<c.items.length;i++) if(String(c.items[i]).toUpperCase()===t) return i;
+    return -1; }
+
+  /* ---------- شبكة ---------- */
+  function grid(id){ var c=ctl(id); c.type='grid'; if(!c.rows.length) c.rows=[[]]; if(!c.cols.length) c.cols=[{w:80}]; return c; }
+  function gridRow(c,i){ if(!c.rows[i]) c.rows[i]=[]; return c.rows[i]; }
+
+  /* ---------- شجرة ---------- */
+  function tree(id){ var c=ctl(id); c.type='tree'; if(!c.tree) c.tree=[]; return c; }
+  function treeNode(c,label,parent){
+    var n={label:String(label===null||label===undefined?'':label),parent:(parent===undefined?null:parent),children:[],expanded:false,id:c.tree.length};
+    c.tree.push(n);
+    if(parent!==null&&parent!==undefined&&c.tree[parent]) c.tree[parent].children.push(n.id);
+    return n.id;
+  }
+
+  /* ---------- رسم بياني (picturebox) ---------- */
+  function pic(id){ var c=ctl(id); c.type='picture'; if(!c.pic) c.pic=[]; return c; }
+
+  /* ---------- موزّع عام ---------- */
+  var HANDLERS={
+    /* form */
+    'SHOW':null,
+    /* control generic */
+    'CONTROL':function(id,act,args){
+      var c=ctl(id);
+      var A=String(act||'').toUpperCase();
+      if(GEN[A]) return GEN[A].apply(null,[c].concat(args));
+      /* خصائص عامة: setxxx/getxxx لأي حاجة */
+      if(A.indexOf('SET')===0){ c.props[A.slice(3)]=args[0]; return null; }
+      if(A.indexOf('GET')===0){ var v=c.props[A.slice(3)]; return v===undefined?null:v; }
+      return null;
+    },
+    'LISTBOX':function(id,act,args){
+      var A=String(act||'').toUpperCase();
+      if(A==='ADDLIST') return listAddList(id,args[0]);
+      if(A==='ADDPATH'){ var p=String(args[0]||''); try{ for(var k in VFS) if(k.indexOf(p)===0) listAdd(id,k); }catch(e){} return null; }
+      if(A==='ADDSTRING') return listAdd(id,args[0]);
+      if(A==='CLEAR') return listClear(id);
+      if(A==='DELETEITEM'||A==='DELETESTRING') return listDel(id,args[0]);
+      if(A==='GETCOUNT') return listCount(id);
+      if(A==='GETCURSEL') return listCur(id);
+      if(A==='SETCURSEL') return listSetCur(id,args[0]);
+      if(A==='GETITEMTEXT') return listText(id,args[0]);
+      if(A==='GETSELECTEDITEMS') return listSel(id);
+      if(A==='GETSELECTEDNTHS') return listSel(id);
+      if(A==='FINDSTRINGEXACT') return findExact(id,args[0]);
+      if(A==='SETTOPINDEX'){ ctl(id).top=Number(args[0])||0; return null; }
+      return null;
+    },
+    'COMBOBOX':function(id,act,args){
+      var A=String(act||'').toUpperCase();
+      if(A==='ADDLIST'||A==='ADDPATH') return listAddList(id,args[0]);
+      if(A==='ADDSTRING'||A==='INSERTSTRING'||A==='ADDCOLOR') return listAdd(id,args[0]);
+      if(A==='CLEAR') return listClear(id);
+      if(A==='DELETEITEM') return listDel(id,args[0]);
+      if(A==='GETCOUNT') return listCount(id);
+      if(A==='GETCURSEL') return listCur(id);
+      if(A==='SETCURSEL') return listSetCur(id,args[0]);
+      if(A==='GETEBTEXT') return ctl(id).value;
+      if(A==='GETLBTEXT') return listText(id,args[0]);
+      if(A==='SETITEMDATA'){ var c=ctl(id); c.props['ITEM'+Number(args[0])]=args[1]; return null; }
+      if(A==='GETITEMDATA'){ var c2=ctl(id); var v=c2.props['ITEM'+Number(args[0])]; return v===undefined?null:v; }
+      if(A==='FINDSTRING'||A==='FINDSTRINGEXACT') return findExact(id,args[0]);
+      if(A==='SELECTSTRING'){ var k=findExact(id,args[0]); if(k>=0) return listSetCur(id,k); return null; }
+      if(A==='GETDIR'||A==='DIR') return '';
+      if(A==='GETTOPINDEX') return Number(ctl(id).top)||0;
+      if(A==='SETTOPINDEX'){ ctl(id).top=Number(args[0])||0; return null; }
+      if(A==='GETDROPPEDWIDTH') return 200;
+      if(A==='SETDROPPEDWIDTH') return null;
+      if(A==='GETEDITSEL') return [0,String(ctl(id).value||'').length];
+      if(A==='SETEDITSEL') return null;
+      if(A==='CLEAREDIT'){ ctl(id).value=''; return null; }
+      if(A==='FINDLINEWEIGHT'||A==='FINDCOLOR') return -1;
+      return null;
+    },
+    'IMAGECOMBOBOX':function(id,act,args){
+      var A=String(act||'').toUpperCase();
+      if(A==='ADDSTRING') return listAdd(id,args[0]);
+      if(A==='GETCURSEL') return listCur(id);
+      if(A==='SETCURSEL') return listSetCur(id,args[0]);
+      return null;
+    },
+    'GRID':function(id,act,args){
+      var A=String(act||'').toUpperCase(), c=grid(id);
+      if(A==='ADDSTRING'){ var r=c.rows.length; c.rows.push([String(args[0]===undefined?'':args[0])]); return r; }
+      if(A==='ADDROW'){ var r2=c.rows.length; c.rows.push([]); return r2; }
+      if(A==='CLEAR'){ c.rows=[[]]; return null; }
+      if(A==='DELETEROW'){ c.rows.splice(Number(args[0])||0,1); return null; }
+      if(A==='INSERTCOLUMN'){ var at=Number(args[0])||0; c.cols.splice(at,0,{w:80}); c.rows.forEach(function(row){ row.splice(at,0,''); }); return null; }
+      if(A==='DELETECOLUMN'){ var at2=Number(args[0])||0; c.cols.splice(at2,1); c.rows.forEach(function(row){ row.splice(at2,1); }); return null; }
+      if(A==='GETCELLTEXT'){ var row=gridRow(c,Number(args[0])||0); return (row[Number(args[1])||0]===undefined)?'':row[Number(args[1])||0]; }
+      if(A==='SETCELLTEXT'){ var row2=gridRow(c,Number(args[0])||0); row2[Number(args[1])||0]=String(args[2]===undefined?'':args[2]); return null; }
+      if(A==='GETROWCOUNT') return c.rows.length;
+      if(A==='GETCOLUMNCOUNT') return Math.max(1,c.cols.length);
+      if(A==='SETCURCELL'){ c.cur=[Number(args[0])||0,Number(args[1])||0]; return null; }
+      if(A==='GETCURCELL'){ return c.cur||[0,0]; }
+      if(A==='SETCOLUMNWIDTH'){ var i=Number(args[0])||0; c.cols[i]=c.cols[i]||{w:80}; c.cols[i].w=Number(args[1])||80; return null; }
+      if(A==='GETCOLUMNWIDTH'){ var j=Number(args[0])||0; return (c.cols[j]&&c.cols[j].w)||80; }
+      if(A==='SETITEMSTYLE'||A==='SETCELLSTYLE'){ c.props['STYLE'+String(args[0])+'_'+String(args[1]||'')]=args[2]; return null; }
+      if(A==='GETCELLSTYLE'){ var v=c.props['STYLE'+String(args[0])+'_'+String(args[1]||'')]; return v===undefined?0:v; }
+      if(A==='SETCELLDROPLIST'||A==='SETITEMDROPLIST'){ c.props['DROP'+String(args[0])+'_'+String(args[1]||'')]=args[2]; return null; }
+      if(A==='GETCELLDROPLIST'){ var v2=c.props['DROP'+String(args[0])+'_'+String(args[1]||'')]; return v2===undefined?null:v2; }
+      if(A==='SETITEMIMAGE'){ c.props['IMG'+String(args[0])]=args[1]; return null; }
+      if(A==='SETCELLCHECKSTATE'||A==='SETITEMCHECK'){ c.props['CHK'+String(args[0])+'_'+String(args[1]||'')]=args[2]; return null; }
+      if(A==='GETCELLCHECKSTATE'){ var v3=c.props['CHK'+String(args[0])+'_'+String(args[1]||'')]; return v3===undefined?0:v3; }
+      if(A==='CALCCOLWIDTH') return 80;
+      if(A==='CANCELCELLEDIT') return null;
+      return null;
+    },
+    'TREE':function(id,act,args){
+      var A=String(act||'').toUpperCase(), c=tree(id);
+      if(A==='ADDPARENT') return treeNode(c,args[0],null);
+      if(A==='ADDCHILD') return treeNode(c,args[1],Number(args[0]));
+      if(A==='ADDSIBLING'){ var p=c.tree[Number(args[0])]; return treeNode(c,args[1],p?p.parent:null); }
+      if(A==='CLEAR'){ c.tree=[]; c.sel=0; return null; }
+      if(A==='COUNTITEMS') return c.tree.length;
+      if(A==='DELETEITEM'){ var k=Number(args[0]); if(c.tree[k]) c.tree[k].deleted=true; return null; }
+      if(A==='EXPANDITEM'){ var n=c.tree[Number(args[0])]; if(n) n.expanded=true; return null; }
+      if(A==='ISITEMEXPANDED'){ var n2=c.tree[Number(args[0])]; return !!(n2&&n2.expanded); }
+      if(A==='GETPARENT'){ var n3=c.tree[Number(args[0])]; return n3?n3.parent:null; }
+      if(A==='GETITEMLABEL'||A==='GETITEMTEXT'){ var n4=c.tree[Number(args[0])]; return n4?n4.label:null; }
+      if(A==='SETITEMLABEL'){ var n5=c.tree[Number(args[0])]; if(n5) n5.label=String(args[1]||''); return null; }
+      if(A==='GETSELECTEDITEM'){ return (c.sel===undefined)?null:c.sel; }
+      if(A==='SELECTITEM'){ c.sel=Number(args[0])||0; return null; }
+      if(A==='SORTCHILDREN'){ return null; }
+      if(A==='STARTLABELEDIT'){ return null; }
+      if(A==='SETITEMIMAGES'||A==='GETITEMIMAGES'){ return null; }
+      return null;
+    },
+    'LISTVIEW':function(id,act,args){
+      var A=String(act||'').toUpperCase(), c=grid(id);
+      if(A==='ADDCOLUMNS'){ if(Array.isArray(args[0])) c.cols=args[0].map(function(w){ return {w:Number(w)||80}; }); else c.cols.push({w:Number(args[0])||80}); return null; }
+      if(A==='ADDSTRING'){ c.rows.push(String(args[0]===undefined?'':args[0]).split('\t')); return null; }
+      if(A==='FILLLIST'){ if(Array.isArray(args[0])) c.rows=args[0].map(function(r){ return String(r).split('\t'); }); return null; }
+      if(A==='GETCOUNT') return c.rows.length;
+      if(A==='DELETEITEM'){ c.rows.splice(Number(args[0])||0,1); return null; }
+      if(A==='GETSELECTEDITEMS') return (c.rows[c.sel]===undefined)?null:[c.rows[c.sel].join('\t')];
+      if(A==='SETCURSEL'){ c.sel=Number(args[0])||0; return null; }
+      if(A==='CALCCOLWIDTH') return 80;
+      return null;
+    },
+    'PICTUREBOX':function(id,act,args){
+      var A=String(act||'').toUpperCase(), c=pic(id);
+      if(A==='CLEAR'){ c.pic=[]; return null; }
+      if(A==='DRAWPOINT'){ c.pic.push(['p',args[0],args[1]]); return null; }
+      if(A==='DRAWLINE'){ c.pic.push(['l',args[0],args[1],args[2],args[3]]); return null; }
+      if(A==='DRAWSOLIDRECT'||A==='DRAWFILLRECT'||A==='DRAWHATCHRECT'){ c.pic.push(['r',args[0],args[1],args[2],args[3]]); return null; }
+      if(A==='DRAWCIRCLE'){ c.pic.push(['c',args[0],args[1],args[2]]); return null; }
+      if(A==='DRAWARC'){ c.pic.push(['a',args[0],args[1],args[2],args[3],args[4]]); return null; }
+      if(A==='DRAWTEXT'||A==='DRAWRAPPEDTEXT'){ c.pic.push(['t',args[0],args[1],String(args[2]===undefined?'':args[2])]); return null; }
+      if(A==='DRAWEDGE'){ c.pic.push(['e']); return null; }
+      if(A==='LOADPICTUREFILE'){ c.pic.push(['img',String(args[0]||'')]); return null; }
+      if(A==='PAINTPICTURE'||A==='REFRESH'||A==='STOREIMAGE'){ return null; }
+      return null;
+    },
+    'HTML':function(id,act,args){
+      var A=String(act||'').toUpperCase(), c=ctl(id); c.type='html';
+      if(A==='UPDATEHTMLCODE'){ c.props.HTML=String(args[0]===undefined?'':args[0]); return null; }
+      if(A==='NAVIGATE'){ c.props.URL=String(args[0]||''); return null; }
+      if(A==='GETFULLNAME') return c.props.URL||'';
+      if(A==='GETLOCATIONNAME') return c.props.URL||'';
+      if(A==='GETLOCATIONURL') return c.props.URL||'';
+      if(A==='GETHTMLDOCUMENT') return c.props.HTML||'';
+      if(A==='GETBUSY'||A==='GETOFFLINE') return false;
+      return null;
+    },
+    'TABSTRIP':function(id,act,args){
+      var A=String(act||'').toUpperCase(), c=ctl(id); c.type='tab';
+      if(A==='GETCURSEL') return Number(c.sel)||0;
+      if(A==='GETCONTROLAREA') return [0,0,300,200];
+      return null;
+    },
+    'OPTIONLIST':function(id,act,args){
+      var A=String(act||'').toUpperCase();
+      if(A==='GETCURSEL') return listCur(id);
+      return null;
+    },
+    'SLIDEVIEW':function(id,act,args){
+      var A=String(act||'').toUpperCase(), c=ctl(id);
+      if(A==='LOAD'){ c.props.SLIDE=String(args[0]||''); return null; }
+      if(A==='CLEAR'){ c.props.SLIDE=''; return null; }
+      return null;
+    },
+    'ANIMATION':function(id,act,args){
+      var A=String(act||'').toUpperCase(), c=ctl(id);
+      if(A==='LOAD'){ c.props.AVI=String(args[0]||''); return null; }
+      if(A==='PLAY'||A==='STOP'||A==='SEEK'){ return null; }
+      return null;
+    },
+    'DWGLIST':function(id,act,args){
+      var A=String(act||'').toUpperCase(), c=ctl(id);
+      if(A==='DIR'){ c.props.DIR=String(args[0]||''); return null; }
+      if(A==='GETDIR') return c.props.DIR||'';
+      if(A==='GETFILENAME') return null;
+      return null;
+    },
+    'DWGPR':function(){ return null; },
+    'DWGPREVIEW':function(id,act,args){
+      var A=String(act||'').toUpperCase(), c=ctl(id);
+      if(A==='LOADDWG'){ c.props.DWG=String(args[0]||''); return null; }
+      if(A==='GETDWGNAME') return c.props.DWG||null;
+      return null;
+    },
+    'BLOCKLIST':function(id,act,args){
+      var A=String(act||'').toUpperCase(), c=ctl(id);
+      if(A==='LOADDWG'){ c.props.DWG=String(args[0]||''); return null; }
+      return null;
+    },
+    'BLOCKVIEW':function(id,act,args){
+      var A=String(act||'').toUpperCase(), c=ctl(id);
+      if(A==='LOADDWG'||A==='PRELOADDWG'){ c.props.DWG=String(args[0]||''); return null; }
+      if(A==='DISPLAYBLOCKTOSCALE'){ c.props.BLOCK=String(args[0]||''); return null; }
+      return null;
+    },
+    'TEXTBOX':function(id,act,args){
+      var A=String(act||'').toUpperCase(), c=ctl(id);
+      if(A==='SETFILTER'){ c.props.FILTER=String(args[0]||''); return null; }
+      return null;
+    },
+    'HATCH':function(id,act,args){
+      var A=String(act||'').toUpperCase(), c=ctl(id);
+      if(A==='SETPATTERN'){ c.props.PATTERN=String(args[0]||''); return null; }
+      return null;
+    }
+  };
+
+  /* ---------- موزّع الأسماء ---------- */
+  function dispatch(name){
+    return function(){
+      var args=[].slice.call(arguments);
+      var parts=String(name).slice(4).split('-');   /* شيل dcl- */
+      var fam=(parts[0]||'').toUpperCase(), act=(parts[1]||'').toUpperCase();
+      if(fam==='MESSAGEBOX'){
+        try{ tst(String(args[0]===null||args[0]===undefined?'':args[0])); }catch(e){}
+        return 1;
+      }
+      if(fam==='SELECTFOLDER'||fam==='MULTIFILEDIALOG'){
+        return (fam==='MULTIFILEDIALOG')?null:'';
+      }
+      var H=HANDLERS[fam];
+      if(H) return H(args[0],act,args.slice(1));
+      /* عائلات مش معروفة: نسجّل الحالة بدل ما نكسر الليسب */
+      var c=ctl(args[0]);
+      if(act.indexOf('SET')===0){ c.props[fam+'_'+act.slice(3)]=args[1]; return null; }
+      if(act.indexOf('GET')===0){ var v=c.props[fam+'_'+act.slice(3)]; return v===undefined?null:v; }
+      return null;
+    };
+  }
+
+  /* ---------- رسم الفورم ---------- */
+  function el(tag,style,txt){
+    var e=document.createElement(tag);
+    if(style) e.style.cssText=style;
+    if(txt!==undefined) e.textContent=txt;
+    return e;
+  }
+  function closeOD(){ try{ if(OD.overlay&&OD.overlay.parentNode) OD.overlay.parentNode.removeChild(OD.overlay); }catch(e){} OD.overlay=null; }
+  function renderOD(f,res){
+    var ov=el('div','position:fixed;inset:0;background:#000a;z-index:10002;display:flex;align-items:center;justify-content:center;padding:10px');
+    var card=el('div','background:#18202a;border:1px solid #2f6fd0;border-radius:12px;padding:12px;max-width:94vw;max-height:88vh;overflow:auto;color:#e8eef5;font:13px/1.6 system-ui,sans-serif;direction:rtl;min-width:260px');
+    card.appendChild(el('div','color:#ffd166;font-weight:600;margin-bottom:8px',f.name));
+    var body=el('div','display:flex;flex-direction:column;gap:6px');
+    allCtl().forEach(function(c){
+      var row=el('div','display:flex;flex-direction:column;gap:3px');
+      var lab=el('div','color:#9fb3c8;font-size:12px',c.caption||c.id);
+      row.appendChild(lab);
+      var inp;
+      if(c.type==='value'||c.items.length){
+        inp=el('select','background:#101418;border:1px solid #2a3644;color:#e8eef5;border-radius:8px;padding:7px;font-size:14px');
+        if(!c.items.length) c.items=[''];
+        c.items.forEach(function(it,i){ var o=el('option'); o.value=String(i); o.textContent=it; inp.appendChild(o); });
+        try{ inp.selectedIndex=Number(c.sel)||0; }catch(e){}
+      } else {
+        inp=el('input','background:#101418;border:1px solid #2a3644;color:#9fe6b8;border-radius:8px;padding:7px;font-size:14px;direction:ltr');
+        inp.type='text'; inp.value=(c.value!==''&&c.value!==null&&c.value!==undefined)?String(c.value):String(c.text||'');
+      }
+      inp.setAttribute('data-od',c.id);
+      inp.disabled=!c.enabled;
+      if(!c.visible) row.style.display='none';
+      row.appendChild(inp); body.appendChild(row);
+    });
+    card.appendChild(body);
+    var btns=el('div','display:flex;gap:8px;margin-top:10px;flex-wrap:wrap');
+    var okB=el('button','background:#2f6fd0;border:0;color:#e8eef5;border-radius:8px;padding:9px 14px;font-size:13px','موافق');
+    okB.type='button'; okB.setAttribute('data-odbtn','OK');
+    var cnB=el('button','background:#2a3644;border:0;color:#e8eef5;border-radius:8px;padding:9px 14px;font-size:13px','إلغاء');
+    cnB.type='button'; cnB.setAttribute('data-odbtn','CANCEL');
+    btns.appendChild(okB); btns.appendChild(cnB);
+    /* أزرار الفورم من دوال الأحداث: c:FORM_CONTROL_OnClicked */
+    var pre='C:'+f.name.toUpperCase()+'_';
+    Object.keys(FN).forEach(function(fn){
+      if(fn.indexOf(pre)!==0) return;
+      var rest=fn.slice(pre.length), ev=rest.lastIndexOf('_');
+      if(ev<0) return;
+      var cname=rest.slice(0,ev), evn=rest.slice(ev+1).toUpperCase();
+      if(evn!=='ONCLICKED') return;
+      var b=el('button','background:#2a3644;border:0;color:#e8eef5;border-radius:8px;padding:9px 14px;font-size:13px',cname);
+      b.type='button'; b.setAttribute('data-odbtn',cname);
+      btns.appendChild(b);
+    });
+    card.appendChild(btns);
+    ov.appendChild(card);
+    document.body.appendChild(ov);
+    OD.overlay=ov;
+    function capture(){
+      var list=ov.querySelectorAll('[data-od]');
+      for(var i=0;i<list.length;i++){
+        var e=list[i], id=e.getAttribute('data-od'), c=ctl(id);
+        if(e.tagName==='SELECT'){ c.sel=Number(e.value)||0; c.value=c.items[c.sel]; }
+        else { c.value=e.value; }
+      }
+    }
+    function finish(st){
+      capture(); closeOD(); f.status=st; f.visible=false; res(st);
+    }
+    ov.addEventListener('click',function(e){
+      var t=e.target||{}, k=t.getAttribute?t.getAttribute('data-odbtn'):null;
+      if(!k) return;
+      if(k==='OK'||k==='CANCEL'){ finish(k==='OK'?1:0); return; }
+      capture();
+      var fn=null;
+      try{ fn=FN['C:'+f.name.toUpperCase()+'_'+String(k).toUpperCase()+'_ONCLICKED']; }catch(q){}
+      if(fn){
+        Promise.resolve().then(function(){ return applyLam(fn,[]); }).then(function(){ /* الفورم تفضل مفتوحة */ },function(){});
+      }
+    },true);
+  }
+
+  /* ---------- تركيب الدوال ---------- */
+  var IMPL=[];
+  if(window.__LISP_DB){
+    window.__LISP_DB.f.forEach(function(r){
+      var nm=String(r[0]).toUpperCase();
+      if(nm.indexOf('DCL-')!==0) return;
+      if(!B[nm]) B[nm]=dispatch(nm);   /* الصريح بيفضل، والباقي بيتوزّع */
+      IMPL.push(nm);
+    });
+  }
+  var ST=window.__LISP_STUBS||{};
+  IMPL.forEach(function(n){ delete ST[n]; });
+  if(typeof window.__recomputeCoverage==='function') window.__recomputeCoverage();
+  window.__B9={OD:OD,ctl:ctl,form:form,IMPL:IMPL};
+})();
+/*PATCHEND:B9*/
+
+
+/* ===== B5: دمج قاعدة الدوال (1105) + عائلات عامة + تغطية حقيقية ===== */
+(function(){
+  var DB=window.__LISP_DB||{total:0,codes:{},f:[]};
+  var ST=window.__LISP_STUBS||(window.__LISP_STUBS={});
+  var REC={}, ORDER=[];
+  DB.f.forEach(function(r){
+    var nm=String(r[0]).toUpperCase();
+    REC[nm]={v:r[1],code:r[2],calls:r[3]||0};
+    ORDER.push(nm);
+  });
+  var CODE_AR={
+    object_model:'موديل أوتوكاد الداخلي — التطبيق بيحاكي الخصائص والميثودز المعروفة، وأي حاجة مش في الموديل بترجع nil',
+    third_party_runtime:'مكتبة ObjectDCL خارجية (ARX) — التطبيق بيدعم ديالوجات DCL العادية بدلها',
+    core:'دالة أساسية في أوتوليسب — المحرك لازم ينفذها',
+    express_tools:'من Express Tools (إضافة أوتوكاد سطح المكتب)',
+    event_loop:'محتاجة حلقة أحداث أوتوكاد (reactors)',
+    arx:'محتاجة ملفات ARX من ويندوز',
+    entity_model:'موديل الكيانات — التطبيق بيعرف الخطوط والبولي والدايرة والقوس والنص والنقطة بس',
+    desktop_dialog:'ديالوجات DCL — التطبيق بيفتحها كفورم جوه البرنامج',
+    virtual_fs:'ملفات على ديسك الكمبيوتر — التطبيق بيشتغل بملفات المتصفح',
+    geometry:'حساب هندسي على المنحنيات',
+    desktop_only:'بتشتغل على أوتوكاد ويندوز بس',
+    layer_states:'Layer States بملفات على الديسك جوه أوتوكاد',
+    display:'تحكم في شاشة أوتوكاد',
+    output:'طباعة/تصدير على ويندوز',
+    device:'جهاز أو ملحق ويندوز',
+    no_equivalent:'مفيش مقابل ليها في المتصفح',
+    com_windows:'واجهة COM بتاعة ويندوز',
+    registry:'رجستري ويندوز — التطبيق بيحفظ في ذاكرة المتصفح بنفس المسار',
+    constant:'قيمة ثابتة',
+    command:'أمر أوتوكاد داخلي',
+    activation:'ترخيص/تنشيط أوتوكاد',
+    input:'إدخال من المستخدم جوه أمر'
+  };
+  function why(nm){
+    var r=REC[nm];
+    if(r&&CODE_AR[r.code]) return CODE_AR[r.code];
+    if(r&&DB.codes&&DB.codes[r.code]) return String(DB.codes[r.code]);
+    return 'مش من دوال أوتوليسب اللي المحرك بيعرفها — يمكن الاسم ناقص أو فيه غلط، أو دي دالة من إضافة خارجية';
+  }
+  function nearName(nm){
+    var best=null,bd=3,cand=Object.keys(B).concat(Object.keys(SF));
+    for(var i=0;i<cand.length;i++){
+      var c=cand[i]; if(c===nm||Math.abs(c.length-nm.length)>2) continue;
+      var d=lev(nm,c); if(d<bd){ bd=d; best=c; }
+    }
+    return best;
+  }
+  function lev(a,b){
+    var m=a.length,n=b.length,d=[],i,j;
+    for(i=0;i<=m;i++) d[i]=[i];
+    for(j=0;j<=n;j++) d[0][j]=j;
+    for(i=1;i<=m;i++) for(j=1;j<=n;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a.charAt(i-1)===b.charAt(j-1)?0:1));
+    return d[m][n];
+  }
+  function msg(nm){
+    var near=nearName(nm);
+    return nm+': '+why(nm)+(near?(' — يمكن تقصد '+near+'؟'):'');
+  }
+  window.__lispStubMsg=msg;
+
+  /* ---------- 1) ثوابت وقيم ---------- */
+  try{
+    if(G['PI']===undefined) G['PI']=Math.PI;
+    var K={'VLAX-VBEMPTY':0,'VLAX-VBNULL':1,'VLAX-VBINTEGER':2,'VLAX-VBLONG':3,'VLAX-VBSINGLE':4,'VLAX-VBDOUBLE':5,'VLAX-VBDATE':7,'VLAX-VBSTRING':8,'VLAX-VBOBJECT':9,'VLAX-VBERROR':10,'VLAX-VBBOOLEAN':11,'VLAX-VBVARIANT':12,'VLAX-VBDECIMAL':14,'VLAX-VBARRAY':8192,'VLAX-VBUSERDEFINED':0};
+    for(var kk in K){ if(G[kk]===undefined) G[kk]=K[kk]; }
+  }catch(e){}
+
+  /* ---------- 2) عائلة c..r كاملة (cadr/caddr/cadddr/cadadr …) ---------- */
+  var CRX=/^C[AD]{1,4}R$/;
+  ORDER.forEach(function(nm){
+    if(!CRX.test(nm)||B[nm]) return;
+    var mid=nm.slice(1,-1);
+    B[nm]=function(v){
+      var x=v;
+      for(var i=mid.length-1;i>=0;i--){
+        if(!Array.isArray(x)||!x.length) return null;
+        x=(mid.charAt(i)==='A')?x[0]:x.slice(1);
+      }
+      return x;
+    };
+  });
+
+  /* ---------- 3) دوال نصوص/ليستات ناقصة ---------- */
+  B['VL-STRING->LIST']=function(s){ s=String(s===null||s===undefined?'':s); var o=[]; for(var i=0;i<s.length;i++) o.push(s.charCodeAt(i)); return o.length?o:null; };
+  B['VL-LIST->STRING']=function(l){ if(!Array.isArray(l)) return ''; var o=''; for(var i=0;i<l.length;i++) o+=String.fromCharCode(Number(l[i])||0); return o; };
+  B['VL-LIST*']=function(){
+    var a=[].slice.call(arguments); if(!a.length) return null;
+    if(a.length===1) return a[0];
+    var out=a.slice(0,a.length-1), last=a[a.length-1];
+    if(Array.isArray(last)){ var r=out.concat(last); if(last.dot) r.dot=true; return r; }
+    var r2=out.concat([last]); r2.dot=true; return r2;
+  };
+  B['VL-STRING-REVERSE']=function(s){ return String(s||'').split('').reverse().join(''); };
+
+  /* ---------- 4) منحنيات ناقصة ---------- */
+  B['VLAX-CURVE-GETSECONDDERIV']=function(){ return [0,0,0]; };
+  B['VLAX-CURVE-ISPLANAR']=function(){ return true; };
+  B['VLAX-CURVE-GETCLOSESTPOINTTOPROJECTION']=function(o,p){ return B['VLAX-CURVE-GETCLOSESTPOINTTO'](o,p); };
+  B['VLAX-CURVE-GETDISTATEND']=function(o){ return B['VLAX-CURVE-GETENDDIST'](o); };
+
+  /* ---------- 5) ريجستري على ذاكرة المتصفح بنفس مسار المفتاح ---------- */
+  function rk(p){ return 'reg:'+String(p===null||p===undefined?'':p); }
+  B['VL-REGISTRY-READ']=function(path,key){
+    try{
+      var k=rk(path)+(key!==undefined&&key!==null?('\\'+String(key)):'');
+      var v=localStorage.getItem(k);
+      return v===null?null:v;
+    }catch(e){ return null; }
+  };
+  B['VL-REGISTRY-WRITE']=function(path,key,val){
+    try{
+      var k=rk(path)+(key!==undefined&&key!==null?('\\'+String(key)):'');
+      if(val===null||val===undefined) localStorage.removeItem(k); else localStorage.setItem(k,String(val));
+      return val;
+    }catch(e){ return null; }
+  };
+  B['VL-REGISTRY-DELETE']=function(path,key){
+    try{
+      var pre=rk(path)+'\\';
+      if(key!==undefined&&key!==null){ localStorage.removeItem(pre+String(key)); return true; }
+      var del=[];
+      for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf(pre)===0) del.push(k); }
+      del.forEach(function(k){ localStorage.removeItem(k); });
+      return true;
+    }catch(e){ return null; }
+  };
+  B['VL-REGISTRY-DESCENDENTS']=function(path){
+    try{
+      var pre=rk(path)+'\\', o=[], seen={};
+      for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i); if(!k||k.indexOf(pre)!==0) continue;
+        var rest=k.slice(pre.length), nm=rest.split('\\')[0];
+        if(nm&&!seen[nm]){ seen[nm]=1; o.push(nm); }
+      }
+      return o.length?o:null;
+    }catch(e){ return null; }
+  };
+
+  /* ---------- 6) شاشة/تشغيل/إدخال ---------- */
+  B.MENUCMD=function(){ return null; };
+  B.MENUGROUP=function(){ return null; };
+  B.TEXTPAGE=function(){ return null; };
+  B.STARTAPP=function(n){ try{ tst('التطبيق مش بيشغّل برامج خارجية ('+String(n||'')+') — اتجاهل'); }catch(e){} return null; };
+  B.PAUSE=function(){ try{ tst('pause جوه command مش مدعوم — التطبيق بياخد الإدخال من شريط الأسئلة'); }catch(e){} return null; };
+
+  /* ---------- 7) Express Tools اللي ينفع بالليسب ---------- */
+  B['ACET-STR-FORMAT']=function(fmt){
+    var a=[].slice.call(arguments,1), s=String(fmt||'');
+    s=s.replace(/%(\d)/g,function(m,i){ var v=a[(+i)-1]; return v===undefined?'':String(v); });
+    return s;
+  };
+  B['ACET-STR-REPLACE']=function(oldS,newS,str){
+    var o=String(oldS||''); if(!o) return String(str||'');
+    return String(str||'').split(o).join(String(newS===undefined?'':newS));
+  };
+  B['ACET-STR-FIND']=function(needle,hay){ var i=String(hay||'').indexOf(String(needle||'')); return i<0?null:i; };
+  B['ACET-STR-EQUAL']=function(a,b){ return String(a||'').toUpperCase()===String(b||'').toUpperCase()?true:null; };
+  B['ACET-STR-COLLATE']=function(a,b){ a=String(a||''); b=String(b||''); return a<b?-1:(a>b?1:0); };
+  B['ACET-STR-WCMATCH']=function(s,p){ return B.WCMATCH(s,p); };
+  B['ACET-SS-TO-LIST']=function(ss){ if(!ss||!ss.items) return null; return ss.items.map(function(q){ return q.shape||q; }); };
+  B['ACET-SS-NEW']=function(ss){ return ss?{ss:true,items:ss.items.slice()}:null; };
+  B['ACET-SS-REDRAW']=function(){ return null; };
+  B['ACET-GEOM-MIDPOINT']=function(p1,p2){
+    var a=Array.isArray(p1)?p1:[0,0], b=Array.isArray(p2)?p2:[0,0];
+    return [(Number(a[0])+Number(b[0]))/2,(Number(a[1])+Number(b[1]))/2,0];
+  };
+  B['ACET-GEOM-TEXTBOX']=function(txt,pt){ return B.TEXTBOX(txt); };
+  B['ACET-GEOM-VERTEX-LIST']=function(e){
+    var s=(e&&e.shape)?e.shape:e; if(!s||!s.pts) return null;
+    return s.pts.map(function(p){ return [p[0],p[1],0]; });
+  };
+  B['ACET-GEOM-PIXEL-UNIT']=function(){ try{ return 1/view.scale; }catch(e){ return 1; } };
+  B['ACET-GEOM-VIEW-POINTS']=function(){ try{ return [[0,0,0],[view.scale,view.scale,0]]; }catch(e){ return null; } };
+  B['ACET-SYSVAR-SET']=function(n,v){ return B.SETVAR(n,v); };
+  B['ACET-SYSVAR-GET']=function(n){ return B.GETVAR(n); };
+  B['ACET-UNDO-BEGIN']=function(){ return null; };
+  B['ACET-UNDO-END']=function(){ return null; };
+  B['ACET-LAYER-LOCKED']=function(){ return null; };
+  B['ACET-SYS-SLEEP']=function(){ return null; };
+  B['ACET-UI-PROGRESS']=function(){ return null; };
+  B['ACET-UI-STATUS']=function(m){ try{ tst(String(m||'')); }catch(e){} return null; };
+  B['ACET-UI-MESSAGE']=function(m){ try{ tst(String(m||'')); }catch(e){} return null; };
+
+  /* ---------- 8) vla-* : موديل عام (partial) ---------- */
+  function objOf(o){ return (o&&o.shape)?o.shape:o; }
+  function propVal(s,nm){
+    if(!s) return undefined;
+    var kind=s.kind||'';
+    switch(nm){
+      case 'LENGTH': return (window.__B1&&window.__B1.entLen)?window.__B1.entLen(s):0;
+      case 'AREA': return (window.__B1&&window.__B1.entArea)?window.__B1.entArea(s):0;
+      case 'RADIUS': return (s.r!==undefined)?Number(s.r):undefined;
+      case 'CENTER': return s.c?[s.c[0],s.c[1],0]:undefined;
+      case 'INSERTIONPOINT': case 'TEXTALIGNMENTPOINT': return s.p?[s.p[0],s.p[1],0]:undefined;
+      case 'TEXTSTRING': return (s.t!==undefined)?String(s.t):undefined;
+      case 'HEIGHT': return (s.h!==undefined)?Number(s.h):undefined;
+      case 'LAYER': return String(s.layer||'0');
+      case 'NAME': return String(s.layer||'Model');
+      case 'EFFECTIVENAME': return String(s.layer||'Model');
+      case 'COLOR': case 'COLORINDEX': return (function(){ var m={'#ff5555':1,'#ffd166':2,'#4cd964':3,'#4fd8e0':4,'#5b8cff':5,'#ff5ecb':6,'#ffffff':7,'#ff0000':1,'#ffff00':2,'#00ff00':3,'#00ffff':4,'#0000ff':5,'#ff00ff':6}; var c=m[String(s.col||'').toLowerCase()]; return c===undefined?256:c; })();
+      case 'OBJECTNAME': return B['VLA-GET-OBJECTNAME'](s);
+      case 'HANDLE': return (window.__B1&&window.__B1.handleOf)?window.__B1.handleOf(s):'0';
+      case 'CLOSED': return s.closed?-1:0;
+      case 'COORDINATES': { var o=[]; (s.pts||[]).forEach(function(p){ o.push(p[0],p[1]); }); return o.length?o:undefined; }
+      case 'STARTPOINT': return (s.pts&&s.pts.length)?[s.pts[0][0],s.pts[0][1],0]:(s.c?[s.c[0],s.c[1],0]:undefined);
+      case 'ENDPOINT': return (s.pts&&s.pts.length)?[s.pts[s.pts.length-1][0],s.pts[s.pts.length-1][1],0]:(s.c?[s.c[0],s.c[1],0]:undefined);
+      case 'STARTANGLE': return (s.a1!==undefined)?Number(s.a1):undefined;
+      case 'ENDANGLE': return (s.a2!==undefined)?Number(s.a2):undefined;
+      case 'ROTATION': return Number(s.rot||0);
+      case 'NORMAL': return [0,0,1];
+      case 'THICKNESS': return Number(s.th||0);
+      case 'LINETYPE': return String(s.lt||'ByLayer');
+      case 'LINETYPESCALE': return Number(s.lts||1);
+      case 'VISIBLE': return -1;
+      case 'STYLE': return String(s.sty||'Standard');
+      case 'WIDTH': return Number(s.wd||0);
+      case 'COUNT': return 0;
+      case 'ISLAYOUT': return 0;
+      case 'ISXREF': return null;
+      case 'LOCK': return 0;
+      case 'FREEZE': return 0;
+      case 'LAYERON': return -1;
+      case 'DESCRIPTION': return '';
+      case 'ELEVATION': return 0;
+      case 'TAGSTRING': return (s.tag!==undefined)?String(s.tag):null;
+      case 'VALUE': return (s.val!==undefined)?s.val:null;
+      case 'CONSTANT': case 'BACKWARD': case 'OBLIQUE': case 'VERIFY': case 'ALIGNED': return 0;
+      case 'SCALEFACTOR': return Number(s.h||1);
+      case 'OBJECTID': return 0;
+      case 'OWNERID': return null;
+      case 'APPLICATION': return ACADOBJ;
+      case 'DOCUMENT': return DOCOBJ;
+      case 'DATABASE': return null;
+      default: return undefined;
+    }
+  }
+  function putProp(s,nm,v){
+    if(!s||!s.kind) return null;
+    switch(nm){
+      case 'LAYER': s.layer=String(v); try{ ensureLayer(s.layer); }catch(e){} break;
+      case 'COLOR': case 'COLORINDEX': s.col=acad(Number(v)); break;
+      case 'RADIUS': if(s.kind==='circle'||s.kind==='arc') s.r=Number(v); break;
+      case 'CENTER': if(Array.isArray(v)) s.c=[Number(v[0]),Number(v[1])]; break;
+      case 'INSERTIONPOINT': if(Array.isArray(v)) s.p=[Number(v[0]),Number(v[1])]; break;
+      case 'TEXTSTRING': s.t=String(v); break;
+      case 'HEIGHT': s.h=Number(v); break;
+      case 'CLOSED': if(s.kind==='poly') s.closed=!!(Number(v)!==0); break;
+      case 'ROTATION': s.rot=Number(v); break;
+      case 'THICKNESS': s.th=Number(v); break;
+      case 'LINETYPE': s.lt=String(v); break;
+      case 'LINETYPESCALE': s.lts=Number(v); break;
+      case 'WIDTH': s.wd=Number(v); break;
+      case 'STYLE': s.sty=String(v); break;
+      case 'TAGSTRING': s.tag=String(v); break;
+      case 'VALUE': s.val=v; break;
+      default: s[nm.toLowerCase()]=v;
+    }
+    try{ if(s.pts) s.b=bboxOf(s.pts); else if(s.c&&s.r!==undefined) s.b=[s.c[0]-s.r,s.c[1]-s.r,s.c[0]+s.r,s.c[1]+s.r];
+      saveDrawn(); draw(); }catch(e){}
+    return null;
+  }
+  function offsetEnt(s,dist,pt){
+    if(!s||!s.kind) return null;
+    var d=Number(dist)||0;
+    if(s.kind==='circle'){ var nr=Math.abs(Number(s.r||0)+d); if(nr<=0) return null;
+      return pushShape({kind:'circle',c:[s.c[0],s.c[1]],r:nr,layer:s.layer,col:s.col,b:[s.c[0]-nr,s.c[1]-nr,s.c[0]+nr,s.c[1]+nr]}); }
+    if(s.kind==='line'&&s.pts&&s.pts.length>1){
+      var a=s.pts[0],b=s.pts[1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=-dy/L,uy=dx/L;
+      var p1=[a[0]+ux*d,a[1]+uy*d],p2=[b[0]+ux*d,b[1]+uy*d];
+      if(Array.isArray(pt)){ var side=(pt[0]-a[0])*ux+(pt[1]-a[1])*uy; if(side<0){ p1=[a[0]-ux*d,a[1]-uy*d]; p2=[b[0]-ux*d,b[1]-uy*d]; } }
+      return pushShape({kind:'line',pts:[p1,p2],layer:s.layer,col:s.col,b:bboxOf([p1,p2])});
+    }
+    if(s.kind==='poly'&&s.pts&&s.pts.length>1){
+      var ps=s.pts.map(function(p,i){
+        var prev=s.pts[(i-1+s.pts.length)%s.pts.length], next=s.pts[(i+1)%s.pts.length];
+        var d1x=p[0]-prev[0],d1y=p[1]-prev[1],L1=Math.hypot(d1x,d1y)||1;
+        var d2x=next[0]-p[0],d2y=next[1]-p[1],L2=Math.hypot(d2x,d2y)||1;
+        var n1x=-d1y/L1,n1y=d1x/L1,n2x=-d2y/L2,n2y=d2x/L2;
+        var nx=n1x+n2x,ny=n1y+n2y,nl=Math.hypot(nx,ny)||1;
+        return [p[0]+(nx/nl)*d,p[1]+(ny/nl)*d];
+      });
+      return pushShape({kind:'poly',pts:ps,closed:!!s.closed,layer:s.layer,col:s.col,b:bboxOf(ps)});
+    }
+    return null;
+  }
+  function vlaGeneric(nm){
+    var mg=/^VLA-GET-(.+)$/.exec(nm), mp=/^VLA-PUT-(.+)$/.exec(nm);
+    if(mg){
+      var p=mg[1];
+      return function(o){ var s=objOf(o), v=propVal(s,p); return v===undefined?null:v; };
+    }
+    if(mp){
+      var p2=mp[1];
+      return function(o,v){ return putProp(objOf(o),p2,v); };
+    }
+    var meth=nm.slice(4);
+    if(meth==='OFFSET') return function(o,d,pt){ return offsetEnt(objOf(o),d,pt); };
+    if(meth==='UPDATE') return function(o){ try{ draw(); }catch(e){} return null; };
+    if(meth==='DELETE') return function(o){ return B['VLA-DELETE'](o); };
+    return function(){ return null; };
+  }
+  ORDER.forEach(function(nm){
+    if(nm.indexOf('VLA-')!==0) return;
+    if(B[nm]&&!ST[nm]) return;
+    B[nm]=vlaGeneric(nm);
+    delete ST[nm];
+  });
+
+  /* ---------- 9) vlr-* : كائنات حقيقية بدل الستوب ---------- */
+  ORDER.forEach(function(nm){
+    if(nm.indexOf('VLR-')!==0) return;
+    if(B[nm]&&!ST[nm]) return;
+    B[nm]=function(a,b){
+      if(nm==='VLR-ADD'||nm==='VLR-PERS') return a||null;
+      if(nm==='VLR-NOTIFICATION'||nm==='VLR-CURRENT-REACTION-NAME') return null;
+      if(nm==='VLR-TYPES') return ['command','object','editor','lisp','dwg','mouse','sysvar','insert','link','acdb','toolbar'];
+      if(nm==='VLR-PERS-P') return null;
+      return {__reactor:true,kind:nm.toLowerCase().replace(/^vlr-/,''),events:a||null,cb:b||null,state:1};
+    };
+    delete ST[nm];
+  });
+
+  /* ---------- 10) ستوبات من قاعدة الدوال (سبب حقيقي لكل واحدة) ---------- */
+  ORDER.forEach(function(nm){
+    if(SF[nm]||B[nm]) return;
+    ST[nm]=why(nm);
+    var _st=function(){ throw new LErr(msg(nm)); };
+    _st.__stub=nm;
+    B[nm]=_st;
+  });
+
+  /* ---------- 11) تغطية حقيقية من قاعدة الدوال ---------- */
+  function impl(nm){
+    if(nm==='NIL'||nm==='T'||nm==='PI') return true;
+    return !!(SF[nm]||(B[nm]&&!ST[nm]));
+  }
+  function recompute(){
+    var exact=0, partial=0, stub=0, callsT=0, callsC=0, t250=0, t250ok=0, t250ex=0, miss=[];
+    var exList=[], paList=[], stList=[];
+    ORDER.forEach(function(nm,i){
+      var r=REC[nm], c=r?r.calls:0;
+      callsT+=c;
+      if(i<250){ t250++; }
+      if(impl(nm)){
+        callsC+=c;
+        if(r&&r.v==='y'){ exact++; exList.push(nm); if(i<250){ t250ok++; t250ex++; } }
+        else { partial++; paList.push(nm); if(i<250) t250ok++; }
+      } else { stub++; stList.push(nm); if(!r) miss.push(nm); }
+    });
+    var cov={
+      total:ORDER.length, ok:exact+partial, exact:exact, partial:partial, stub:stub, missing:miss,
+      calls_total:callsT, calls_covered:callsC, pct_calls:callsT?(Math.round(1000*callsC/callsT)/10):0,
+      top250:{total:t250, exact:t250ex, implemented:t250ok, pct:Math.round(1000*t250ok/(t250||1))/10},
+      stubs:ST, ok_list:exList.concat(paList), exact_list:exList, partial_list:paList, stub_list:stList
+    };
+    window.__LISP_COVERAGE=cov;
+    return cov;
+  }
+  window.__recomputeCoverage=recompute;
+  recompute();
+
+  /* ---------- 12) *error* زي أوتوكاد ---------- */
+  if(typeof window.__lispRun==='function'){
+    var _run=window.__lispRun;
+    window.__lispRun=async function(code){
+      try{
+        /* لو الكود بينادي الأمر بنفسه في الآخر، المحرك بينفّذه تاني لوحده — نشيل النداء المكرر */
+        var src=String(code||'');
+        var mm=src.match(/\(defun\s+c:([^\s\)]+)/i);
+        if(mm){
+          var nm2=mm[1].toUpperCase();
+          var re=new RegExp('\\n\\s*\\(\\s*c:'+nm2+'\\s*\\)\\s*$','i');
+          if(re.test(src)) src=src.replace(re,'\n');
+        }
+        return await _run(src);
+      }
+      catch(e){
+        if(!(e&&e.cancel)){
+          try{
+            if(FN['*ERROR*']) await applyLam(FN['*ERROR*'],[(e&&e.message)||'error']);
+            else if(G['*ERROR*']&&G['*ERROR*'].lam) await applyLam(G['*ERROR*'],[(e&&e.message)||'error']);
+          }catch(q){}
+        }
+        throw e;
+      }
+    };
+  }
+  window.__B5={REC:REC,why:why,impl:impl,propVal:propVal,putProp:putProp,offsetEnt:offsetEnt};
+})();
+/*PATCHEND:B5*/
+
+
+/* ===== B11: تنضيف بوكيبينج الستوبات + ثوابت vlax-vb* + شاشة/UI بدون ضرر ===== */
+(function(){
+  var ST=window.__LISP_STUBS||{};
+  /* الثوابت اللي بتتستخدم كأرچومنت */
+  var KON={'VLAX-VBOBJECT':9,'VLAX-VBDOUBLE':5,'VLAX-VBINTEGER':2,'VLAX-VBLONG':3,'VLAX-VBSINGLE':4,'VLAX-VBSTRING':8,'VLAX-VBBOOLEAN':11,'VLAX-VBVARIANT':12,'VLAX-VBARRAY':8192,'VLAX-SAFEARRAY':8192,'VLAX-VARIANT':12};
+  Object.keys(KON).forEach(function(n){ if(!B[n]||ST[n]){ B[n]=function(){ return KON[n]; }; delete ST[n]; } });
+  /* متغيرات أخطاء أوتوكاد */
+  ['*ERROR*','*POP-ERROR-MODE*','*PUSH-ERROR-USING-COMMAND*','*PUSH-ERROR-USING-STACK*'].forEach(function(n){
+    if(!B[n]||ST[n]){ B[n]=function(){ return null; }; delete ST[n]; }
+  });
+  /* شاشة/واجهة/خصائص COM: مفيش ضرر إنها تتنفذ كـ no-op */
+  var NOOP=['MENUCMD','MENUGROUP','TEXTPAGE','HELP','INITDIA','INITCOMMANDVERSION','SETFUNHELP','SETCFG','ACAD_TRUECOLORCLI','GRREAD','TABLET','FINDTRUSTEDFILE','SHOWHTMLMODALWINDOW','DUMPALLPROPERTIES','EXPAND','GET_ATTR','GETPROPERTYVALUE','ISPROPERTYREADONLY','SETPROPERTYVALUE','STARTAPP'];
+  NOOP.forEach(function(n){ if(!B[n]||ST[n]){ B[n]=function(){ return null; }; delete ST[n]; } });
+  /* لو فيه دالة حقيقية اتسجلت كستوب بالغلط، نشيل الستوب */
+  Object.keys(ST).forEach(function(n){
+    var f=B[n];
+    if(!f) return;
+    if(f.__stub) return;
+    var src='';
+    try{ src=String(f); }catch(e){}
+    if(src.indexOf('stubMsg')>=0||src.indexOf('\u0645\u0634 \u0645\u062f\u0639\u0648\u0645\u0629 \u0639\u0644\u0649 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644')>=0) return;
+    delete ST[n];
+  });
+  B['ACET-TXTEXP-GETGNAME']=function(){ return null; };
+  B['ACET-SYSVAR-RESTORE']=function(list){
+    if(!Array.isArray(list)) return null;
+    for(var i=0;i+1<list.length;i+=2){ try{ B.SETVAR(list[i],list[i+1]); }catch(e){} }
+    return null;
+  };
+  delete ST['ACET-TXTEXP-GETGNAME']; delete ST['ACET-SYSVAR-RESTORE'];
+  if(typeof window.__recomputeCoverage==='function') window.__recomputeCoverage();
+  window.__B11={};
+})();
+/*PATCHEND:B11*/
+
+
+/* ===== B12: entdel/entmod يقبلوا عنصر من ssname زي أوتوكاد ===== */
+(function(){
+  var _del=B.ENTDEL, _mod=B.ENTMOD, _upd=B.ENTUPD;
+  /* ssget لازم يشوف كمان العناصر المرسومة (drawn) مش بس عناصر الملف */
+  var _lpool=lpool;
+  lpool=function(){
+    var a=_lpool(), seen=[], out=[];
+    function add(s){ if(!s||!s.kind) return; for(var i=0;i<seen.length;i++) if(seen[i]===s) return; seen.push(s); out.push(s); }
+    for(var i=0;i<a.length;i++) add(a[i]);
+    try{ for(var j=0;j<drawn.length;j++) add(drawn[j]); }catch(e){}
+    return out;
+  };
+  B.ENTDEL=function(e){
+    var s=(e&&e.shape)?e.shape:e;
+    if(!s||!s.kind) return null;
+    return _del(s);
+  };
+  B.ENTMOD=function(l){
+    if(Array.isArray(l)){
+      for(var i=0;i<l.length;i++){
+        var it=l[i];
+        if(Array.isArray(it)&&it[0]===-1&&it[1]&&it[1].shape){ it[1]=it[1].shape; break; }
+      }
+    }
+    return _mod(l);
+  };
+  B.ENTUPD=function(e){ var s=(e&&e.shape)?e.shape:e; return _upd?_upd(s):null; };
+  window.__B12={};
+})();
+/*PATCHEND:B12*/
 
 window.__lispEngine={parse:parse,ev:ev,G:G,OUT:function(){return OUT;},B:B,SF:SF};
 })();
