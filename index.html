@@ -7463,8 +7463,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=546;
-var APP_TAG='w166';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=547;
+var APP_TAG='w167';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -25501,6 +25501,47 @@ window.__LISP_DB={total:1105,gen:'2026-12-31',codes:{"core":"دالة أساسي
   window.__B12={};
 })();
 /*PATCHEND:B12*/
+
+/*PATCHSTART:B13*/
+(function(){
+  var ST=window.__LISP_STUBS||{};
+  var APPNS={}, AUTOLOADS={}, ARXLOADS={}, TOK=0x4000;
+  function symName(s){
+    if(s instanceof Sym) return s.n;
+    if(typeof s==='string') return s.toUpperCase();
+    return null;
+  }
+  function live(nm){ try{ delete ST[nm]; }catch(e){} }
+  B['VL-DOC-REF']=function(s){
+    var k=symName(s); if(!k) return null;
+    return (G[k]===undefined)?null:G[k];
+  };
+  B['VL-DOC-SET']=function(s,v){
+    var k=symName(s); if(!k) return null;
+    G[k]=v; return v;
+  };
+  B['VL-DOC-EXPORT']=function(s){
+    var k=symName(s); if(!k) return null;
+    APPNS[k]=(G[k]===undefined)?null:G[k];
+    return true;
+  };
+  B['VL-DOC-IMPORT']=function(s){
+    var k=symName(s); if(!k) return null;
+    if(!(k in APPNS)) return null;
+    G[k]=APPNS[k];
+    return true;
+  };
+  B['MEM']=function(){
+    try{ if(typeof performance!=='undefined'&&performance&&performance.memory&&performance.memory.usedJSHeapSize) return Math.round(performance.memory.usedJSHeapSize/1024); }catch(e){}
+    return 0;
+  };
+  B['ALLOC']=function(n){ TOK+=1024; return TOK; };
+  B['AUTOLOAD']=function(app,cmds){ var a=String(app||''); AUTOLOADS[a]=cmds||null; return a; };
+  B['AUTOARXLOAD']=function(app,cmds){ var a=String(app||''); ARXLOADS[a]=cmds||null; return a; };
+  ['VL-DOC-REF','VL-DOC-SET','VL-DOC-EXPORT','VL-DOC-IMPORT','MEM','ALLOC','AUTOLOAD','AUTOARXLOAD'].forEach(live);
+  if(typeof window.__recomputeCoverage==='function') window.__recomputeCoverage();
+})();
+/*PATCHEND:B13*/
 
 window.__lispEngine={parse:parse,ev:ev,G:G,OUT:function(){return OUT;},B:B,SF:SF};
 })();
