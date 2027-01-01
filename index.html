@@ -6105,7 +6105,7 @@ function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) retu
   try{ if(window.__tablePick || window.__pendingPickConfirm || window.__spPending) v=true; }catch(eG){}
   if(v){
     var arm=false;
-    try{ arm = !!window.__pickArm || !!window.__tablePick || !!window.__flowActive || !!window.__idMode || !!window.__pendingPickConfirm || !!window.__spPending || !!(drawing && drawing.active); }catch(e){ arm=false; }
+    try{ arm = !!window.__pickArm || !!window.__tablePick || !!window.__flowActive || !!window.__idMode || !!window.__pendingPickConfirm || !!window.__spPending; }catch(e){ arm=false; }
     try{ if(!arm && typeof profPick!=='undefined' && profPick) arm=true; }catch(e){}
     if(!arm) v=false;
   }
@@ -7618,10 +7618,15 @@ function exitTools(){
   document.getElementById('shiftPts').style.display='none';
   document.getElementById('shiftDirs').style.display='none';
   document.getElementById('collectCount').textContent='0 نقطة';
+  /* v588: قفل الأدوات لازم يطفي وضع الإحداثي والنقطة المعلّقة — كان بيفضل شغال
+     فشريط «تأكيد النقطة» بيظهر من غير سبب مع أي دوسة بعد كده */
+  try{ window.__idMode=false; window.__idMark=null; window.__pendingPickConfirm=false; window.__pickArm=false; }catch(eId){}
+  try{ if(typeof readoutShow==='function') readoutShow(false); }catch(eRd){}
+  try{ if(typeof showPickBar==='function') showPickBar(false); }catch(ePb){}
   draw();
 }
-var APP_VER=587;
-var APP_TAG='w207';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=588;
+var APP_TAG='w208';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -42039,18 +42044,40 @@ window.__intPanel=function(){
 })();
 </script>
 <script>
-/* v577: الأداة اللي بتتسلح من الشريط كانت بتفقد تسليح الالتقاط بعد resetAllTools — نرجّعه بعد الضغطة */
+/* w98 FIX: تسليح تأكيد النقطة للأدوات التي تطلب نقاطًا فقط.
+   لا نعيد التسليح لمجرد أن drawing.active ما زالت true بعد إغلاق الأداة. */
 (function(){
-  function rearm(){
-    try{ if(typeof drawing!=='undefined' && drawing && drawing.active){ window.__pickArm=true; } }catch(e){}
+  window.__pickArm=false;
+  function disarm(){
+    window.__pickArm=false;
+    try{ showPickBar(false); }catch(e){}
+    try{ window.__pickMark=null; window.__pickSticky=null; }catch(e){}
+  }
+  function isPointToolButton(t){
+    if(!t || !t.closest) return false;
+    /* أزرار أدوات الرسم/التقاط النقاط الفعلية فقط، وليس أي زر داخل القوائم */
+    return !!t.closest('[data-draw],[data-cadact]');
   }
   document.addEventListener('click',function(e){
-    var b=e.target&&e.target.closest?e.target.closest('#qbScroll button, #cadpgTools button, #cadpgTop button, [data-draw], #cadpgBot button'):null;
-    if(!b) return;
-    setTimeout(rearm,0); setTimeout(rearm,60);
+    var t=e.target; if(!t||!t.closest) return;
+    if(t.closest('#pickbar')){ if(t.closest('#pickCancel')) disarm(); return; }
+    if(t.closest('#cv')) return;
+    if(isPointToolButton(t)){
+      window.__pickArm=true;
+      return;
+    }
+    /* التنقل بين القوائم أو فتح جدول/إعدادات/لوحة أخرى يلغي حالة التأكيد القديمة */
+    if(t.closest('button,[role="button"],a')){
+      disarm();
+      try{ if(typeof drawing!=='undefined' && drawing && !isPointToolButton(t)) drawing.active=false; }catch(x){}
+    }
   },true);
-  /* لو الأداة اتسلحت بأي طريقة تانية */
-  setInterval(function(){ try{ if(typeof drawing!=='undefined' && drawing && drawing.active && !window.__pickArm) window.__pickArm=true; }catch(e){} },400);
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape') disarm();
+  },true);
+  var b0=document.getElementById('btnCad');
+  if(b0) b0.addEventListener('click',disarm,true);
+  /* لا يوجد setInterval لإعادة تسليح الأداة تلقائيًا */
 })();
 </script>
 <script>
