@@ -7639,8 +7639,8 @@ function exitTools(){
   try{ if(typeof showPickBar==='function') showPickBar(false); }catch(ePb){}
   draw();
 }
-var APP_VER=591;
-var APP_TAG='w211';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=593;
+var APP_TAG='w213';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -41685,9 +41685,9 @@ window.__intPanel=function(){
     var lab=document.createElement('span'); lab.textContent='اسم النقطة'; lab.style.cssText='color:#bfe9f5;font:600 12px system-ui';
     var inp=document.createElement('input'); inp.type='text'; inp.value=shapeName||''; inp.placeholder='CP1';
     inp.style.cssText='width:110px;background:#0d1620;color:#e8f6fb;border:1px solid #2a4150;border-radius:8px;padding:5px 7px;font:600 13px system-ui;direction:ltr;text-align:center';
-    var ok=document.createElement('button'); ok.textContent='✔'; ok.style.cssText='background:#1d3a2a;color:#bfe9c8;border:1px solid #2f5a41;border-radius:8px;padding:5px 9px;font:700 13px system-ui';
-    var sv=document.createElement('button'); sv.textContent='💾'; sv.title='حفظ النقط CSV'; sv.style.cssText='background:#173040;color:#bfe3f5;border:1px solid #2a4a5e;border-radius:8px;padding:5px 9px;font:700 13px system-ui';
-    var x=document.createElement('button'); x.textContent='✕'; x.style.cssText='background:#2a1d22;color:#f2b8c6;border:1px solid #5a2f3a;border-radius:8px;padding:5px 9px;font:700 13px system-ui';
+    var ok=document.createElement('button'); ok.textContent='✔'; ok.style.cssText='background:#1f8a4c;color:#ffffff;border:1px solid #3fd07f;border-radius:8px;padding:5px 10px;font:800 14px system-ui;box-shadow:0 0 0 1px rgba(63,208,127,.35),0 2px 8px rgba(0,0,0,.45)';
+    var sv=document.createElement('button'); sv.textContent='💾'; sv.title='حفظ النقط CSV'; sv.style.cssText='background:#1d5f86;color:#ffffff;border:1px solid #4aa6d8;border-radius:8px;padding:5px 10px;font:800 14px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.45)';
+    var x=document.createElement('button'); x.textContent='✕'; x.style.cssText='background:#a32b45;color:#ffffff;border:1px solid #e0506f;border-radius:8px;padding:5px 10px;font:800 14px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.45)';
     function apply(){
       var v=(inp.value||'').trim();
       try{
@@ -42249,6 +42249,8 @@ window.__intPanel=function(){
 
   /* إغلاق الأداة بالكامل */
   window.__dsCloseTool=function(){
+    try{ window.__tablePick=false; if(window.__tableCancel) window.__tableCancel(); }catch(eT){}
+    try{ if(typeof closePanel==='function') closePanel(); }catch(eP){}
     try{ if(window.__spClose) window.__spClose(); }catch(e){}
     try{ if(window.__angleMeasStop) window.__angleMeasStop(); }catch(e){}
     try{ if(typeof exitTools==='function') exitTools(); }catch(e){}
@@ -42269,6 +42271,76 @@ window.__intPanel=function(){
     window.__dsCloseTool();
     try{ toast('اتقفلت الأداة'); }catch(q){}
   },true);
+})();
+</script>
+<script>
+/* v592: قراية الإحداثيات تظهر بس مع أداة محتاجاها، وتطبيع مقاس بلاطة التصدير في أي شريط */
+(function(){
+  setInterval(function(){
+    try{
+      var want=false;
+      if(window.__idMode) want=true;
+      try{ if(window.__spOn && window.__spOn()) want=true; }catch(e){}
+      try{ if(typeof measuring!=='undefined' && measuring) want=true; }catch(e){}
+      /* v593: نور الزرار يتبع حالة الأداة الحقيقية — الجدول وغيره مابيفضلش منوّر بعد القفل */
+      try{
+        var panel=document.getElementById('panel');
+        var panelOpen=!!(panel && panel.classList.contains('open'));
+        var states=[
+          ['إحداثي نقطة', !!window.__idMode],
+          ['قياس مسافة', (typeof measuring!=='undefined') && measuring],
+          ['قياس زاوية', !!(window.__angleMeas && window.__angleMeas.on)],
+          ['جدول', panelOpen || !!window.__tablePick],
+          ['نقط مساحية', !!(window.__spOn && window.__spOn())],
+          ['رسم خط', (typeof drawing!=='undefined') && drawing && drawing.active]
+        ];
+        var btns=document.querySelectorAll('#qbScroll button, #cadpgTools button, #cadpgBotTools button, #cadpgBot button');
+        for(var i=0;i<btns.length;i++){
+          var b=btns[i], tx=(b.textContent||'');
+          for(var k=0;k<states.length;k++){
+            if(tx.indexOf(states[k][0])>=0){
+              if(states[k][1]){ if(!b.classList.contains('on')) b.classList.add('on'); }
+              else { if(b.classList.contains('on')) b.classList.remove('on'); if(b.classList.contains('sel')) b.classList.remove('sel'); }
+              break;
+            }
+          }
+        }
+      }catch(eL){}
+      if(!want){
+        var ro=document.getElementById('readout');
+        if(ro && ro.style.display!=='none'){ if(typeof readoutShow==='function') readoutShow(false); else ro.style.display='none'; }
+      }
+    }catch(e){}
+  },200);
+
+  /* أي بلاطة تصدير في أي شريط سفلي: مقاس ثابت ومفيش كابشن */
+  setInterval(function(){
+    try{
+      var bs=document.querySelectorAll('#cadpgCmdRow button, #cadpgBotTools button, #quickbar button, #cadpgBot button');
+      for(var i=0;i<bs.length;i++){
+        var b=bs[i];
+        if(b.id==='cadpgExport') continue;
+        var txt=(b.textContent||'').trim();
+        var ttl=b.getAttribute('title')||'';
+        if(txt.indexOf('تصدير')<0 && ttl.indexOf('تصدير')<0) continue;
+        if(b.dataset.dsFixed==='1') continue;
+        b.dataset.dsFixed='1';
+        b.style.setProperty('width','30px','important');
+        b.style.setProperty('height','28px','important');
+        b.style.setProperty('min-width','30px','important');
+        b.style.setProperty('max-width','30px','important');
+        b.style.setProperty('padding','0','important');
+        b.style.setProperty('overflow','hidden','important');
+        b.style.setProperty('display','flex','important');
+        b.style.setProperty('align-items','center','important');
+        b.style.setProperty('justify-content','center','important');
+        var sv=b.querySelector('svg');
+        if(sv){ sv.style.setProperty('width','14px','important'); sv.style.setProperty('height','14px','important'); sv.style.setProperty('flex','0 0 14px','important'); }
+        var sp=b.querySelectorAll('span');
+        for(var k=0;k<sp.length;k++) sp[k].style.setProperty('display','none','important');
+      }
+    }catch(e){}
+  },300);
 })();
 </script>
 </body>
