@@ -4343,8 +4343,22 @@ function draw(){
     const b=s.b;
     if(b && (b[2]<vx0||b[0]>vx1||b[3]<vy0||b[1]>vy1)) continue;
     if(s.kind==='point'){
-      /* w71: نقط الرسمة نفسها زي ما الملف بيقولها بالظبط — مفيش علامة × ولا ألوان مضافة عليها */
       const p=toScreen(s.p[0],s.p[1]);
+      if(s.sp){
+        /* v587: النقطة المساحية بشكلها المميز — دايرة وعلامة + ثابتة الحجم مع الزوم */
+        ctx.save();
+        ctx.strokeStyle=(window.__bw?'#101010':'#7fe3f2'); ctx.lineWidth=1.7;
+        ctx.beginPath(); ctx.arc(p[0],p[1],6.2,0,6.2832); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(p[0]-9.4,p[1]); ctx.lineTo(p[0]+9.4,p[1]);
+        ctx.moveTo(p[0],p[1]-9.4); ctx.lineTo(p[0],p[1]+9.4);
+        ctx.stroke();
+        ctx.fillStyle=(window.__bw?'#101010':'#7fe3f2');
+        ctx.beginPath(); ctx.arc(p[0],p[1],2.1,0,6.2832); ctx.fill();
+        ctx.restore();
+        continue;
+      }
+      /* w71: نقط الرسمة نفسها زي ما الملف بيقولها بالظبط — مفيش علامة × ولا ألوان مضافة عليها */
       ctx.fillStyle=(window.__bw?'#101010':'#ffd166'); ctx.fillRect(p[0]-1.6,p[1]-1.6,3.2,3.2);
     } else if(s.kind==='text' && (showText || s.dr)){
       if(window.__fastDraw) continue;   /* وانت بتسحب أو بتزوّم: النصوص بتتقفّل عشان الحركة تبقى سلسة */
@@ -7606,8 +7620,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=584;
-var APP_TAG='w204';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=587;
+var APP_TAG='w207';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -19133,6 +19147,15 @@ window.__dwgConv=function(ab){
     snap();
     /* w59: المسح بيمسح العنصر اللي دوس عليه بس — مش كل اللي مرسوم */
     var kill=[hit];
+    /* v587: مسح النقطة المساحية بيمسح اسمها معاها، ومسح الاسم بيمسح نقطتها */
+    try{
+      if(hit && hit.kind==='point' && hit.sp && hit.name){
+        for(var zi=0;zi<shapes.length;zi++){ var s2=shapes[zi]; if(s2 && s2.kind==='text' && s2.t===hit.name) kill.push(s2); }
+      }
+      if(hit && hit.kind==='text' && hit.t){
+        for(var zj=0;zj<shapes.length;zj++){ var s3=shapes[zj]; if(s3 && s3.kind==='point' && s3.sp && s3.name===hit.t) kill.push(s3); }
+      }
+    }catch(eSp){}
     mutateShapes(function(){
       for(var k=0;k<kill.length;k++){ var idx=shapes.indexOf(kill[k]); if(idx>=0) shapes.splice(idx,1); }
     });
@@ -40815,7 +40838,10 @@ window.__intPanel=function(){
       var bt=e.target&&e.target.closest?e.target.closest('button[data-lt]'):null; if(!bt) return;
       var k=bt.getAttribute('data-lt');
       if(k==='home'){ try{ window.liteExit(false); }catch(q){} return; }
-      try{ window.__liteToolTap(k); }catch(q){}
+      var __liteActive=true;
+      try{ __liteActive=window.__liteToolTap(k)!==false; }catch(q){}
+      /* v585: قفل أداة الزاويه ميعيدش تشغيلها */
+      if(k==='ang' && !__liteActive) return;
       for(var i=0;i<TOOLS.length;i++){
         var tt=TOOLS[i];
         var map={dist:'قياس مسافة',id:'إحداثي نقطة',line:'رسم خط',ang:'قياس زاوية',lay:'طبقات',lib:'رسوماتي',file:'فتح رسمة'};
@@ -40836,8 +40862,16 @@ window.__intPanel=function(){
     }catch(e){}
   }
   window.__liteToolTap=function(k){
+    var __previous=curTool;
     if(curTool===k) curTool=null; else curTool=k;
     paintTool();
+    /* v585: في لايت قفل أداة الزاوية يوقف جلسة الزاوية ويمسح الزاويه المؤقتة — زي الصفحه الرئيسيه */
+    try{
+      if(__previous==='ang' && curTool!=='ang'){
+        if(typeof window.__angleMeasStop==='function') window.__angleMeasStop();
+      }
+    }catch(e){}
+    try{ if(!curTool && window.__angleMeas && window.__angleMeas.on && typeof window.__angleMeasStop==='function') window.__angleMeasStop(); }catch(e){}
     /* v559: في Lite القياس قراءة بس — أول ما الأداة تتقفل أو تتغيّر، كل المقاسات
        والنقط المؤقتة تتشال من الرسمة (مفيش حاجة بتتسجل). */
     try{
@@ -40848,14 +40882,16 @@ window.__intPanel=function(){
         try{ draw(); }catch(e){}
       }
     }catch(e){}
+    return curTool===k;
   };
   function toolAlive(k){
     try{
       if(k==='dist') return !!measuring;
       if(k==='id')   return !!window.__idMode;
       if(k==='line') return !!(typeof drawing!=='undefined' && drawing && drawing.tool==='line');
+      if(k==='ang')  return !!(window.__angleMeas && window.__angleMeas.on);
       if(k==='lay')  { var L=document.getElementById('layers'); return !!(L&&L.classList.contains('open')); }
-      return true;   /* زاوية / رسوماتي / فتح رسمة: بيفضل نوّر لحد ما يقفله */
+      return true;   /* رسوماتي / فتح رسمة: بيفضل نوّر لحد ما يقفله */
     }catch(e){ return true; }
   }
   setInterval(function(){
@@ -41612,7 +41648,7 @@ window.__intPanel=function(){
     var nm=name||autoName();
     try{
       mutateShapes(function(){
-        shapes.push({kind:'point', p:[world[0],world[1]], z:0, layer:LAYER, col:'#7fe3f2', dr:true, name:nm, b:[world[0],world[1],world[0],world[1]]});
+        shapes.push({kind:'point', p:[world[0],world[1]], z:0, layer:LAYER, col:'#7fe3f2', dr:true, sp:1, name:nm, b:[world[0],world[1],world[0],world[1]]});
         shapes.push(labelShape(world, nm));
       });
       drawn=shapes.filter(function(x){ return x.dr; });
@@ -41658,6 +41694,7 @@ window.__intPanel=function(){
   function closeBox(){ try{ if(box&&box.parentNode) box.parentNode.removeChild(box); }catch(e){} box=null; }
   window.__spClose=function(){
     armed=false; window.__spWant=false; window.__spPending=null; closeBox();
+    try{ if(typeof readoutShow==='function') readoutShow(false); }catch(eR){}
     try{ window.__pickArm=false; window.__pickMark=null; window.__pickSticky=null; window.__pickFinger=null; }catch(e){}
     try{ if(typeof showPickBar==='function') showPickBar(false); }catch(e){}
     try{ if(typeof hideLoupe==='function') hideLoupe(); }catch(e){}
@@ -41703,6 +41740,9 @@ window.__intPanel=function(){
         if(!isFinite(w[0])||!isFinite(w[1])) return;
         window.__pickMark={x:w[0],y:w[1]};
         window.__pickFinger={x:e.clientX,y:e.clientY,t:Date.now()};
+        /* v586: نفس شريط قراءة «إحداثي نقطة» — بيتحرك مع الصليب */
+        try{ if(typeof coord!=='undefined' && coord) coord.value='X= '+Number(w[0]).toFixed(3)+'   Y= '+Number(w[1]).toFixed(3); }catch(qc){}
+        try{ if(typeof readoutShow==='function') readoutShow(true); }catch(qr){}
         try{ if(typeof showLoupe==='function') showLoupe(e.clientX,e.clientY,w[0],w[1]); }catch(q){}
         if(!window.__spDrawT){ window.__spDrawT=setTimeout(function(){ window.__spDrawT=0; try{ draw(); }catch(q){} },33); }
       },true);
@@ -41742,6 +41782,8 @@ window.__intPanel=function(){
         window.__pickSticky={x:w[0],y:w[1]};
         window.__pickFinger={x:e.clientX,y:e.clientY,t:Date.now()};
         window.__pickArm=true;
+        try{ if(typeof coord!=='undefined' && coord) coord.value='X= '+Number(w[0]).toFixed(3)+'   Y= '+Number(w[1]).toFixed(3); }catch(qc){}
+        try{ if(typeof readoutShow==='function') readoutShow(true); }catch(qr){}
         try{ if(typeof hideLoupe==='function') hideLoupe(); }catch(q){}
         try{ if(typeof showPickBar==='function') showPickBar(true); }catch(q){}
         try{ draw(); }catch(q){}
