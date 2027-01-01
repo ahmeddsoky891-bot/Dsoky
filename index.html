@@ -2028,7 +2028,7 @@ body.litedraw #toast{bottom:calc(66px + var(--sab) + 96px)!important}
     </div>
     <button data-cadact="zoomin" title="تكبير"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.6 15.6 20.6 20.6M10.8 8v5.6M8 10.8h5.6"/></svg><span>تكبير</span></button>
     <button data-cadact="zoomout" title="تصغير"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.6 15.6 20.6 20.6M8 10.8h5.6"/></svg><span>تصغير</span></button>
-    <button data-cadact="pan" title="تحريك"><svg viewBox="0 0 24 24"><path d="M8.2 12.4V6.6a1.5 1.5 0 0 1 3 0v4.4m0-.6V5.6a1.5 1.5 0 0 1 3 0v5m0-.4V7.4a1.5 1.5 0 0 1 3 0v6.2a6 6 0 0 1-6 6h-.8a5 5 0 0 1-4-2L5 14.2a1.6 1.6 0 0 1 2.5-2l.7.9"/></svg><span>تحريك</span></button>
+    <button id="cadpgSelClear" title="إلغاء التحديد" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h11"/><path d="M11 7l5 5-5 5"/><path d="M17.5 5.5l4 4M21.5 5.5l-4 4"/></svg><span>إلغاء التحديد</span></button><button data-cadact="pan" title="تحريك"><svg viewBox="0 0 24 24"><path d="M8.2 12.4V6.6a1.5 1.5 0 0 1 3 0v4.4m0-.6V5.6a1.5 1.5 0 0 1 3 0v5m0-.4V7.4a1.5 1.5 0 0 1 3 0v6.2a6 6 0 0 1-6 6h-.8a5 5 0 0 1-4-2L5 14.2a1.6 1.6 0 0 1 2.5-2l.7.9"/></svg><span>تحريك</span></button>
     <button data-cadact="fit" title="ملاءمة"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>ملاءمة</span></button>
   </div>
 
@@ -3891,7 +3891,7 @@ try{
     try{
       if(!loupeEl || loupeEl.style.display!=='block') return;
       var armed=false;
-      try{ armed=!!(typeof pickLive==='function' && pickLive()) || !!(window.__angleMeas && window.__angleMeas.on); }catch(e){ armed=!!(window.__angleMeas&&window.__angleMeas.on); }   /* v568: أداة الزاوية مسلّحة = العدسة تفضل ظاهرة */
+      try{ armed=!!(typeof pickLive==='function' && pickLive()) || !!(window.__angleMeas && window.__angleMeas.on) || !!(window.__spOn && window.__spOn()); }catch(e){ armed=!!(window.__angleMeas&&window.__angleMeas.on); }   /* v568: أداة الزاوية مسلّحة = العدسة تفضل ظاهرة */
       if(!armed) hideLoupe();
       /* v554: أول لمسة بعد تسليح أي أداة كانت بتدفع تمن بناء فهارس الالتقاط
          (٦٠٠ مللي على رسمة ٥٤ ألف عنصر) — بنبنيها هنا بعد التسليح بشوية. */
@@ -7574,8 +7574,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=572;
-var APP_TAG='w192';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=573;
+var APP_TAG='w193';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -29922,7 +29922,6 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
       +'<button class="primary" data-tsrc="pts" style="width:100%;margin-bottom:6px">نقط التوتال (ملف النقط)</button>'
       +'<button class="primary" data-tsrc="pick" style="width:100%;margin-bottom:6px">يدوي — أنا أدوس على النقط</button>'
       +'<button class="primary" data-tsrc="num" style="width:100%">الترقيم (القوايم المرقّمة)</button>'
-      +'<button data-tsrc="savePicked" style="width:100%;margin-top:8px;background:#1d3a2a;color:#bfe9c8">💾 احفظ النقط المختارة في ملف (CSV)</button>'
       +'<button data-tsrc="saveRows" style="width:100%;margin-top:6px;background:#1d3a2a;color:#bfe9c8">💾 احفظ نقط الجدول في ملف (CSV)</button>'
       +'<button data-tsrc="edit" style="width:100%;margin-top:8px;background:#243441;color:#cfe0ee">🛠 تعديل جدول موجود (مسح نقطة أو مسح الجدول)</button>'
       +'</div>';
@@ -41605,7 +41604,7 @@ window.__intPanel=function(){
     setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(e){} },60);
   }
   function closeBox(){ try{ if(box&&box.parentNode) box.parentNode.removeChild(box); }catch(e){} box=null; }
-  window.__spClose=function(){ armed=false; closeBox(); try{ draw(); }catch(e){} };
+  window.__spClose=function(){ armed=false; closeBox(); try{ window.__pickMark=null; }catch(e){} try{ if(typeof hideLoupe==='function') hideLoupe(); }catch(e){} try{ draw(); }catch(e){} };
   window.__spArm=function(){ armed=true; closeBox(); try{ note&&note('نقطة: دوس على المكان',''); }catch(e){} };
   window.__spOn=function(){ return armed; };
   ready(function(){
@@ -41632,6 +41631,12 @@ window.__intPanel=function(){
         if(!isFinite(w[0])||!isFinite(w[1])) return;
         var nm=addPoint(w,null);
         nameBox(w,nm);
+        /* v573: النقطة بتتحط مرة واحدة — الأداة بتتقفل والعلامة والعدسة بيتشالوا فوراً */
+        armed=false;
+        try{ window.__pickMark=null; }catch(q){}
+        try{ if(typeof hideLoupe==='function') hideLoupe(); }catch(q){}
+        try{ if(typeof clearPick==='function') clearPick(); }catch(q){}
+        try{ draw(); }catch(q){}
       },true);
     }
     /* حفظ CSV لنقط الجدول */
@@ -41777,6 +41782,68 @@ window.__intPanel=function(){
       }catch(q){ try{ toast('مش عارف أصدّر'); }catch(q2){} }
     },true);
   });
+})();
+</script>
+<script>
+/* v573: زرار صغير لإلغاء التحديد جوه الأوتوكاد — يظهر بس لما فيه تحديد، وبعديه السحب بإصبع واحد بيحرّك اللوحة */
+(function(){
+  function ready(fn){ if(document.readyState!=='loading') fn(); else document.addEventListener('DOMContentLoaded',fn); }
+  function selCount(){ try{ return (window.__sel&&window.__sel.length)||0; }catch(e){ return 0; } }
+  function sync(){
+    var b=document.getElementById('cadpgSelClear'); if(!b) return;
+    var on=selCount()>0 || !!window.__selMode;
+    b.style.display=on?'':'none';
+  }
+  ready(function(){
+    document.addEventListener('click',function(e){
+      var b=e.target&&e.target.closest?e.target.closest('#cadpgSelClear'):null;
+      if(!b) return;
+      e.preventDefault(); e.stopPropagation();
+      try{ window.__sel=[]; }catch(q){}
+      try{ window.__selRect=null; }catch(q){}
+      if(window.__selMode){ try{ window.__selToggle(null); }catch(q){} }
+      try{ if(typeof selBarUpdate==='function') selBarUpdate(); }catch(q){}
+      try{ clearSel(); }catch(q){}
+      try{ draw(); }catch(q){}
+      sync();
+    },true);
+    setInterval(sync,300);
+    document.addEventListener('pointerup',function(){ setTimeout(sync,60); },true);
+  });
+})();
+</script>
+<script>
+/* v573: أي بانل/قائمة تتفتح — العدسة وشريط النقط والعلامة يتشالوا على طول */
+(function(){
+  function clearOverlays(){
+    try{ if(typeof hideLoupe==='function') hideLoupe(); }catch(e){}
+    try{ if(typeof clearPick==='function') clearPick(); }catch(e){}
+    try{ window.__pickMark=null; }catch(e){}
+    try{ if(typeof showPickBar==='function') showPickBar(false); }catch(e){}
+    try{ if(typeof window.__spClose==='function') window.__spClose(); }catch(e){}
+    try{ if(typeof draw==='function') draw(); }catch(e){}
+  }
+  window.__dsClearOverlays=clearOverlays;
+  /* أي ضغطة على زرار بيفتح بانل/قائمة */
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('button,a'):null;
+    if(!b) return;
+    var opens = b.closest('#cadpgTop,#quickbar,#botbar,#bar,#cadpgZoom,#cadpgBot,#toolshelf,#panelBody,#cadpgTabs') ||
+                /__dsokyTableAsk|__dsokyCat|panel|menu/i.test(String(b.getAttribute('onclick')||'')) ||
+                /panel|menu|قائمة/i.test(String(b.title||'')+' '+String(b.textContent||'').slice(0,20));
+    if(opens){ setTimeout(clearOverlays,0); setTimeout(clearOverlays,120); }
+  },true);
+  /* لو البانل اتفتح بأي طريقة تانية */
+  try{
+    var mo=new MutationObserver(function(muts){
+      for(var i=0;i<muts.length;i++){
+        var t=muts[i].target;
+        if(t && t.id==='panelBody'){ clearOverlays(); return; }
+        if(t && t.classList && (t.classList.contains('open')||t.classList.contains('card'))){ clearOverlays(); return; }
+      }
+    });
+    mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
+  }catch(e){}
 })();
 </script>
 </body>
