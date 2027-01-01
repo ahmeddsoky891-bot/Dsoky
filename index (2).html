@@ -2049,7 +2049,7 @@ body.litedraw #toast{bottom:calc(66px + var(--sab) + 96px)!important}
       <input id="cadpgCmdIn" placeholder="ابحث عن الأداة" autocomplete="off" spellcheck="false">
       <button id="cadpgCmdClear" title="مسح البحث وإلغاء الأداة"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <button id="cadpgRun" title="تنفيذ"><svg viewBox="0 0 24 24"><path d="M5 4.5 19 12 5 19.5z"/></svg></button>
-      <button id="cadpgPtsIn" title="إدخال نقط CSV/GSI"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="1.7"/><circle cx="15.5" cy="7" r="1.7"/><circle cx="9.5" cy="17" r="1.7"/><circle cx="17" cy="15" r="1.7"/><path d="M4 20.5h16"/></svg><span>نقط</span></button>
+      <button id="cadpgExport" title="تصدير رسمة DXF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v10.8"/><path d="M8.2 7.4 12 3.6l3.8 3.8"/><path d="M4.4 14.6v4.2a1.6 1.6 0 0 0 1.6 1.6h12a1.6 1.6 0 0 0 1.6-1.6v-4.2"/></svg><span>تصدير رسمة</span></button>
       <button id="cadpgCmds" title="الأوامر"><svg viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="7" height="7" rx="1.2"/><rect x="13.6" y="3.4" width="7" height="7" rx="1.2"/><rect x="3.4" y="13.6" width="7" height="7" rx="1.2"/><rect x="13.6" y="13.6" width="7" height="7" rx="1.2"/></svg></button>
     </div>
     <div id="cadpgTabs">
@@ -6084,6 +6084,13 @@ window.__dsElemTool=function(){
   }catch(e){ return false; }
 };
 function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) return;
+  /* v580: أدوات الرسم بتحط النقطة من اللمسة نفسها — مفيش شريط «تأكيد النقطة» يظهر ويختفي معاها */
+  try{
+    if(drawing && drawing.active && !window.__tablePick && !window.__idMode && !window.__flowActive && !measuring){
+      var _pt=drawing.tool;
+      if(_pt==='line'||_pt==='poly'||_pt==='pline'||_pt==='rect'||_pt==='circle'||_pt==='arc') v=false;
+    }
+  }catch(eD){}
   /* w98: شريط «تأكيد النقطة» يظهر بس بعد ما تختار أداة بتاخد نقطة — مش مع أي حركة */
   if(v){
     var arm=false;
@@ -7600,8 +7607,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=579;
-var APP_TAG='w199';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=580;
+var APP_TAG='w200';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -41864,7 +41871,7 @@ window.__intPanel=function(){
   function ready(fn){ if(document.readyState!=='loading') fn(); else document.addEventListener('DOMContentLoaded',fn); }
   ready(function(){
     document.addEventListener('click',function(e){
-      var b=e.target&&e.target.closest?e.target.closest('#btnExportDxf'):null;
+      var b=e.target&&e.target.closest?e.target.closest('#btnExportDxf,#cadpgExport'):null;
       if(!b) return;
       e.preventDefault(); e.stopPropagation();
       try{
@@ -42013,7 +42020,11 @@ window.__intPanel=function(){
           if(cs.display!=='none'&&cs.visibility!=='hidden'&&r.width>80&&r.height>80) inDraw=true; }
       }catch(e1){}
       try{ if(document.body.classList.contains('litemode')||document.body.classList.contains('cadmode')) inDraw=true; }catch(e2){}
+      var spb=document.querySelector('#qbScroll [data-draw=\"spoint\"]');
+      if(spb){ var want=inDraw?'':'none'; if(spb.style.display!==want) spb.style.display=want; }
       if(inDraw) return;
+      if(window.__tablePick || window.__pickArm || (typeof pickFlowOn==='function' && pickFlowOn())) return;   /* v580: جلسة اختيار شغالة — مفيش تنضيف */
+      var sp=document.querySelector('#qbScroll [data-draw=\"spoint\"]'); if(sp) sp.style.display='none';
       var ub=document.getElementById('undoSegBtn'); if(ub&&ub.style.display!=='none') ub.style.display='none';
       var pl=document.getElementById('pickList'); if(pl&&pl.style.display!=='none') pl.style.display='none';
       var pb=document.getElementById('pickbar'); if(pb&&pb.style.display!=='none') pb.style.display='none';
