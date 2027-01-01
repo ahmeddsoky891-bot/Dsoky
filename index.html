@@ -7968,8 +7968,8 @@ function exitTools(){
   try{ if(typeof showPickBar==='function') showPickBar(false); }catch(ePb){}
   draw();
 }
-var APP_VER=621;
-var APP_TAG='w241';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=622;
+var APP_TAG='w242';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -23156,8 +23156,22 @@ window.__lispFix=fixParens;
       return n==='GETDIST'?Math.hypot(b[0]-a[0],b[1]-a[1]):(Math.atan2(b[1]-a[1],b[0]-a[0])+2*Math.PI)%(2*Math.PI);
     };
   });
-  B.GETPOINT=function(){ var m=[].slice.call(arguments).filter(function(a){return typeof a==='string';})[0]||'دوس على نقطة'; return askPick(m); };
-  B.GETCORNER=function(){ var m=[].slice.call(arguments).filter(function(a){return typeof a==='string';})[0]||'حدد الركن التاني'; return askPick(m); };
+  /* w243: اختيار نقطة الليسب بقى على شريط التطبيق نفسه — «تأكيد النقطة» — بدل شريط «تم» الخاص.
+     نفس الصليب فوق الصباع بنفس الإزاحة، والنقطة بتتسجل بس لما يدوس تأكيد، و«إلغاء» بترجّع nil
+     عشان الليسب ما يعلّقش مستني نقطة. */
+  function askPickShared(msg){
+    return new Promise(function(res,rej){
+      window.__lispPick=function(p){ if(!p){ res(null); return; } res([p[0],p[1],0]); };
+      try{ window.__pickArm=true; window.__pendingPickConfirm=false; }catch(e){}
+      try{ if(typeof showPickBar==='function') showPickBar(true); }catch(e){}
+      try{ if(typeof note==='function') note(msg||'دوس على نقطة',2600); }catch(e){}
+      try{ draw(); }catch(e){}
+      try{ if(typeof ui==='function'){ /* شريط رسالة الليسب يفضل ظاهر بس من غير زراير اختيار */ } }catch(e){}
+    });
+  }
+  try{ window.__askPickShared=askPickShared; }catch(e){}
+  B.GETPOINT=function(){ var m=[].slice.call(arguments).filter(function(a){return typeof a==='string';})[0]||'دوس على نقطة'; return askPickShared(m); };
+  B.GETCORNER=function(){ var m=[].slice.call(arguments).filter(function(a){return typeof a==='string';})[0]||'حدد الركن التاني'; return askPickShared(m); };
 
 /* ===== B1: الكيانات والاختيار (كل أوضاع ssget) + الأطوال والمساحات ===== */
 (function(){
