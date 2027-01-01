@@ -1988,6 +1988,7 @@ body.litedraw #toast{bottom:calc(66px + var(--sab) + 96px)!important}
       <div class="cap"><span>أدوات الرسم</span><i></i></div>
       <div class="strip">
         <button data-draw="line" title="خط"><svg viewBox="0 0 24 24"><path d="M4 19 20 5"/></svg><span>خط</span><span class="en">Line</span></button>
+        <button data-draw="spoint" title="نقطة مساحية"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg><span>نقطة</span><span class="en">Point</span></button>
         <button data-draw="poly" title="متعدد الخطوط"><svg viewBox="0 0 24 24"><path d="M4 18 9 7l6 5 5-9"/></svg><span>بولي لاين</span><span class="en">Polyline</span></button>
         <button data-draw="circle" title="دائرة"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/></svg><span>دائرة</span><span class="en">Circle</span></button>
         <button data-draw="arc" title="قوس"><svg viewBox="0 0 24 24"><path d="M4 18a9 9 0 0 1 16 0"/></svg><span>قوس</span><span class="en">Arc</span></button>
@@ -7573,8 +7574,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=569;
-var APP_TAG='w189';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=570;
+var APP_TAG='w190';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -9107,7 +9108,7 @@ try{
   document.addEventListener('visibilitychange',function(){ if(document.hidden) flushDrawn(); });
 }catch(e){}
 /* خصائص إضافية لازم تتحفظ: من غيرها الأرقام بتفقد نوعها بعد ما تقفل وتفتح وتبقى كبيرة ومش بتختفي مع الزوم */
-var __EXTRA_KEYS=['drn','np','noclash','fixed','fs','nx','ny','nd','sl','box','fill','solid','dim','did','dh','ndu','area','bid'];
+var __EXTRA_KEYS=['drn','np','noclash','fixed','fs','nx','ny','nd','sl','box','fill','solid','dim','did','dh','ndu','area','bid','name'];   /* v570: اسم النقطة المساحية بيتحفظ مع الرسمة */
 function __extraOf(s){
   var X=null;
   for(var i=0;i<__EXTRA_KEYS.length;i++){
@@ -29755,6 +29756,7 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
   }
   function build(rows){
     if(!rows || !rows.length) return;
+    try{ window.__dsokyLastTableRows=(rows||[]).map(function(r){ return {n:r.n, e:r.e, nn:r.nn, z:(isFinite(r.z)?r.z:0)}; }); }catch(eR){}
     drawTable(rows, todayStr());
     try{
       var tb=window.__dsokyLastTable, ex=ext();
@@ -29789,6 +29791,7 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
       try{ window.__pickSticky=null; }catch(ePS){}
       window.__tableAdd=null; window.__tableUndo=null; window.__tableMake=null; window.__tableCancel=null;
       try{ tableBar(false); showPickBar(false); }catch(e){}
+      try{ window.__tableLastPts=pts.map(function(q){ return {n:q.n, e:q.e, nn:q.nn, z:0}; }); }catch(eTP){}
       draw();
       if(!make) return;
       if(!pts.length){ toast('مفيش نقط'); return; }
@@ -29919,6 +29922,8 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
       +'<button class="primary" data-tsrc="pts" style="width:100%;margin-bottom:6px">نقط التوتال (ملف النقط)</button>'
       +'<button class="primary" data-tsrc="pick" style="width:100%;margin-bottom:6px">يدوي — أنا أدوس على النقط</button>'
       +'<button class="primary" data-tsrc="num" style="width:100%">الترقيم (القوايم المرقّمة)</button>'
+      +'<button data-tsrc="savePicked" style="width:100%;margin-top:8px;background:#1d3a2a;color:#bfe9c8">💾 احفظ النقط المختارة في ملف (CSV)</button>'
+      +'<button data-tsrc="saveRows" style="width:100%;margin-top:6px;background:#1d3a2a;color:#bfe9c8">💾 احفظ نقط الجدول في ملف (CSV)</button>'
       +'<button data-tsrc="edit" style="width:100%;margin-top:8px;background:#243441;color:#cfe0ee">🛠 تعديل جدول موجود (مسح نقطة أو مسح الجدول)</button>'
       +'</div>';
     try{ openPanel('جدول إحداثيات', h); }catch(e){ return; }
@@ -29932,6 +29937,8 @@ window.__egyFix=function(s){ return String(s==null?'':s).replace(/ث/g,'ت').rep
           if(!r.length){ toast('مفيش ملف نقط محمّل — حمّل ملف النقط الأول'); return; }
           build(r); return;
         }
+        if(v==='savePicked'){ window.__tableSavePicked(); return; }
+        if(v==='saveRows'){ window.__tableSaveRows(); return; }
         if(v==='edit'){ tableEditPanel(); return; }
         if(v==='num'){
           var a=numRows();
@@ -41504,6 +41511,250 @@ window.__intPanel=function(){
   window.liteGo=function(x){ if(!document.body.classList.contains('litedraw')) clean(); return go.apply(this,arguments); };
   window.liteExit=function(){ clean(); return ex.apply(this,arguments); };
   setTimeout(record,800);
+})();
+</script>
+
+<script>
+/* v570: أداة النقطة المساحية + حفظ CSV للنقط (أداة النقطة والجدول) + شريط الأدوات السفلي */
+(function(){
+  function ready(fn){ if(document.readyState!=='loading') fn(); else document.addEventListener('DOMContentLoaded',fn); }
+  function csvRows(list, tag){
+    var out=['No,E,N,Z'];
+    (list||[]).forEach(function(p,i){
+      out.push([p.n||('P'+(i+1)), Number(p.e).toFixed(3), Number(p.nn).toFixed(3), Number(isFinite(p.z)?p.z:0).toFixed(3)].join(','));
+    });
+    return out.join('\n');
+  }
+  function saveCSV(name, text){
+    try{ if(typeof download==='function'){ download(name, text, 'text/csv'); return true; } }catch(e){}
+    try{
+      var a=document.createElement('a');
+      a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(text);
+      a.download=name; document.body.appendChild(a); a.click(); a.remove(); return true;
+    }catch(e2){ return false; }
+  }
+  /* ===== النقطة المساحية ===== */
+  var LAYER='نقط', armed=false, box=null;
+  function spShapes(){ try{ return shapes.filter(function(s){ return s && s.kind==='point' && s.layer===LAYER; }); }catch(e){ return []; } }
+  function spList(){
+    return spShapes().map(function(s){
+      var nm=s.name||'';
+      return {n:nm, e:s.p[0], nn:s.p[1], z:(isFinite(s.z)?s.z:0)};
+    });
+  }
+  window.__spList=spList;
+  window.__spSave=function(){
+    var l=spList(); if(!l.length){ try{ toast('مفيش نقط لسه'); }catch(e){} return; }
+    saveCSV('survey-points.csv', csvRows(l));
+    try{ toast('اتحفظت '+l.length+' نقطة في survey-points.csv'); }catch(e){}
+  };
+  function autoName(){
+    var used={}; spShapes().forEach(function(s){ if(s.name) used[s.name]=1; });
+    var i=1; while(used['P'+i]) i++; return 'P'+i;
+  }
+  function labelShape(p, name){
+    var h=2.2;
+    return {kind:'text', p:[p[0]+h*0.7, p[1]+h*0.7], t:String(name), h:h, layer:LAYER, col:'#7fe3f2', dr:true,
+            b:[p[0],p[1],p[0]+h*0.7+String(name).length*h*0.62, p[1]+h*1.7]};
+  }
+  function addPoint(world, name){
+    var nm=name||autoName();
+    try{
+      mutateShapes(function(){
+        shapes.push({kind:'point', p:[world[0],world[1]], z:0, layer:LAYER, col:'#7fe3f2', dr:true, name:nm, b:[world[0],world[1],world[0],world[1]]});
+        shapes.push(labelShape(world, nm));
+      });
+      drawn=shapes.filter(function(x){ return x.dr; });
+      try{ saveDrawn(); }catch(e){}
+      try{ draw(); }catch(e){}
+    }catch(e){ try{ toast('مش عارف أضيف النقطة'); }catch(e2){} }
+    return nm;
+  }
+  function nameBox(world, shapeName){
+    closeBox();
+    var b=document.createElement('div');
+    b.setAttribute('data-spbox','1');
+    b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:100007;display:flex;gap:6px;align-items:center;'
+      +'background:rgba(12,20,28,.97);border:1px solid rgba(110,205,225,.5);border-radius:12px;padding:8px 10px;direction:rtl';
+    var lab=document.createElement('span'); lab.textContent='اسم النقطة'; lab.style.cssText='color:#bfe9f5;font:600 12px system-ui';
+    var inp=document.createElement('input'); inp.type='text'; inp.value=shapeName||''; inp.placeholder='P1';
+    inp.style.cssText='width:110px;background:#0d1620;color:#e8f6fb;border:1px solid #2a4150;border-radius:8px;padding:5px 7px;font:600 13px system-ui;direction:ltr;text-align:center';
+    var ok=document.createElement('button'); ok.textContent='✔'; ok.style.cssText='background:#1d3a2a;color:#bfe9c8;border:1px solid #2f5a41;border-radius:8px;padding:5px 9px;font:700 13px system-ui';
+    var sv=document.createElement('button'); sv.textContent='💾'; sv.title='حفظ النقط CSV'; sv.style.cssText='background:#173040;color:#bfe3f5;border:1px solid #2a4a5e;border-radius:8px;padding:5px 9px;font:700 13px system-ui';
+    var x=document.createElement('button'); x.textContent='✕'; x.style.cssText='background:#2a1d22;color:#f2b8c6;border:1px solid #5a2f3a;border-radius:8px;padding:5px 9px;font:700 13px system-ui';
+    function apply(){
+      var v=(inp.value||'').trim();
+      try{
+        mutateShapes(function(){
+          for(var i=0;i<shapes.length;i++){
+            var s=shapes[i];
+            if(s && s.kind==='point' && s.layer===LAYER && s.name===shapeName){ s.name=v||shapeName; }
+            if(s && s.kind==='text' && s.layer===LAYER && s.t===shapeName){ s.t=(v||shapeName); }
+          }
+        });
+        drawn=shapes.filter(function(z){ return z.dr; }); try{ saveDrawn(); }catch(e){} try{ draw(); }catch(e){}
+      }catch(e){}
+      closeBox();
+    }
+    ok.addEventListener('click',apply);
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); apply(); } });
+    sv.addEventListener('click',function(){ window.__spSave(); });
+    x.addEventListener('click',closeBox);
+    b.appendChild(lab); b.appendChild(inp); b.appendChild(ok); b.appendChild(sv); b.appendChild(x);
+    document.body.appendChild(b); box=b;
+    setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(e){} },60);
+  }
+  function closeBox(){ try{ if(box&&box.parentNode) box.parentNode.removeChild(box); }catch(e){} box=null; }
+  window.__spClose=function(){ armed=false; closeBox(); try{ draw(); }catch(e){} };
+  window.__spArm=function(){ armed=true; closeBox(); try{ note&&note('نقطة: دوس على المكان',''); }catch(e){} };
+  window.__spOn=function(){ return armed; };
+  ready(function(){
+    /* الزرار */
+    document.addEventListener('click',function(e){
+      var b=e.target&&e.target.closest?e.target.closest('[data-draw="spoint"]'):null;
+      if(!b) return;
+      e.preventDefault(); e.stopPropagation();
+      if(armed){ window.__spClose(); b.classList.remove('sel'); return; }
+      try{ if(window.__angleMeas&&window.__angleMeas.on&&window.__angleMeasStop) window.__angleMeasStop(); }catch(q){}
+      try{ if(typeof setTool==='function') setTool(null); }catch(q){}
+      b.classList.add('sel');
+      window.__spArm();
+    },true);
+    /* اللمس على اللوحة */
+    var cv=document.getElementById('cv');
+    if(cv){
+      cv.addEventListener('pointerup',function(e){
+        if(!armed) return;
+        if(e.pointerType==='mouse'&&e.button!==0) return;
+        var r=cv.getBoundingClientRect();
+        var off=(typeof window.__pickOffsetY==='number')?window.__pickOffsetY:46;
+        var w=toWorld(e.clientX-r.left, e.clientY-r.top-off);
+        if(!isFinite(w[0])||!isFinite(w[1])) return;
+        var nm=addPoint(w,null);
+        nameBox(w,nm);
+      },true);
+    }
+    /* حفظ CSV لنقط الجدول */
+    window.__tableSavePicked=function(){
+      var l=window.__tableLastPts||[];
+      if(!l.length){ try{ toast('مفيش نقط مختارة محفوظة'); }catch(e){} return; }
+      saveCSV('table-picked-points.csv', csvRows(l));
+      try{ toast('اتحفظت '+l.length+' نقطة في table-picked-points.csv'); }catch(e){}
+    };
+    window.__tableSaveRows=function(){
+      var l=window.__dsokyLastTableRows||[];
+      if(!l.length){ try{ toast('مفيش نقط جدول لسه'); }catch(e){} return; }
+      saveCSV('table-points.csv', csvRows(l));
+      try{ toast('اتحفظت '+l.length+' نقطة في table-points.csv'); }catch(e){}
+    };
+  });
+})();
+</script>
+<script>
+/* v569: سهم + تلاشي على صف الأدوات السفلي — يعرّف المستخدم إن فيه أدوات مخفية لو سحب */
+(function(){
+  var TARGETS=[['bbScroll','#0b0f13',27],['liteBot','#0f1720',100005]];
+  var made=[];
+  function box(bg,z,left){
+    var o=document.createElement('div');
+    o.style.cssText='position:fixed;pointer-events:none;display:none;z-index:'+z+';left:0;top:0;width:0;height:0';
+    var f=document.createElement('div');
+    f.style.cssText='position:absolute;top:0;bottom:0;width:38px';
+    var a=document.createElement('div');
+    a.style.cssText='position:absolute;top:50%;margin-top:-11px;width:22px;height:22px;border-radius:50%;'
+      +'background:rgba(12,18,26,.9);border:1px solid rgba(110,205,225,.55);display:flex;align-items:center;justify-content:center;'
+      +'box-shadow:0 1px 6px rgba(0,0,0,.45)';
+    a.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7fe3f2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+    if(left) a.style.transform='scaleX(-1)';
+    o.appendChild(f); o.appendChild(a); document.body.appendChild(o);
+    return {o:o,f:f,a:a,bg:bg,left:left,on:false};
+  }
+  function upd(rec){
+    var el=rec.el; if(!el || !el.isConnected){ return; }
+    var r=el.getBoundingClientRect();
+    if(r.width<4||r.height<4||getComputedStyle(el).display==='none'){ set(rec.L,false); set(rec.R,false); return; }
+    var dir=getComputedStyle(el).direction;
+    var dist=Math.abs(el.scrollLeft);
+    var max=Math.max(0, el.scrollWidth-el.clientWidth);
+    var moreEnd = (max-dist)>2;      /* فيه محتوى مخفي في نهاية الصف */
+    var moreStart = dist>2;          /* فيه محتوى مخفي في بداية الصف */
+    var rtl = (dir==='rtl');
+    var showLeft  = rtl? moreEnd   : moreStart;
+    var showRight = rtl? moreStart : moreEnd;
+    var W=r.width, H=r.height, T=r.top;
+    [['L',showLeft],['R',showRight]].forEach(function(p){
+      var rec2 = p[0]==='L'?rec.L:rec.R, vis=p[1];
+      var o=rec2.o;
+      o.style.top=T+'px'; o.style.height=H+'px'; o.style.width=W+'px'; o.style.left=r.left+'px';
+      var f=rec2.f, a=rec2.a;
+      if(rec2.left){
+        f.style.left='0'; f.style.background='linear-gradient(to left,'+rec2.bg+'00,'+rec2.bg+'e6 62%,'+rec2.bg+' 100%)';
+        a.style.left='5px'; a.style.right='auto';
+      } else {
+        f.style.right='0'; f.style.left='auto'; f.style.background='linear-gradient(to right,'+rec2.bg+'00,'+rec2.bg+'e6 62%,'+rec2.bg+' 100%)';
+        a.style.right='5px'; a.style.left='auto';
+      }
+      set(rec2, vis);
+    });
+  }
+  function set(rec2,vis){
+    if(rec2.on===vis) return;
+    rec2.on=vis;
+    rec2.o.style.display=vis?'block':'none';
+    rec2.o.style.opacity=vis?'1':'0';
+  }
+  function build(el,bg,z){
+    var rec={el:el,L:box(bg,z,true),R:box(bg,z,false),tick:null};
+    rec.run=function(){ try{ upd(rec); }catch(e){} };
+    el.addEventListener('scroll',rec.run,{passive:true});
+    return rec;
+  }
+  function init(){
+    TARGETS.forEach(function(t){
+      var el=document.getElementById(t[0]);
+      if(!el) return;
+      for(var i=0;i<made.length;i++){ if(made[i].el===el) return; }
+      made.push(build(el,t[1],t[2]));
+    });
+    made.forEach(function(r){ r.run(); });
+  }
+  window.addEventListener('resize',function(){ made.forEach(function(r){ r.run(); }); });
+  window.addEventListener('orientationchange',function(){ setTimeout(function(){ made.forEach(function(r){ r.run(); }); },250); });
+  var n=0;
+  (function loop(){
+    n++;
+    if(n%4===1) init();          /* الصفوف بتتبني بعدين (لايت) — نلقطها أول ما تظهر */
+    made.forEach(function(r){ r.run(); });
+    setTimeout(loop, 400);
+  })();
+  try{ var mo=new MutationObserver(function(){ made.forEach(function(r){ r.run(); }); });
+    mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+  }catch(e){}
+  /* v570: تلميح أول مرة — ندفة صغيرة + سطر «اسحب لشوف باقي الأدوات» */
+  var HINT_KEY='dsoky_bb_hint_v1', hinted=false;
+  function hint(){
+    if(hinted) return; 
+    try{ if(localStorage.getItem(HINT_KEY)) return; }catch(e){ return; }
+    var el=document.getElementById('bbScroll'); if(!el) return;
+    if(el.scrollWidth-el.clientWidth<12) return;
+    hinted=true;
+    var r=el.getBoundingClientRect();
+    var line=document.createElement('div');
+    line.setAttribute('data-saffhint','1');
+    line.textContent='اسحب لشوف باقي الأدوات';
+    line.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:'+Math.max(8,(window.innerHeight-r.top)+8)+'px;'
+      +'z-index:100006;background:rgba(12,20,28,.94);color:#bfe9f5;border:1px solid rgba(110,205,225,.45);border-radius:999px;'
+      +'padding:5px 12px;font:600 12px system-ui,Tahoma,sans-serif;pointer-events:none;transition:opacity .45s;opacity:1';
+    document.body.appendChild(line);
+    try{ el.scrollTo({left:el.scrollLeft+36,behavior:'smooth'}); }catch(e){ el.scrollLeft+=36; }
+    setTimeout(function(){ try{ el.scrollTo({left:0,behavior:'smooth'}); }catch(e){ el.scrollLeft=0; } },560);
+    setTimeout(function(){ line.style.opacity='0'; },2600);
+    setTimeout(function(){ try{ line.parentNode.removeChild(line); }catch(e){} },3200);
+    try{ localStorage.setItem(HINT_KEY,'1'); }catch(e){}
+  }
+  window.addEventListener('load',function(){ setTimeout(hint,1400); });
+  document.addEventListener('DOMContentLoaded',init);
+  init();
 })();
 </script>
 </body>
