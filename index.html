@@ -4356,14 +4356,24 @@ function draw(){
       if(s.sp){
         /* v587: النقطة المساحية بشكلها المميز — دايرة وعلامة + ثابتة الحجم مع الزوم */
         ctx.save();
-        ctx.strokeStyle=(window.__bw?'#101010':'#7fe3f2'); ctx.lineWidth=1.7;
-        ctx.beginPath(); ctx.arc(p[0],p[1],6.2,0,6.2832); ctx.stroke();
+        var _mkc=(window.__bw?'#101010':'#7fe3f2');
+        /* v598: هالة غامقة تحت العلامة — تبان فوق أي خط في الرسمة */
+        ctx.strokeStyle='rgba(8,12,16,0.92)'; ctx.lineWidth=5.4;
+        ctx.beginPath(); ctx.arc(p[0],p[1],7.4,0,6.2832); ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(p[0]-9.4,p[1]); ctx.lineTo(p[0]+9.4,p[1]);
-        ctx.moveTo(p[0],p[1]-9.4); ctx.lineTo(p[0],p[1]+9.4);
+        ctx.moveTo(p[0]-12,p[1]); ctx.lineTo(p[0]+12,p[1]);
+        ctx.moveTo(p[0],p[1]-12); ctx.lineTo(p[0],p[1]+12);
         ctx.stroke();
-        ctx.fillStyle=(window.__bw?'#101010':'#7fe3f2');
-        ctx.beginPath(); ctx.arc(p[0],p[1],2.1,0,6.2832); ctx.fill();
+        ctx.strokeStyle=_mkc; ctx.lineWidth=2.1;
+        ctx.beginPath(); ctx.arc(p[0],p[1],7.4,0,6.2832); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(p[0]-11,p[1]); ctx.lineTo(p[0]+11,p[1]);
+        ctx.moveTo(p[0],p[1]-11); ctx.lineTo(p[0],p[1]+11);
+        ctx.stroke();
+        ctx.fillStyle='rgba(8,12,16,0.92)';
+        ctx.beginPath(); ctx.arc(p[0],p[1],3.5,0,6.2832); ctx.fill();
+        ctx.fillStyle=_mkc;
+        ctx.beginPath(); ctx.arc(p[0],p[1],2.4,0,6.2832); ctx.fill();
         ctx.restore();
         continue;
       }
@@ -4412,6 +4422,8 @@ function draw(){
           if(th<9) th=9;                   /* تفضل باينة وانت بعيد بدل ما تختفي */
           if(th>22) th=22;
         }
+        var _splLab=(s.spl===1)||(s.dr && s.col==='#7fe3f2' && Math.abs((s.h||0)-2.2)<0.001);
+        if(_splLab && th>19) th=19;
         var ox=14, oy=-16;
         if(s.drn===1){ var _o=numOff(th); ox=_o[0]; oy=_o[1]; }
         if(typeof s.nx==='number'){
@@ -4460,6 +4472,18 @@ function draw(){
           ctx.font='700 '+th+'px system-ui,sans-serif';
         ctx.fillStyle=layColOf(s,'#ffe066');
         ctx.textAlign='center'; ctx.textBaseline='middle';
+        /* v598: اسم النقطة المساحية على خلفية غامقة — يبان فوق أي خط في الرسمة */
+        if(_splLab && _ltx){
+          var _tw=lw; try{ _tw=ctx.measureText(_ltx).width; }catch(eMT){}
+          var _bw=_tw+10, _bh=th+7, _bx=lx2-_bw/2, _by=ly2-_bh/2, _br=4;
+          ctx.save();
+          ctx.beginPath();
+          if(ctx.roundRect){ ctx.roundRect(_bx,_by,_bw,_bh,_br); }
+          else { ctx.rect(_bx,_by,_bw,_bh); }
+          ctx.fillStyle='rgba(9,14,19,0.78)'; ctx.fill();
+          ctx.strokeStyle='rgba(127,227,242,0.5)'; ctx.lineWidth=1; ctx.stroke();
+          ctx.restore();
+        }
         if(_ltx) ctx.fillText(_ltx, lx2, ly2);
         ctx.textAlign='start'; ctx.textBaseline='alphabetic';
         ctx.globalAlpha=1;
@@ -7641,8 +7665,8 @@ function exitTools(){
   try{ if(typeof showPickBar==='function') showPickBar(false); }catch(ePb){}
   draw();
 }
-var APP_VER=597;
-var APP_TAG='w217';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=600;
+var APP_TAG='w220';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -10880,6 +10904,16 @@ window.__panelBack=panelBack;
 function closePanel(){
   /* w195: closing a panel is also a definitive tool-cancel boundary. */
   try{ if(typeof resetAllTools==='function') resetAllTools(); }catch(e){}
+  /* v598: قفل البانل بيقفل جلسة الجدول كلها — زراير «اعمل الجدول» مكانت بتفضل متسابة
+     فكانت بتظهر في شريط التأكيد بتاع أي أداة تانية بعد كده */
+  try{
+    window.__tablePick=false; window.__tableSel=null;
+    window.__tableAdd=null; window.__tableUndo=null; window.__tableMake=null; window.__tableCancel=null;
+    var _mk=document.getElementById('pickTableMake'), _un=document.getElementById('pickTableUndo');
+    if(_mk) _mk.style.display='none';
+    if(_un) _un.style.display='none';
+    if(typeof tableBar==='function') tableBar(false);
+  }catch(eTB2){}
   PSTACK=[];
   try{ if(window.__voiceState && window.__voiceState!=='idle' && window.aiVoiceCancel) window.aiVoiceCancel(); }catch(e){}
   document.getElementById('panel').classList.remove('open');
@@ -40863,7 +40897,8 @@ window.__intPanel=function(){
       var __liteActive=true;
       try{ __liteActive=window.__liteToolTap(k)!==false; }catch(q){}
       /* v585: قفل أداة الزاويه ميعيدش تشغيلها */
-      if(k==='ang' && !__liteActive) return;
+      /* v599: ونفس الحكاية لـ«رسم خط» — كان النور بيطفي والأداة بتتسلّح تاني من tt.run() */
+      if((k==='ang'||k==='line') && !__liteActive) return;
       for(var i=0;i<TOOLS.length;i++){
         var tt=TOOLS[i];
         var map={dist:'قياس مسافة',id:'إحداثي نقطة',line:'رسم خط',ang:'قياس زاوية',lay:'طبقات',lib:'رسوماتي',file:'فتح رسمة'};
@@ -40887,6 +40922,15 @@ window.__intPanel=function(){
     var __previous=curTool;
     if(curTool===k) curTool=null; else curTool=k;
     paintTool();
+    /* v598: في لايت «رسم خط» كان النور بيطفي والأداة فاضلة مسلّحة — نقفلها بجد */
+    try{
+      if(__previous==='line' && curTool!=='line'){
+        if(typeof drawing!=='undefined' && drawing){ drawing.active=false; drawing.pts=[]; }
+        window.__pickArm=false; window.__pendingPickConfirm=false;
+        if(typeof showPickBar==='function') showPickBar(false);
+        if(typeof draw==='function') draw();
+      }
+    }catch(eLine){}
     /* v585: في لايت قفل أداة الزاوية يوقف جلسة الزاوية ويمسح الزاويه المؤقتة — زي الصفحه الرئيسيه */
     try{
       if(__previous==='ang' && curTool!=='ang'){
@@ -41663,7 +41707,7 @@ window.__intPanel=function(){
   }
   function labelShape(p, name){
     var h=2.2;
-    return {kind:'text', p:[p[0]+h*0.7, p[1]+h*0.7], t:String(name), h:h, layer:LAYER, col:'#7fe3f2', dr:true,
+    return {kind:'text', p:[p[0]+h*0.7, p[1]+h*0.7], t:String(name), h:h, layer:LAYER, col:'#7fe3f2', dr:true, spl:1,
             b:[p[0],p[1],p[0]+h*0.7+String(name).length*h*0.62, p[1]+h*1.7]};
   }
   function addPoint(world, name){
