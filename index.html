@@ -7140,6 +7140,7 @@ document.getElementById('btnMeasure').addEventListener('click',e=>{
 });
 document.getElementById('btnLayers').addEventListener('click',e=>{
   const p=document.getElementById('layers');
+  if(p && !p.classList.contains('open')){ try{ resetAllTools(); }catch(q){} }
   showLayerPanel(); p.classList.toggle('open'); e.target.classList.toggle('on',p.classList.contains('open'));
 });
 document.getElementById('btnFit').addEventListener('click',fit);
@@ -7248,6 +7249,7 @@ window.loadGridSample=function(){
       b.className='pclose'; b.type='button'; b.textContent='✕'; b.title='إغلاق';
       b.addEventListener('click',function(e){
         e.stopPropagation();
+        try{ resetAllTools(); }catch(q){}
         p.classList.remove('open');
         var t=pr[1]?document.getElementById(pr[1]):null;
         if(t) t.classList.remove('on');
@@ -7327,22 +7329,30 @@ function closeActiveTool(){
     for(var i=0;i<on.length;i++){ on[i].classList.remove('on'); }
   }catch(e){}
   try{ showPickBar(false); }catch(e){}
-  return did;  if(did) resetAllTools();
+  /* w195: cleanup must run before returning; the old order made this unreachable. */
+  /* Always clean state, even if the tool's panel was already hidden. */
+  try{ resetAllTools(); }catch(e){}
   return did;
 }
 /* قفل الأداة يقفل كل حاجة معاها */
 function resetAllTools(){
+  /* w195: stop command workflows as well as their visible controls. */
+  try{ if(window.__cadCancel) window.__cadCancel(); }catch(e){}
   try{ if(window.__angleMeasStop) window.__angleMeasStop(); }catch(e){}
   try{ __measSelClear(); }catch(e){}
   try{ measuring=false; }catch(e){}
   try{ collecting=false; collected=[]; }catch(e){}
   try{ measurePts=[]; }catch(e){}
-  try{ window.__idMode=false; window.__idMark=null; }catch(e){}
+  try{ window.__idMode=false; window.__idMark=null; window.__tablePick=false; window.__pickArm=false; window.__flowActive=false; }catch(e){}
   try{ readoutShow(false); }catch(e){}
   try{ profPick=null; }catch(e){}
   try{ shift={active:false,d1:null,d2:null,dir:null,results:[]}; }catch(e){}
   try{ drawing.active=false; drawing.numDel=false; }catch(e){}
   try{ if(window.__flowActive && window.__flowCancel) window.__flowCancel(); }catch(e){}
+  try{ if(typeof __moveDrop==='function') __moveDrop(); }catch(e){}
+  try{ window.__selMode=false; window.__selRect=null; window.__eraseMode=false; }catch(e){}
+  try{ window.__measDrag=null; window.__gripDrag=null; window.__pickSticky=null; }catch(e){}
+  try{ if(typeof hideLoupe==='function') hideLoupe(); }catch(e){}
   try{ clearPick(); }catch(e){}
   ['meas','collect','shift','draw','numpanel'].forEach(function(id){
     try{ var el=document.getElementById(id); if(el) el.classList.remove('open'); }catch(e){}
@@ -7575,8 +7585,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=574;
-var APP_TAG='w194';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=575;
+var APP_TAG='w195';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -9905,6 +9915,7 @@ document.getElementById('txtIn').addEventListener('keydown',function(ev){
 document.getElementById('btnNum').addEventListener('click',function(){
   var on=!document.getElementById('numpanel').classList.contains('open');
   if(on){
+    try{ resetAllTools(); }catch(q){}
     shift.active=false; measuring=false; collecting=false;
     document.getElementById('btnShift').classList.remove('on');
     document.getElementById('btnMeasure').classList.remove('on');
@@ -10771,6 +10782,8 @@ window.__tiDebug=function(){
   return {total:all.length, marked:marked, unmarked:miss, maps:maps};
 };
 function openPanel(title,html){
+  /* w195: modal panels own pointer input; stop canvas tools before mounting the panel. */
+  try{ if(typeof resetAllTools==='function') resetAllTools(); }catch(e){}
   try{ __measSelClear(); }catch(e){}   /* w41: بره تاب أوتوكاد مفيش علامة تحديد */
   /* لو شاشة القمر الصناعي مفتوحة، تتقفل الأول — هي z-index أعلى من اللوحة،
      وكانت بتغطي قايمة الرسومات فمش بيعرف يختار ملف. */
@@ -10808,6 +10821,8 @@ function panelBack(){
 }
 window.__panelBack=panelBack;
 function closePanel(){
+  /* w195: closing a panel is also a definitive tool-cancel boundary. */
+  try{ if(typeof resetAllTools==='function') resetAllTools(); }catch(e){}
   PSTACK=[];
   try{ if(window.__voiceState && window.__voiceState!=='idle' && window.aiVoiceCancel) window.aiVoiceCancel(); }catch(e){}
   document.getElementById('panel').classList.remove('open');
