@@ -1518,8 +1518,9 @@ body.litedraw #liteTop{display:flex}
   background:#232f3d;border:1px solid #2f3d4d;border-radius:9px;color:#dfe8f2;font:700 9.5px system-ui,Tahoma,sans-serif;padding:0 2px;line-height:1.05}
 #liteTop button svg{width:15px;height:15px;color:#8fd0ff;flex:0 0 auto}
 #liteTop button:active{background:#31414f}
-#liteTop #liteX{flex:0 0 42px;background:#8e2436;border-color:#c2405a;color:#fff}
-#liteTop #liteX .xx{font:800 16px system-ui,Tahoma,sans-serif;line-height:1;color:#fff}
+#liteTop #liteX{flex:0 0 64px;background:#1f6feb;border-color:#3d86f0;color:#fff}
+#liteTop #liteX svg{width:17px;height:17px;color:#fff}
+#liteTop #liteX span{font-size:9.5px;font-weight:800;color:#fff;line-height:1.05}
 #liteBot{position:fixed;bottom:0;left:0;right:0;z-index:100004;display:none;gap:4px;padding:7px 5px calc(7px + var(--sab));background:#0f1720;border-top:1px solid #1e2a36;overflow-x:auto;overflow-y:hidden}
 body.litedraw #liteBot{display:flex}
 #liteBot::-webkit-scrollbar{display:none}
@@ -4145,7 +4146,12 @@ function draw(){
     }
 
     ctx.strokeStyle=col; ctx.beginPath();
+    /* v549: مسار واحد فيه عشرات آلاف الضلوع كان بيبقى أبطأ بمراحل من نفس الضلوع
+       مقسومة دفعات — الرسمة الكبيرة كانت بتجمّد التطبيق مع كل فريم زووم.
+       كل ٢٠٠ عنصر بنقفل المسار ونرسمه: نفس الشكل بالظبط، بس خطي في العدد. */
+    let __ck=0;
     for(const s of arr){
+      if(++__ck>200){ __ck=0; ctx.stroke(); ctx.beginPath(); }
       if(hidden && !visible(s.layer)) continue;
       if(cull(s.b)) continue;
       const __k=s.kind;
@@ -7466,8 +7472,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=548;
-var APP_TAG='w168';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=549;
+var APP_TAG='w169';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -18893,9 +18899,16 @@ window.__dwgConv=function(ab){
       var bs=document.querySelectorAll('#qbScroll button');
       for(var bi=0;bi<bs.length;bi++) bs[bi].classList.remove('on');
     }catch(e){}
+    /* v549: كارت الأداة بيفضل منوّر لوحده — نطفي كل الكروت التانية، ولما نقفل
+       الأداة نطفي الكارت نفسه كمان (قبل كده كان بيفضل منوّر على طول). */
+    try{
+      var ts=document.querySelectorAll('#panelBody .tile.on');
+      for(var ti=0;ti<ts.length;ti++){ if(ts[ti]!==el) ts[ti].classList.remove('on'); }
+    }catch(e){}
     if(wasOn){
       try{ if(window.__cadCancel) window.__cadCancel(); }catch(e){}
       try{ resetAllTools(); }catch(e){}
+      try{ if(el&&el.classList) el.classList.remove('on'); }catch(e){}
       return;
     }
     try{ if(el&&el.classList) el.classList.add('on'); }catch(e){}
@@ -18948,7 +18961,7 @@ var ICONS={"نقطة التعريف": "<path d=\"M4 19V5M4 19h15\"/><path d=\"M4
 var CATCOL={meas:'#7ee0a2',dim:'#4fc3d9',color:'#78dcff',layer:'#c4a7ff',edit:'#ffa76b',draw:'#ff78aa',tools:'#ffd166'};
   function tileHTML(label,action,col){
     var ic=ICONS[label]||ICONS_OLD[label]||ICONS[action]||'<circle cx="12" cy="12" r="7"/>';
-    return '<button class="tile" onclick="window.__dsokyCat(\''+action+'\')">'
+    return '<button class="tile" onclick="window.__dsokyCat(\''+action+'\',this)">'
       +'<span class="tic"><svg viewBox="0 0 24 24" style="stroke:'+col+'">'+ic+'</svg></span>'
       +'<span class="tlb">'+label+'</span></button>';
   }
@@ -40427,13 +40440,13 @@ window.__intPanel=function(){
   function chrome(){
     if(g('liteTop')) return;
     var t=document.createElement('div'); t.id='liteTop';
-    t.innerHTML='<button id="liteX" title="رجوع لصفحة Lite"><span class="xx">✕</span></button>'
+    t.innerHTML='<button id="liteX" title="الرئيسية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC.home+'</svg><span>الرئيسية</span></button>'
       +'<button id="liteUndo" title="تراجع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h9.4a5 5 0 0 1 0 10H8.4"/><path d="M8 6 4 10l4 4"/></svg><span>تراجع</span></button>'
       +'<button id="liteRedo" title="إعادة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10h-9.4a5 5 0 0 0 0 10h5"/><path d="M16 6l4 4-4 4"/></svg><span>إعادة</span></button>'
       +'<button id="liteSave" title="حفظ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z"/><path d="M8 3v6h7V3"/><rect x="8" y="13.5" width="8" height="6" rx="1"/></svg><span>حفظ</span></button>';
     document.body.appendChild(t);
     var b=document.createElement('div'); b.id='liteBot';
-    var order=['dist','id','line','ang','lay','lib','file','home'];
+    var order=['dist','id','line','ang','lay','lib','file'];   /* v549: «الرئيسية» فوق مكان ✕ — الشريط رجع سبع أدوات */
     var lbl={dist:'قياس مسافة',id:'إحداثي نقطة',line:'رسم خط',ang:'قياس زاوية',lay:'طبقات',lib:'رسوماتي',file:'فتح رسمة',home:'الرئيسية'};
     order.forEach(function(k){
       var bt=document.createElement('button'); bt.setAttribute('data-lt',k);
@@ -40645,6 +40658,9 @@ window.__intPanel=function(){
     var t=e.target&&e.target.closest?e.target.closest('#quickbar button,#bar button'):null;
     if(!t) return;
     if(t.id==='btnMeasure'||t.id==='btnUndo'||t.id==='btnRedo'||t.id==='btnHome'||t.id==='btnMore'||t.id==='btnFit'||t.id==='btnPrint'||t.id==='btnSave'||t.id==='btnSaveDxf') return;
+    /* v549: الزراير اللي بتدير النور بنفسها (__dsokyCat / __dsokyErase) كان التوجل ده
+       بيقلب حالتها قبل ما تشتغل، فالأداة تفكّر إنها مفتوحة أصلًا وتقفل نفسها. */
+    try{ var _oc=t.getAttribute('onclick')||''; if(_oc.indexOf('__dsokyCat')>=0||_oc.indexOf('__dsokyErase')>=0) return; }catch(_eOc){}
     var was=t.classList.contains('on');
     clearAll(t);
     if(was) t.classList.remove('on'); else t.classList.add('on');
