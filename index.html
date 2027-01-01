@@ -42035,7 +42035,7 @@ window.__intPanel=function(){
 })();
 </script>
 <script>
-/* v581: ورقة اختيار صيغة التصدير — DXF / PDF جاهزين، DWG قيد التجربة */
+/* v581: ورقة اختيار صيغة التصدير — DXF / PDF */
 (function(){
   window.__exportSheet=function(){
     try{ if(document.getElementById('expSheet')) return; }catch(e0){}
@@ -42062,14 +42062,12 @@ window.__intPanel=function(){
     }
     var dxf=row('expDxf','DXF','جاهز',true);
     var pdf=row('expPdf','PDF','جاهز',true);
-    var dwg=row('expDwg','DWG','قيد التجربة — مش متاح لسه',false);
     b.appendChild(card); document.body.appendChild(b);
     function close(){ try{ if(b.parentNode) b.parentNode.removeChild(b); }catch(e){} }
     b.addEventListener('click',function(e){ if(e.target===b) close(); });
     x.addEventListener('click',close);
     dxf.addEventListener('click',function(){ close(); try{ var d=document.getElementById('btnSaveDxf'); if(d) d.click(); }catch(e){} });
     pdf.addEventListener('click',function(){ close(); try{ if(typeof window.exportPdf==='function') window.exportPdf(); }catch(e){} });
-    dwg.addEventListener('click',function(){ try{ toast('DWG لسه قيد التجربة'); }catch(e){} });
   };
 })();
 </script>
