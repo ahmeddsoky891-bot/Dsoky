@@ -3844,7 +3844,7 @@ function loupeVector(wx,wy){
     }catch(e){}
     loupeDot();
     return true;
-  }catch(err){ return false; }
+  }catch(err){ try{ window.__loupeErr=String((err&&err.stack)||err); }catch(q){} return false; }
 }
 function showLoupe(clientX,clientY,wx,wy){
   const r=cv.getBoundingClientRect();
@@ -6209,9 +6209,11 @@ cv.addEventListener('pointermove',e=>{
 });
 cv.addEventListener('pointerup',e=>{
   if(window.__measDrag){ try{ measDragEnd(); }catch(q){} return; }
-  try{ if(typeof pickFlowOn==='function' && pickFlowOn() && typeof hideLoupe==='function') hideLoupe(); }catch(eU){}
+  /* v553: العدسة بتفضل مثبتة طول ما في أداة مسلّحة — مش تفتح وتقفل مع كل لمسة */
+  try{ if(!(typeof pickFlowOn==='function' && pickFlowOn())){ if(typeof hideLoupe==='function') hideLoupe(); } }catch(eU){}
   if(window.__gripDrag){ try{ gripEnd(); }catch(q){} return; }
-  dragging=false; loupeOn=false; hideLoupe();
+  dragging=false; loupeOn=false;
+  try{ if(!(typeof pickFlowOn==='function' && pickFlowOn())) hideLoupe(); }catch(q){}
   var __holdOK=window.__measHoldReady; window.__measHoldReady=false;
   try{ __measHoldCancel(); }catch(q){}
   if(moved){ if(__measPid===e.pointerId){ __measPid=null; window.__measCancelled=false; } return; }   /* w68: السحب تحريك للرسمة — مفيش نقطة والصباع يتفرّغ */
@@ -6837,7 +6839,7 @@ cv.addEventListener('pointercancel',()=>{
   }catch(e){}
   __measPid=null; window.__measCancelled=false; try{ __measHoldCancel(); }catch(e){}
 });
-cv.addEventListener('pointerleave',()=>{loupeOn=false;hideLoupe();});
+cv.addEventListener('pointerleave',()=>{ try{ if(typeof pickFlowOn==='function' && pickFlowOn()) return; }catch(e){} loupeOn=false;hideLoupe();});
 
 function zoomAt(mx,my,f){
   if(!isFinite(f)||f<=0) return;
@@ -7506,8 +7508,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=552;
-var APP_TAG='w172';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=553;
+var APP_TAG='w173';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -13574,7 +13576,11 @@ function buildSnapIdx(){
   if(!m){ snapIdx={empty:true}; return; }
   var minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
   for(i=0;i<m;i++){ if(xs[i]<minX)minX=xs[i]; if(xs[i]>maxX)maxX=xs[i]; if(ys[i]<minY)minY=ys[i]; if(ys[i]>maxY)maxY=ys[i]; }
-  var gx=256, gy=256;
+  /* v553: كانت ٢٥٦×٢٥٦ مهما كان عدد النقط — على رسمة ٥٤ ألف عنصر الخلية بقت مزنوقة
+     والالتقاط بيفحص مئات النقط في كل نداء. المقاس بقى حسب الكثافة (~٢ نقطة للخلية). */
+  var gside=Math.ceil(Math.sqrt(Math.max(1,m)/2));
+  if(gside<256) gside=256; if(gside>1024) gside=1024;
+  var gx=gside, gy=gside;
   var cw=(maxX-minX)/gx, ch=(maxY-minY)/gy;
   if(!(cw>0)) cw=1; if(!(ch>0)) ch=1;
   var grid=new Array(gx*gy);
@@ -15771,7 +15777,7 @@ function exitCad(){
     }catch(err){}
     try{ coord.value='X= '+q[0].toFixed(3)+'   Y= '+q[1].toFixed(3); }catch(e3){}
     try{ window.__idMark=null; window.__pickMark=null; }catch(e4){}
-    try{ hideLoupe(); pick=[q[0],q[1]]; showPickBar(true); }catch(e5){}
+    try{ pick=[q[0],q[1]]; showPickBar(true); }catch(e5){}   /* v553: العدسة تفضل ظاهرة بعد اللقطة */
     try{ note('X= '+q[0].toFixed(3)+'   Y= '+q[1].toFixed(3)+'  — دوس تاني لأي نقطة، أو اقفل الأداة من الزرار',3500); }catch(e6){}
     try{ draw(); }catch(e7){}
   },false);
@@ -40294,6 +40300,21 @@ window.__intPanel=function(){
   /* ===== v546: فهرس مكاني للضلوع (شبكة زي فهرس النقط) =====
      بدل ما نلف على كل الرسمة مع كل حركة صباع، بنجيب بس الضلوع اللي في خلايا مربع البحث. */
   var _sg=null,_sgGen=-1,_seen=null,_stamp=0,_segKey=null,_segVal=null;
+  /* v553: قايمة الدواير والأقواس كانت بتتعاد كل نداء لالتقاط — لفّة على كل عناصر
+     الرسمة (٥٤ ألف) مرتين في كل لمسة. بنبنيها مرة واحدة ونرجّعها طالما الفهرس ما اتغيرش. */
+  var _circGen=-1, _circList=[];
+  function _circCache(){
+    var gen=(window.__idxGen||0);
+    if(_circGen===gen && _circList) return _circList;
+    var out=[], S=(typeof shapes!=='undefined'&&shapes)?shapes:[];
+    for(var i=0;i<S.length;i++){
+      var s=S[i];
+      if(!s||!(s.kind==='circle'||s.kind==='arc')||!s.c||!(s.r>0)) continue;
+      out.push(s);
+    }
+    _circList=out; _circGen=gen;
+    return out;
+  }
   function segGrid(){
     var gen=(window.__idxGen||0);
     if(_sg && _sgGen===gen) return _sg;
@@ -40301,8 +40322,20 @@ window.__intPanel=function(){
     try{ if(!snapIdx) buildSnapIdx(); g=snapIdx; }catch(e){}
     if(!g||!g.grid){ _sg={empty:true,cells:[],long:[],segs:[],gx:0,gy:0,cw:1,ch:1,minX:0,minY:0}; _sgGen=gen; return _sg; }
     var gx=g.gx,gy=g.gy,cw=g.cw,ch=g.ch,minX=g.minX,minY=g.minY;
-    var cells=new Array(gx*gy), long=[], segs=[];
     var S=(typeof shapes!=='undefined'&&shapes)?shapes:[];
+    /* v553: شبكة الضلوع كانت بتاخد مقاس خلايا فهرس النقط، والخلايا دي واسعة جدًا
+       بالنسبة لنصف قطر اللقط — فكل استعلام كان بيفحص آلاف الضلوع (٦٤ مللي في اللمسة
+       الواحدة على رسمة ٥٤ ألف عنصر). بنحسب شبكة ليها مقاسها هي: حوالي ٤ ضلوع للخلية. */
+    var _nseg=0;
+    for(var _i=0;_i<S.length;_i++){ var _s=S[_i]; if(!_s) continue;
+      if(_s.kind==='line'||_s.kind==='poly'||_s.kind==='lead'){ if(_s.pts&&_s.pts.length>1) _nseg+=_s.pts.length-1+(_s.closed?1:0); } }
+    if(_nseg>0 && gx>0 && gy>0){
+      var _side=Math.ceil(Math.sqrt(Math.max(1,_nseg)/4));
+      if(_side<32) _side=32; if(_side>800) _side=800;
+      var _W=g.cw*g.gx, _H=g.ch*g.gy;
+      if(_W>0 && _H>0){ gx=_side; gy=_side; cw=_W/_side; ch=_H/_side; }
+    }
+    var cells=new Array(gx*gy), long=[], segs=[];
     for(var i=0;i<S.length;i++){
       var s=S[i]; if(!s) continue;
       if(layOff(s)) continue;
@@ -40424,10 +40457,10 @@ window.__intPanel=function(){
       }
       /* ٢) أرباع الدواير والأقواس */
       try{
-        var S=shapes||[];
+        var S=_circCache();
         for(i=0;i<S.length;i++){
           var s=S[i];
-          if(!s||!(s.kind==='circle'||s.kind==='arc')||!s.c||!(s.r>0)) continue;
+          if(!s||!s.c||!(s.r>0)) continue;
           if(layOff(s)) continue;
           var cx=s.c[0], cy=s.c[1], r=s.r;
           if(Math.abs(cx-wx)>R+r||Math.abs(cy-wy)>R+r) continue;
@@ -40439,7 +40472,13 @@ window.__intPanel=function(){
         }
       }catch(e){}
       /* ٣) التقاطعات */
-      var segs=segsNear(wx,wy,R,80);
+      var segsAll=segsNear(wx,wy,R,80), segs=[];
+      /* v553: segsNear بيرجّع كل اللي جوه ٣×نصف القطر؛ التقاطع والعمودي مالهم لازمة
+         بره نصف القطر نفسه (add() بيرفضهم أصلاً). بنفلتر الأول فبقى التقاطع على
+         واحد-اتنين مش ٣١٦٠ زوج في اللمسة. */
+      for(i=0;i<segsAll.length;i++){
+        if(segDist(wx,wy,segsAll[i][0],segsAll[i][1],segsAll[i][2],segsAll[i][3])<=R+1e-9) segs.push(segsAll[i]);
+      }
       for(i=0;i<segs.length;i++) for(j=i+1;j<segs.length;j++){
         px=segX(segs[i],segs[j]); if(px) add(px[0],px[1],'int','تقاطع','x',6);
       }
@@ -40477,6 +40516,31 @@ window.__intPanel=function(){
     return window.__osnapOn;
   };
   window.osnapStatus=function(){ return !!window.__osnapOn; };
+  /* v553: بناء فهارس الالتقاط (النقط + الضلوع + الدواير) كان بيحصل أول ما الصباع
+     يلمس الشاشة — ١٣٠+ مللي على رسمة ٥٤ ألف عنصر، وده كان سبب التعلّق في أول
+     لمسة تكبير. بنبنيه في وقت الخمول بعد تحميل الرسمة بدل جوّه اللمسة. */
+  window.__snapWarm=function(){
+    try{
+      if(!window.__osnapOn) return false;
+      if(typeof shapes==='undefined' || !shapes || !shapes.length) return false;
+      if(!snapIdx) buildSnapIdx();
+      segGrid(); _circCache();
+      return true;
+    }catch(e){ return false; }
+  };
+  /* بنسخّن بعد كل تحميل رسمة، بعيد عن اللمس */
+  try{
+    if(!window.__snapWarmHooked && typeof window.applyDxfText==='function'){
+      window.__snapWarmHooked=1;
+      var __adtW=window.applyDxfText;
+      window.applyDxfText=function(t,cb){
+        return __adtW(t,function(){
+          try{ if(cb) cb(); }catch(e){}
+          try{ setTimeout(function(){ try{ window.__snapWarm(); }catch(e){} },150); }catch(e){}
+        });
+      };
+    }
+  }catch(e){}
 })();
 </script>
 <script>
