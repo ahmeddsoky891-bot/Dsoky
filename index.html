@@ -7567,8 +7567,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=565;
-var APP_TAG='w185';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=566;
+var APP_TAG='w186';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -41236,6 +41236,19 @@ window.__intPanel=function(){
       for(var si=0;si<SAVED.length;si++) _draw(SAVED[si],false);
       if(DONE) _draw(DONE,true);
     }catch(e){}
+    /* v566: صليب حي على مكان الصباع (مرفوع بإزاحة الالتقاط) بيتحرك مع السحب */
+    try{
+      if(HOVER){
+        var hp0=toS(HOVER);
+        OCTX.strokeStyle='rgba(255,255,255,.95)'; OCTX.lineWidth=1.6;
+        OCTX.beginPath();
+        OCTX.moveTo(hp0[0]-11,hp0[1]); OCTX.lineTo(hp0[0]+11,hp0[1]);
+        OCTX.moveTo(hp0[0],hp0[1]-11); OCTX.lineTo(hp0[0],hp0[1]+11);
+        OCTX.stroke();
+        OCTX.beginPath(); OCTX.arc(hp0[0],hp0[1],4.2,0,6.2832);
+        OCTX.strokeStyle='rgba(94,240,255,.95)'; OCTX.lineWidth=1.8; OCTX.stroke();
+      }
+    }catch(e){}
     var d=angleDeg();
     var txt = d==null ? ('النقطة '+(PTS.length+1)+' من ٣') : (d.toFixed(2)+'°');
     var anchor = PTS.length? toS(PTS[0]) : [12,20];
@@ -41280,7 +41293,11 @@ window.__intPanel=function(){
     if(e.isPrimary===false||MULTI){ MULTI=false; return; }
     if(e.pointerType==='mouse'||e.pointerType==='pen') tap(e.clientX,e.clientY);
   }
-  function onPtrMove(e){ if(!ON) return; if(e.pointerType!=='mouse'&&e.pointerType!=='pen') return; HOVER=toW(e.clientX,e.clientY); schedule(); }
+  function onPtrMove(e){
+    if(!ON) return;
+    if(e.isPrimary===false||MULTI) return;
+    HOVER=toW(e.clientX,e.clientY); schedule();
+  }
   function bind(){
     var cv=cvEl(); if(!cv||LISTENERS.length) return;
     function add(t,fn,opt){ cv.addEventListener(t,fn,opt); LISTENERS.push([t,fn,opt]); }
@@ -41315,6 +41332,9 @@ window.__intPanel=function(){
     if(OCTX){ try{ OCTX.clearRect(0,0,OV.width,OV.height); }catch(e){} }
     if(OV) OV.style.display='none';
     return true;
+  };
+  window.__angleMarker=function(){
+    try{ if(!HOVER) return null; var sp=toS(HOVER); return {x:sp[0],y:sp[1],world:[HOVER[0],HOVER[1]]}; }catch(e){ return null; }
   };
   window.__angleDbg=function(){ return {on:ON,stage:PTS.length,v:PTS[0]?PTS[0].slice():null,p1:PTS[1]?PTS[1].slice():null,p2:PTS[2]?PTS[2].slice():null,deg:angleDeg()}; };
 })();
