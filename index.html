@@ -6084,6 +6084,13 @@ window.__dsElemTool=function(){
   }catch(e){ return false; }
 };
 function showPickBar(v){ const b=document.getElementById('pickbar'); if(!b) return;
+  /* v580: أدوات الرسم بتحط النقطة من اللمسة نفسها — مفيش شريط «تأكيد النقطة» يظهر ويختفي معاها */
+  try{
+    if(drawing && drawing.active && !window.__tablePick && !window.__idMode && !window.__flowActive && !measuring){
+      var _pt=drawing.tool;
+      if(_pt==='line'||_pt==='poly'||_pt==='pline'||_pt==='rect'||_pt==='circle'||_pt==='arc') v=false;
+    }
+  }catch(eD){}
   /* w98: شريط «تأكيد النقطة» يظهر بس بعد ما تختار أداة بتاخد نقطة — مش مع أي حركة */
   if(v){
     var arm=false;
@@ -7600,8 +7607,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=580;
-var APP_TAG='w200';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=581;
+var APP_TAG='w201';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -41867,6 +41874,8 @@ window.__intPanel=function(){
       var b=e.target&&e.target.closest?e.target.closest('#btnExportDxf,#cadpgExport'):null;
       if(!b) return;
       e.preventDefault(); e.stopPropagation();
+      /* v581: اختيار صيغة التصدير */
+      try{ if(window.__exportSheet){ window.__exportSheet(); return; } }catch(q0){}
       try{
         var d=document.getElementById('btnSaveDxf');
         if(d){ d.click(); return; }
@@ -42023,6 +42032,45 @@ window.__intPanel=function(){
       var pb=document.getElementById('pickbar'); if(pb&&pb.style.display!=='none') pb.style.display='none';
     }catch(e){}
   },500);
+})();
+</script>
+<script>
+/* v581: ورقة اختيار صيغة التصدير — DXF / PDF جاهزين، DWG قيد التجربة */
+(function(){
+  window.__exportSheet=function(){
+    try{ if(document.getElementById('expSheet')) return; }catch(e0){}
+    var b=document.createElement('div'); b.id='expSheet';
+    b.style.cssText='position:fixed;inset:0;z-index:100050;background:rgba(4,8,12,.55);display:flex;align-items:flex-end;justify-content:center;direction:rtl';
+    var card=document.createElement('div');
+    card.style.cssText='width:min(430px,94vw);background:#0e1720;border:1px solid #24384a;border-radius:16px 16px 0 0;padding:14px 14px 20px;box-shadow:0 -10px 34px #0009';
+    var head=document.createElement('div');
+    head.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:10px';
+    var t=document.createElement('span'); t.textContent='تصدير الرسمة'; t.style.cssText='font:700 15px system-ui;color:#dff1f8';
+    var x=document.createElement('button'); x.id='expX'; x.textContent='✕';
+    x.style.cssText='background:#22303c;color:#cfe6f0;border:0;border-radius:9px;padding:7px 11px;font:700 13px system-ui';
+    head.appendChild(t); head.appendChild(x); card.appendChild(head);
+    function row(id,title,sub,enabled){
+      var r=document.createElement('button'); r.id=id; r.type='button';
+      r.style.cssText='display:flex;align-items:center;gap:10px;width:100%;margin:7px 0;padding:13px 12px;border-radius:12px;'
+        +'border:1px solid '+(enabled?'#2b6b57':'#26333f')+';background:'+(enabled?'#12281f':'#131a21')+';'
+        +'color:'+(enabled?'#d7f6e6':'#7d8f9c')+';font:700 13.5px system-ui;text-align:right';
+      var a=document.createElement('span'); a.textContent=title; a.style.cssText='flex:1';
+      var s=document.createElement('span'); s.textContent=sub; s.style.cssText='font:600 11px system-ui;opacity:.8';
+      r.appendChild(a); r.appendChild(s);
+      if(!enabled){ r.disabled=true; r.style.cursor='default'; }
+      card.appendChild(r); return r;
+    }
+    var dxf=row('expDxf','DXF','جاهز',true);
+    var pdf=row('expPdf','PDF','جاهز',true);
+    var dwg=row('expDwg','DWG','قيد التجربة — مش متاح لسه',false);
+    b.appendChild(card); document.body.appendChild(b);
+    function close(){ try{ if(b.parentNode) b.parentNode.removeChild(b); }catch(e){} }
+    b.addEventListener('click',function(e){ if(e.target===b) close(); });
+    x.addEventListener('click',close);
+    dxf.addEventListener('click',function(){ close(); try{ var d=document.getElementById('btnSaveDxf'); if(d) d.click(); }catch(e){} });
+    pdf.addEventListener('click',function(){ close(); try{ if(typeof window.exportPdf==='function') window.exportPdf(); }catch(e){} });
+    dwg.addEventListener('click',function(){ try{ toast('DWG لسه قيد التجربة'); }catch(e){} });
+  };
 })();
 </script>
 </body>
