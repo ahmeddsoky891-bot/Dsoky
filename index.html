@@ -6256,7 +6256,14 @@ cv.addEventListener('pointerup',e=>{
   try{ if(!(typeof pickFlowOn==='function' && pickFlowOn())){ if(typeof hideLoupe==='function') hideLoupe(); } }catch(eU){}
   if(window.__gripDrag){ try{ gripEnd(); }catch(q){} return; }
   dragging=false; loupeOn=false;
-  try{ if(!(typeof pickFlowOn==='function' && pickFlowOn())) hideLoupe(); }catch(q){}
+  /* v556: العدسة تفضل مثبتة على الصليب (النقطة المختارة) مش على مكان الصباع،
+     عشان ما تنزلش تحت جنب الزراير وتقعد في الركن. */
+  try{
+    if(typeof pickFlowOn==='function' && pickFlowOn() && pick && isFinite(pick[0])){
+      var __sp=toScreen(pick[0],pick[1]); var __rc=cv.getBoundingClientRect();
+      showLoupe(__rc.left+__sp[0], __rc.top+__sp[1], pick[0], pick[1]);
+    } else hideLoupe();
+  }catch(q){}
   var __holdOK=window.__measHoldReady; window.__measHoldReady=false;
   try{ __measHoldCancel(); }catch(q){}
   if(moved){ if(__measPid===e.pointerId){ __measPid=null; window.__measCancelled=false; } return; }   /* w68: السحب تحريك للرسمة — مفيش نقطة والصباع يتفرّغ */
@@ -7551,8 +7558,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=555;
-var APP_TAG='w175';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=556;
+var APP_TAG='w176';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -31701,7 +31708,18 @@ html.bw #cr a{color:#1b64a8!important}
   /* v553: قراءة حالة أداة الزاوية للاختبار — من غير أي تغيير في السلوك */
   window.__angleDbg=function(){ try{ return {on:!!ST.on,stage:ST.stage,v:ST.v?ST.v.slice():null,p1:ST.p1?ST.p1.slice():null,p2:ST.p2?ST.p2.slice():null,deg:ST.deg,hover:ST.hover?ST.hover.slice():null}; }catch(e){ return null; } };
   var __angTapT=0, __angTapX=0, __angTapY=0;
+  window.__angLog=[]; window.__angLogOn=false;
+  function __angRec(src,ev,x,y,extra){
+    try{
+      if(!window.__angLogOn) return;
+      var e=window.__angLog;
+      e.push({t:Math.round(performance.now()),src:src,pid:(ev&&ev.pointerId),x:(x!=null?+x.toFixed(4):null),y:(y!=null?+y.toFixed(4):null),
+        stage:ST.stage,v:ST.v?ST.v.slice():null,p1:ST.p1?ST.p1.slice():null,p2:ST.p2?ST.p2.slice():null,deg:ST.deg,extra:extra||null});
+      if(e.length>200) e.shift();
+    }catch(q){}
+  }
   window.__angleMeasTap=function(x,y,ev){
+    __angRec('angleTap:before',ev,x,y);
     if(!ST.on) return false;
     /* v554: نفس الدوسة كانت بتوصل من مسارين (دوسة الصباع ومسار الالتقاط) فتتقدّم
        خطوتين — النقطة التانية كانت بتتسجل وتتقرا كأنها لسه بتتحرك. بنرفض أي
@@ -31719,6 +31737,7 @@ html.bw #cr a{color:#1b64a8!important}
     if(ST.stage===0){ ST.v=[x,y]; ST.stage=1; }
     else if(ST.stage===1){ ST.p1=[x,y]; ST.stage=2; }
     else if(ST.stage===2){ ST.p2=[x,y]; var g=angOf(ST); ST.deg=g?g.deg:null; ST.stage=3; }
+    __angRec('angleTap:after',ev,x,y);
     upd(); redraw();
     return true;
   };
@@ -40334,7 +40353,10 @@ window.__intPanel=function(){
   window.__osnapPx = 12;
   try{ window.__osnapOn = localStorage.getItem(LS)!=='0'; }catch(e){ window.__osnapOn=true; }
 
-  function px2world(px){ var sc=(window.view&&view.scale)||1; return px/sc; }
+  /* v556: كانت بتقرا window.view اللي مش موجود، فكانت بترجع ١ دايمًا —
+     يعني نصف قطر الالتقاط كان ١٢ وحدة رسمة مهما كان الزوم. ده اللي كان بيخلي
+     السناب يلزق في حاجة بعيدة عن الصباع. */
+  function px2world(px){ var sc=(typeof view!=='undefined' && view && view.scale)||1; return px/sc; }
 
   /* كل نقط الفهرس جوه مربع نصف قطره R حول النقطة — من شبكة الفهرس نفسها */
   function _box(x,y,R){
@@ -40495,7 +40517,7 @@ window.__intPanel=function(){
   window.osnapFind=function(wx,wy){
     if(!window.__osnapOn) return null;
     try{
-      var sc=(window.view&&view.scale)||1;
+      var sc=(typeof view!=='undefined' && view && view.scale)||1;
       var R=px2world(window.__osnapPx||12), C=[], seen={};
       function add(x,y,kind,label,glyph,prio){
         if(!isFinite(x)||!isFinite(y)) return;
@@ -40540,7 +40562,8 @@ window.__intPanel=function(){
         if(segDist(wx,wy,segsAll[i][0],segsAll[i][1],segsAll[i][2],segsAll[i][3])<=R+1e-9) segs.push(segsAll[i]);
       }
       for(i=0;i<segs.length;i++) for(j=i+1;j<segs.length;j++){
-        px=segX(segs[i],segs[j]); if(px) add(px[0],px[1],'int','تقاطع','x',6);
+        /* v556: التقاطع يغلب المنصف لما يكونوا على نفس النقطة بالظبط (زي رأس +) */
+        px=segX(segs[i],segs[j]); if(px) add(px[0],px[1],'int','تقاطع','x',0);
       }
       /* ٤) العمودي من آخر نقطة */
       var ref=window.__osnapRef;
