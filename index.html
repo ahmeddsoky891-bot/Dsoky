@@ -2028,7 +2028,7 @@ body.litedraw #toast{bottom:calc(66px + var(--sab) + 96px)!important}
     </div>
     <button data-cadact="zoomin" title="تكبير"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.6 15.6 20.6 20.6M10.8 8v5.6M8 10.8h5.6"/></svg><span>تكبير</span></button>
     <button data-cadact="zoomout" title="تصغير"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.6 15.6 20.6 20.6M8 10.8h5.6"/></svg><span>تصغير</span></button>
-    <button id="cadpgSelClear" title="إلغاء التحديد" style="opacity:.4;filter:grayscale(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h11"/><path d="M11 7l5 5-5 5"/><path d="M17.5 5.5l4 4M21.5 5.5l-4 4"/></svg><span>إلغاء التحديد</span></button><button data-cadact="pan" title="تحريك"><svg viewBox="0 0 24 24"><path d="M8.2 12.4V6.6a1.5 1.5 0 0 1 3 0v4.4m0-.6V5.6a1.5 1.5 0 0 1 3 0v5m0-.4V7.4a1.5 1.5 0 0 1 3 0v6.2a6 6 0 0 1-6 6h-.8a5 5 0 0 1-4-2L5 14.2a1.6 1.6 0 0 1 2.5-2l.7.9"/></svg><span>تحريك</span></button>
+    <button id="cadpgSelClear" title="إلغاء التحديد" style="opacity:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h11"/><path d="M11 7l5 5-5 5"/><path d="M17.5 5.5l4 4M21.5 5.5l-4 4"/></svg><span>إلغاء التحديد</span></button><button data-cadact="pan" title="تحريك"><svg viewBox="0 0 24 24"><path d="M8.2 12.4V6.6a1.5 1.5 0 0 1 3 0v4.4m0-.6V5.6a1.5 1.5 0 0 1 3 0v5m0-.4V7.4a1.5 1.5 0 0 1 3 0v6.2a6 6 0 0 1-6 6h-.8a5 5 0 0 1-4-2L5 14.2a1.6 1.6 0 0 1 2.5-2l.7.9"/></svg><span>تحريك</span></button>
     <button data-cadact="fit" title="ملاءمة"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>ملاءمة</span></button>
   </div>
 
@@ -6334,6 +6334,21 @@ cv.addEventListener('pointerup',e=>{
     return;
   }
   try{ if((pickLive()||drawing.active) && navigator.vibrate) navigator.vibrate(8); }catch(e){}
+  /* v579: أدوات الرسم بترسم بالدوسة نفسها — مش مستنية «تأكيد النقطة»
+     (كانت الدوسة بتسجّل النقطة بس، والشريط اللي فيه «تأكيد النقطة» مش بيظهر، فالخط مبيترسمش) */
+  try{
+    if(drawing && drawing.active && !window.__tablePick && !window.__idMode && !measuring
+       && !window.__selMode && !window.__eraseMode && !(window.__dsElemTool && window.__dsElemTool())
+       && !(window.__angleMeas && window.__angleMeas.on)){
+      var _dt=drawing.tool;
+      if(_dt==='line'||_dt==='poly'||_dt==='pline'||_dt==='rect'||_dt==='circle'||_dt==='arc'){
+        commitPoint([p[0],p[1]]);
+        pick=null; snapHit=null;
+        try{ draw(); }catch(qd){}
+        return;
+      }
+    }
+  }catch(qd2){}
   showPickBar(needsPoint() || !!window.__idMode || !!window.__tablePick);
   coord.value='X= '+p[0].toFixed(3)+'   Y= '+p[1].toFixed(3);
   if(!needsPoint() && propArm){
@@ -7585,8 +7600,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=578;
-var APP_TAG='w198';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=579;
+var APP_TAG='w199';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -41871,9 +41886,11 @@ window.__intPanel=function(){
     var on=selCount()>0 || !!window.__selMode;
     /* v578: الزرار ظاهر دايم في العمود اليمين — باهت لحد ما تحدد حاجة */
     b.style.display='';
-    b.style.opacity=on?'1':'0.4';
-    b.style.filter=on?'':'grayscale(1)';
+    /* v579: الزرار منوّر على طول عشان يبان — مش باهت */
+    b.style.opacity='1';
+    b.style.filter='';
     b.setAttribute('aria-disabled',on?'false':'true');
+    b.classList.toggle('on',on);
   }
   ready(function(){
     document.addEventListener('click',function(e){
