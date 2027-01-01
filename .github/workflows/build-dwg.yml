@@ -28,7 +28,7 @@ jobs:
           emconfigure ./configure --host=wasm32-unknown-emscripten \
             --disable-shared --enable-static --disable-bindings \
             --disable-python --disable-docs --disable-werror \
-            --enable-write CFLAGS="-O2"
+            --enable-write CFLAGS="-Oz"
           # dwg_write_file only exists when the library itself is configured
           # with write support. -DUSE_WRITE on the emcc line would only touch
           # the small converter file, not the archive, so check the library.
@@ -199,6 +199,7 @@ jobs:
           node test.js
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: dwg-writer
           path: |
