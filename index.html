@@ -7506,8 +7506,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=551;
-var APP_TAG='w171';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=552;
+var APP_TAG='w172';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -40787,6 +40787,140 @@ window.__intPanel=function(){
     clearAll(t);
     if(was) t.classList.remove('on'); else t.classList.add('on');
   },true);
+})();
+</script>
+
+
+<script>
+/* ============================================================================
+   v551: جدول اختصارات أوتوكاد (١–١٠٥) — كل اختصار مربوط بأداة موجودة فعلًا
+   أو بفعل موجود. اللي مش موجود بيتسجّل في __CAD_SC_MISSING ومابيتحطّش في الجدول،
+   فمستحيل يكون فيه زرار بيعمل لا شيء.
+   ============================================================================ */
+(function(){
+  var SC={
+    'L':{tool:'Line'},'ML':{tool:'Mline Wall'},'PL':{tool:'Polyline'},'C':{tool:'Circle'},
+    'A':{tool:'Arc'},'REC':{tool:'Rectangle'},'EL':{tool:'Ellipse'},'H':{tool:'Hatch'},
+    'SPL':{tool:'Spline'},'XL':{tool:'Xline'},'RAY':{tool:'Ray'},'PO':{tool:'Point'},
+    'DIV':{tool:'Divide'},'ME':{tool:'Measure'},'REG':{tool:'Region'},'RE':{tool:'Regen'},
+    'REVC':{tool:'Revision Cloud'},'DO':{tool:'Donut'},'M':{tool:'Move'},'CO':{tool:'Copy'},
+    'MI':{tool:'Mirror'},'MIRRTEXT':{tool:'Mirrtext'},'SC':{tool:'Scale'},'TR':{tool:'Trim'},
+    'EX':{tool:'Extend'},'F':{tool:'Fillet'},'CHA':{tool:'Chamfer'},
+    'CH':{tool:'Properties'},'PR':{tool:'Properties'},'MO':{tool:'Properties'},
+    'AR':{tool:'Array'},'AA':{tool:'Area Takeoff'},'E':{tool:'Erase'},'X':{tool:'Explode'},
+    'O':{tool:'Offset'},'T':{tool:'Text'},'DT':{tool:'Text'},'MLD':{tool:'Multileader'},
+    'TABLE':{tool:'Table'},'LEN':{tool:'Lengthen'},'SPLINEDIT':{tool:'Spline Edit'},
+    'HATCHEDIT':{tool:'Hatch Edit'},'ARRAYEDIT':{tool:'Edit Array'},'AL':{tool:'Align'},
+    'BR':{tool:'Break'},'J':{tool:'Join'},'REVERSE':{tool:'Reverse'},'OVERKILL':{tool:'Overkill'},
+    'XR':{tool:'Xref'},'AP':{tool:'LISP'},'AT':{tool:'Attribute Definition'},'B':{tool:'Block'},
+    'I':{tool:'Insert'},'ED':{tool:'Edit Text'},'LA':{tool:'Layers'},'LT':{tool:'Linetype'},
+    'LTS':{tool:'Line Type Scale'},'OS':{tool:'OSNAP'},'P':{tool:'Pan'},'PU':{tool:'Purge'},
+    'S':{tool:'Stretch'},'ST':{tool:'Text Style'},'LAYTHW':{tool:'LAYTHW'},
+    'LAYMACH':{tool:'Move to Layer'},'MATCHLAYER':{tool:'Move to Layer'},'MA':{tool:'Match Properties'},'LAYCUR':{tool:'LAYCUR'},
+    'G':{tool:'Group'},'MASS':{tool:'Mass Properties'},'DTEXTED':{tool:'DTEXTED'},
+    'LAYISO':{tool:'LAYISO'},'LAYFREZ':{tool:'LAYFRZ'},'LAYMCUR':{tool:'LAYMCUR'},
+    'LAYUNISO':{tool:'LAYUNISO'},'LAYON':{tool:'LAYON'},'LAYOFF':{tool:'LAYOFF'},
+    'ZOOM':{act:'fit'},'QSAVE':{act:'save'},'SAVEAS':{act:'save'},'PLOT':{act:'plot'},
+    'NEW':{act:'start'},'OPEN':{act:'open'},'UNDO':{act:'undo'},'U':{act:'undo'},
+    'REDO':{act:'redo'},'HELP':{act:'manual'},'COMMANDS':{tool:'Commands'},
+    'F1':{feat:'F1'},'F2':{feat:'F2'},'F3':{feat:'F3'},'F4':{feat:'F4'},
+    'F5':{feat:'F5'},'F6':{feat:'F6'},'F7':{feat:'F7'},'F8':{feat:'F8'},
+    'F9':{feat:'F9'},'F10':{feat:'F10'},'F11':{feat:'F11'},
+    'CTRL+S':{act:'save'},'CTRL+SHIFT+S':{act:'save'},'CTRL+P':{act:'plot'},
+    'CTRL+N':{act:'start'},'CTRL+O':{act:'open'},'CTRL+Z':{act:'undo'},'CTRL+Y':{act:'redo'}
+  };
+  var MAP={}, MISSING=[], KEYS=Object.keys(SC);
+  function el(id){ return document.getElementById(id); }
+  function tools(){ return window.__DSOKY_TOOLS||[]; }
+  function findIdx(name){
+    var n=String(name||'').toLowerCase(), T=tools(), i;
+    for(i=0;i<T.length;i++){ if(String(T[i].en||'').toLowerCase()===n && typeof T[i].run==='function') return i; }
+    for(i=0;i<T.length;i++){ var k=T[i].k||[]; for(var j=0;j<k.length;j++){ if(String(k[j]).toLowerCase()===n && typeof T[i].run==='function') return i; } }
+    return -1;
+  }
+  function featOK(name){ try{ return !!(window.__feat && typeof window.__feat[name]==='function'); }catch(e){ return false; } }
+  function actOK(name){
+    if(name==='save') return !!el('btnSave');
+    if(name==='open') return !!el('fileDxf');
+    if(name==='undo') return !!(el('cadUndo')||el('btnUndo'));
+    if(name==='redo') return !!(el('cadRedo')||el('btnRedo'));
+    if(name==='plot') return !!(el('btnPrint')||el('cadpgTopPrint'));
+    if(name==='fit') return typeof fit==='function';
+    if(name==='start') return typeof startScreen==='function';
+    if(name==='manual') return typeof window.__openManual==='function' || !!el('btnManual');
+    return false;
+  }
+  function doAct(name){
+    if(name==='save'){ var b=el('btnSave'); if(!b) return false; b.click(); return true; }
+    if(name==='open'){ var f=el('fileDxf'); if(!f) return false; f.click(); return true; }
+    if(name==='undo'){ var u=el('cadUndo')||el('btnUndo'); if(!u) return false; u.click(); return true; }
+    if(name==='redo'){ var r=el('cadRedo')||el('btnRedo'); if(!r) return false; r.click(); return true; }
+    if(name==='plot'){ var p=el('btnPrint')||el('cadpgTopPrint'); if(!p) return false; p.click(); return true; }
+    if(name==='fit'){ try{ fit(); return true; }catch(e){ return false; } }
+    if(name==='start'){ try{ startScreen(); return true; }catch(e){ return false; } }
+    if(name==='manual'){ try{ if(window.__openManual){ window.__openManual({name:'Dsoky Surveyor'},null); return true; } }catch(e){}
+      var m=el('btnManual'); if(m){ m.click(); return true; } return false; }
+    return false;
+  }
+  function run(key){
+    var e=MAP[key]; if(!e) return false;
+    try{
+      if(e.feat){ if(!featOK(e.feat)) return false; window.__feat[e.feat](); return true; }
+      if(typeof e.idx==='number'){
+        try{ closePanel(); }catch(q){}
+        var T=tools()[e.idx]; if(!T||typeof T.run!=='function') return false;
+        T.run(); return true;
+      }
+      if(e.act) return doAct(e.act);
+    }catch(err){ return false; }
+    return false;
+  }
+  window.__cadShortcutRun=run;
+  window.__CAD_SC=MAP; window.__CAD_SC_MISSING=MISSING; window.__CAD_SC_KEYS=KEYS;
+  window.__cadShortcutCount=function(){ return {total:KEYS.length, bound:Object.keys(MAP).length, missing:MISSING.length}; };
+  function build(){
+    if(!tools().length){ setTimeout(build,150); return; }
+    MAP={}; MISSING.length=0;
+    KEYS.forEach(function(k){
+      var e=SC[k];
+      if(e.feat){
+        if(featOK(e.feat)) MAP[k]={feat:e.feat}; else MISSING.push(k+' → feat:'+e.feat);
+        return;
+      }
+      if(e.tool){
+        var i=findIdx(e.tool);
+        if(i>=0) MAP[k]={idx:i,tool:e.tool}; else MISSING.push(k+' → '+e.tool);
+      } else if(e.act){
+        if(actOK(e.act)) MAP[k]={act:e.act}; else MISSING.push(k+' → act:'+e.act);
+      }
+    });
+    window.__CAD_SC=MAP; window.__CAD_SC_MISSING=MISSING; window.__CAD_SC_READY=true;
+  }
+  build();
+  /* لوحة المفاتيح: F1–F11 والتركيبات — والكتابة العادية بتتعامل معاها سطر الأوامر */
+  document.addEventListener('keydown',function(ev){
+    if(!window.__CAD_SC_READY) return;
+    var k=String(ev.key||'');
+    var key=null;
+    if(/^F(1[0-2]|[1-9])$/.test(k)) return;   /* F-keys already handled by the app's own dispatcher */
+    if(ev.ctrlKey||ev.metaKey){
+      var c=k.toUpperCase();
+      if(c==='S'||c==='P'||c==='N'||c==='O'||c==='Z'||c==='Y') key='CTRL+'+(ev.shiftKey&&c==='S'?'SHIFT+S':c);
+    }
+    if(!key || !MAP[key]) return;
+    if(run(key)){ try{ ev.preventDefault(); }catch(q){} }
+  },true);
+  /* سطر الأوامر: الاسم المختصر بيتنفّذ قبل البحث العادي */
+  try{
+    var cin=document.getElementById('cadpgCmdIn');
+    if(cin){
+      cin.addEventListener('keydown',function(ev){
+        if(ev.key!=='Enter') return;
+        var raw=String(cin.value||'').trim().toUpperCase();
+        if(raw && MAP[raw]){ try{ ev.preventDefault(); ev.stopPropagation(); }catch(q){} cin.value=''; try{ closeSearch(); }catch(q){} run(raw); }
+      },true);
+    }
+  }catch(e){}
 })();
 </script>
 
