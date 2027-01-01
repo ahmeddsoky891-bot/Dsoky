@@ -7567,8 +7567,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=561;
-var APP_TAG='w181';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=562;
+var APP_TAG='w182';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -40535,13 +40535,14 @@ window.__intPanel=function(){
     try{
       var sc=(typeof view!=='undefined' && view && view.scale)||1;
       var R=px2world(window.__osnapPx||12), C=[], seen={};
-      function add(x,y,kind,label,glyph,prio){
+      function add(x,y,kind,label,glyph,prio,maxd){
         if(!isFinite(x)||!isFinite(y)) return;
         var d=Math.hypot(x-wx,y-wy);
-        if(d>R+1e-9) return;
+        var lim=(maxd&&maxd>R)?maxd:R;
+        if(d>lim+1e-9) return;
         var key=kind+'|'+x.toFixed(5)+'|'+y.toFixed(5);
         if(seen[key]) return; seen[key]=1;
-        C.push({x:x,y:y,kind:kind,label:label,glyph:glyph,prio:prio,d:d,pxd:d*sc});
+        C.push({x:x,y:y,kind:kind,label:label,glyph:glyph,prio:prio,d:d,pxd:d*sc,col:(kind==='col'||kind==='colL'||kind==='colR')});
       }
       var i,j,px;
       /* ١) نقط الفهرس: نهاية (0) / منتصف (1) / مركز (2) / نقطة (3) */
@@ -40569,6 +40570,23 @@ window.__intPanel=function(){
           }
         }
       }catch(e){}
+      /* ٢ب) القايم: المركز والحرف يمين/شمال — نصف قطر أوسع وأولوية أعلى من أي حاجة تانية
+         (ده اللي أحمد طلبه: مركز القايم وآخره يمين وشمال بسهولة، ويغلب تقاطع الشبكة) */
+      try{
+        if(!centreIdx || centreIdx.n!==shapes.length) buildCentreIdx();
+        var arr=centreIdx.arr, scv=(typeof view!=='undefined'&&view&&view.scale)||1;
+        var wide=Math.max(R*2.5, 30/scv);
+        for(var ci=0;ci<arr.length;ci++){
+          var o=arr[ci]; if(!o||!o.b||!o.c) continue;
+          var bb=o.b;
+          /* رفض سريع بالحدود قبل أي حساب مسافة — القايم بعيد ما يتفحصش */
+          if(wx<bb[0]-wide||wx>bb[2]+wide||wy<bb[1]-wide||wy>bb[3]+wide) continue;
+          var ccx=o.c[0], ccy=o.c[1], my=(bb[1]+bb[3])/2;
+          if(Math.hypot(ccx-wx,ccy-wy)<=wide) add(ccx,ccy,'col','مركز القايم','circ',-3,wide);
+          if(Math.hypot(bb[2]-wx,my-wy)<=wide) add(bb[2],my,'colR','حرف القايم يمين','sq',-2,wide);
+          if(Math.hypot(bb[0]-wx,my-wy)<=wide) add(bb[0],my,'colL','حرف القايم شمال','sq',-2,wide);
+        }
+      }catch(eC){}
       /* ٣) التقاطعات */
       var segsAll=segsNear(wx,wy,R,80), segs=[];
       /* v553: segsNear بيرجّع كل اللي جوه ٣×نصف القطر؛ التقاطع والعمودي مالهم لازمة
@@ -40600,7 +40618,7 @@ window.__intPanel=function(){
         if(bestN) add(bestN[0],bestN[1],'near','أقرب','near',8);
       }
       if(!C.length) return null;
-      C.sort(function(a,b){ return (a.pxd-b.pxd)||(a.prio-b.prio); });
+      C.sort(function(a,b){ if(!!a.col!==!!b.col) return a.col?-1:1; return (a.pxd-b.pxd)||(a.prio-b.prio); });
       window.__osnapLast=C;
       return C[0];
     }catch(e){ try{ window.__osnapErr=String((e&&e.stack)||e); }catch(q){} return null; }
