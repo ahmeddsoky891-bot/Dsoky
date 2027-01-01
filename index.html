@@ -3880,6 +3880,21 @@ function showLoupe(clientX,clientY,wx,wy){
   loupeEl.style.display='block';
 }
 function hideLoupe(){ loupeEl.style.display='none'; }
+/* v554: العدسة مثبتة طول ما في أداة مسلّحة — وأول ما الأداة تتقفل لازم تختفي،
+   مهما كان مسار القفل (نفس الكارت، الرئيسية، أو أداة تانية). */
+try{
+  setInterval(function(){
+    try{
+      if(!loupeEl || loupeEl.style.display!=='block') return;
+      var armed=false;
+      try{ armed=!!(typeof pickLive==='function' && pickLive()); }catch(e){ armed=false; }
+      if(!armed) hideLoupe();
+      /* v554: أول لمسة بعد تسليح أي أداة كانت بتدفع تمن بناء فهارس الالتقاط
+         (٦٠٠ مللي على رسمة ٥٤ ألف عنصر) — بنبنيها هنا بعد التسليح بشوية. */
+      else { try{ if(window.__snapWarm) window.__snapWarm(); }catch(e){} }
+    }catch(e){}
+  },250);
+}catch(e){}
 
 let buckets=null;
 const __NOFILL=[];
@@ -5177,7 +5192,13 @@ function __measHoldMove(e){
     if(!window.__measHoldReady && __holdT && Math.hypot(e.clientX-__holdX,e.clientY-__holdY)>22) __measHoldCancel();
   }catch(q){}
 }
-cv.addEventListener('pointerdown',e=>{dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;downX=e.clientX;downY=e.clientY;window.__pickDragged=0;
+cv.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch' && e.isPrimary===false){
+    dragging=false; loupeOn=false; window.__mtBlock=true; window.__measCancelled=true; window.__measDrag=null;
+    __moveDrop(); try{ __measHoldCancel(); hideLoupe(); }catch(q){}
+    return;
+  }
+  dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;downX=e.clientX;downY=e.clientY;window.__pickDragged=0;
   if(!__mtActive) window.__mtBlock=false;   /* w71: دوسة جديدة بإصبع واحد بس هي اللي تفتح التسجيل تاني */
   loupeOn=false;
   /* w39: مسك مقبض نقطة قياس = سحبها (مش نقطة جديدة ومش تحريك للرسمة) */
@@ -6155,6 +6176,11 @@ function pickClientXY(e){
 /* v525: العلامة تتبع الصباع لحظة بلحظة (فوقه بـ٤٨ بكسل) أثناء أي اختيار نقطة */
 try{
   function __pickFollow(e){
+    if(e.isPrimary===false || window.__mtBlock || pinch) return;   /* زووم بإصبعين: مفيش سناب ولا عدسة */
+    if(e.type==='pointermove'){ __moveJob('follow', function(){ __pickFollowRun(e); }); return; }
+    __pickFollowRun(e);
+  }
+  function __pickFollowRun(e){
     try{
       if(window.__dsElemTool && window.__dsElemTool()) return;
       if(!(pickFlowOn())) return;
@@ -6175,7 +6201,20 @@ try{
   cv.addEventListener('pointerdown',__pickFollow,{passive:true,capture:true});
   cv.addEventListener('pointermove',__pickFollow,{passive:true,capture:true});
 }catch(ePF){}
+/* حساب السناب والعدسة مرة واحدة بس في الفريم، بآخر مكان للصباع */
+var __mvJobs={}, __mvRaf=0;
+function __moveJob(k,fn){
+  __mvJobs[k]=fn;
+  if(!__mvRaf) __mvRaf=requestAnimationFrame(function(){
+    __mvRaf=0; const j=__mvJobs; __mvJobs={};
+    if(j.follow) j.follow();
+    if(j.aim) j.aim();
+  });
+}
+function __moveDrop(){ __mvJobs={}; }
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,__moveDrop,{capture:true}));
 cv.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch' && (window.__mtBlock || pinch)) return;
   try{ __measHoldMove(e); }catch(q){}
   if(window.__measDrag){ try{ measDragMove(e); }catch(q){} return; }
   if(window.__gripDrag){ try{ gripMove(e); }catch(q){} return; }
@@ -6189,6 +6228,8 @@ cv.addEventListener('pointermove',e=>{
     /* v532: في وضع الاختيار السحب بإصبع واحد بيحرّك العلامة بس — ممنوع يحرّك الرسمة تحتها.
        (كان السحب أكتر من ٢٢ بكسل يلغي الاختيار ويبدأ تحريك للرسمة، فالمستخدم لما يمسك العلامة بالسهم كانت الرسمة بتزحف معاه.)
        تحريك الرسمة في وضع الاختيار بقى بالإصبعين بس. */
+    if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>(measuring?10:6)) window.__pickDragged=1;
+    __moveJob('aim', function(){
     const rr=cv.getBoundingClientRect();
     const _pc=pickClientXY(e);
     const p0=toWorld(_pc[0]-rr.left, _pc[1]-rr.top);
@@ -6198,7 +6239,9 @@ cv.addEventListener('pointermove',e=>{
     if(!pick) pick=[p0[0],p0[1]];
     coord.value='X= '+pick[0].toFixed(3)+'   Y= '+pick[1].toFixed(3);
     if(loupeOn) showLoupe(_pc[0],_pc[1], pick?pick[0]:null, pick?pick[1]:null);
-    schedDraw(); return;
+    schedDraw();
+    });
+    return;
   }
   const dx=e.clientX-lastX, dy=e.clientY-lastY;
   if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>12) moved=true;
@@ -6280,7 +6323,7 @@ cv.addEventListener('pointerup',e=>{
   }
   /* w41: دوسة على مقاس وهو مش في أداة = تحديده (ويفتح لوحة المقاسات عشان «مسح») */
   try{
-    if(!measuring && !(window.drawing&&drawing.active) && !window.__selMode && !window.__eraseMode && !window.__idMode && !window.__tablePick && !(window.__dsElemTool&&window.__dsElemTool()) && !moved){
+    if(!measuring && !((typeof drawing!=='undefined')&&drawing.active) && !window.__selMode && !window.__eraseMode && !window.__idMode && !window.__tablePick && !(window.__dsElemTool&&window.__dsElemTool()) && !moved){
       /* w60: دوسة على نقطة = اسمها وإحداثياتها، في أي زوم */
       try{
         var _cr=cv.getBoundingClientRect(), _px=e.clientX-_cr.left, _py=e.clientY-_cr.top;
@@ -7508,8 +7551,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=553;
-var APP_TAG='w173';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=554;
+var APP_TAG='w174';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -31652,8 +31695,19 @@ html.bw #cr a{color:#1b64a8!important}
     hideMenu(); upd(); redraw();
   }
 
+  /* v553: قراءة حالة أداة الزاوية للاختبار — من غير أي تغيير في السلوك */
+  window.__angleDbg=function(){ try{ return {on:!!ST.on,stage:ST.stage,v:ST.v?ST.v.slice():null,p1:ST.p1?ST.p1.slice():null,p2:ST.p2?ST.p2.slice():null,deg:ST.deg,hover:ST.hover?ST.hover.slice():null}; }catch(e){ return null; } };
+  var __angTapT=0, __angTapX=0, __angTapY=0;
   window.__angleMeasTap=function(x,y,ev){
     if(!ST.on) return false;
+    /* v554: نفس الدوسة كانت بتوصل من مسارين (دوسة الصباع ومسار الالتقاط) فتتقدّم
+       خطوتين — النقطة التانية كانت بتتسجل وتتقرا كأنها لسه بتتحرك. بنرفض أي
+       نداء تاني لنفس المكان في أقل من ٢٥٠ مللي. */
+    try{
+      var __now=Date.now();
+      if(__now-__angTapT<250 && Math.abs(x-__angTapX)<1e-6 && Math.abs(y-__angTapY)<1e-6) return true;
+      __angTapT=__now; __angTapX=x; __angTapY=y;
+    }catch(e){}
     if(elMenu && elMenu.style.display==='block'){ hideMenu(); }
     if(ST.deg!=null){
       if(nearAngle(x,y)){ showMenu(); return true; }
@@ -39080,7 +39134,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   function fmt(v){ try{ return f3(v, 3); }catch(e){ return String(Math.round(v*1000)/1000); } }
 
   function glRun(){
-    try{ if(window.drawing) drawing.active=true; }catch(e){}
+    try{ if(typeof drawing!=='undefined' && drawing) drawing.active=true; }catch(e){}
     var PP=window.__pickPoints;
     if(typeof PP!=='function'){ try{ toast('افتح رسمة الأول'); }catch(e){} return; }
     try{ toast('دوس على أول ركن في منطقة المحاور'); }catch(e){}
@@ -40291,6 +40345,9 @@ window.__intPanel=function(){
       for(var iy=iy0;iy<=iy1;iy++) for(var ix=ix0;ix<=ix1;ix++){
         var c=g.grid[iy*g.gx+ix]; if(!c) continue;
         for(var k=0;k<c.length;k++){ var i=c[k]; out.push([g.xs[i],g.ys[i],(g.tk?g.tk[i]:0)]); }
+        /* v554: منطقة مزنوقة (هاتش) كانت بترجّع آلاف النقط وتدفع ٦٥ مللي في اللمسة.
+           حد أقصى ٢٠٠٠ مرشح — أكتر من كده مش بيغيّر أقرب نقطة على الشاشة. */
+        if(out.length>=2000) return out;
       }
     }catch(e){}
     return out;
@@ -40628,7 +40685,7 @@ window.__intPanel=function(){
     try{
       if(k==='dist') return !!measuring;
       if(k==='id')   return !!window.__idMode;
-      if(k==='line') return !!(window.drawing && drawing.tool==='line');
+      if(k==='line') return !!(typeof drawing!=='undefined' && drawing && drawing.tool==='line');
       if(k==='lay')  { var L=document.getElementById('layers'); return !!(L&&L.classList.contains('open')); }
       return true;   /* زاوية / رسوماتي / فتح رسمة: بيفضل نوّر لحد ما يقفله */
     }catch(e){ return true; }
