@@ -7567,8 +7567,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=559;
-var APP_TAG='w179';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=561;
+var APP_TAG='w181';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -9187,6 +9187,10 @@ function loadDrawn(){
   try{ __dimStyleLoad(); }catch(eD){}
 }
 function mutateShapes(fn){
+  /* v560: كل تعديل على الرسمة بيسجّل خطوة تراجع قبل ما يغيّر — الرسم بالخط
+     والمستطيل والدايرة كان بينادي mutateShapes من غير snap، فـ«ورا/مسح آخر خط»
+     مالقاش حاجة يرجعها. */
+  try{ snap(); }catch(e){}
   shapes=shapes.slice();
   fn();
   buckets=null; snapIdx=null; centreIdx=null;
@@ -41114,7 +41118,15 @@ window.__intPanel=function(){
     OV.width=Math.max(1,Math.round(r.width*dpr)); OV.height=Math.max(1,Math.round(r.height*dpr));
     OCTX=OV.getContext('2d'); OCTX.setTransform(dpr,0,0,dpr,0,0);
   }
-  function toW(cx,cy){ var cv=cvEl(), r=cv.getBoundingClientRect(); var w=toWorld(cx-r.left, cy-r.top); return [w[0],w[1]]; }
+  /* v560: نفس إزاحة الالتقاط بتاعة التطبيق (window.__pickOffsetY) — العلامة والنقط
+     المخزّنة بترتفع فوق الصباع بنفس المقدار اللي كل الأدوات التانية بتستخدمه. */
+  function toW(cx,cy){
+    var cv=cvEl(), r=cv.getBoundingClientRect();
+    var oy=(typeof window.__pickOffsetY==='number')?window.__pickOffsetY:0;
+    var y=cy-oy; if(y<r.top) y=r.top;
+    var w=toWorld(cx-r.left, y-r.top);
+    return [w[0],w[1]];
+  }
   function toS(w){ var sp=toScreen(w[0],w[1]); return sp; }
   function angleDeg(){
     if(PTS.length<3) return null;
@@ -41219,6 +41231,72 @@ window.__intPanel=function(){
     return true;
   };
   window.__angleDbg=function(){ return {on:ON,stage:PTS.length,v:PTS[0]?PTS[0].slice():null,p1:PTS[1]?PTS[1].slice():null,p2:PTS[2]?PTS[2].slice():null,deg:angleDeg()}; };
+})();
+</script>
+
+<script>
+/* v560 — نقط بداية/نهاية الخط: دايرة صغيرة سميكة على أول وآخر الخط.
+   رسم فوق الكانفس بس — مش شكل ومش بيتحفظ في DXF. */
+(function(){
+  var OV=null, OCTX=null, RAF=0, R=3.0;
+  function cvEl(){ return document.getElementById('cv'); }
+  function ensure(){
+    if(OV) return OV;
+    OV=document.createElement('canvas'); OV.id='lineDotsOv';
+    OV.style.cssText='position:fixed;pointer-events:none;z-index:2147481900;left:0;top:0';
+    document.body.appendChild(OV);
+    return OV;
+  }
+  function size(){
+    var cv=cvEl(); if(!cv||!OV) return false;
+    var r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+    var w=Math.max(1,Math.round(r.width*dpr)), h=Math.max(1,Math.round(r.height*dpr));
+    if(OV.width!==w||OV.height!==h){ OV.width=w; OV.height=h; }
+    OV.style.left=r.left+'px'; OV.style.top=r.top+'px';
+    OV.style.width=r.width+'px'; OV.style.height=r.height+'px';
+    OCTX=OV.getContext('2d'); OCTX.setTransform(dpr,0,0,dpr,0,0);
+    return true;
+  }
+  function dot(x,y,hot){
+    if(!isFinite(x)||!isFinite(y)) return;
+    OCTX.beginPath(); OCTX.arc(x,y,R,0,6.2832);
+    OCTX.fillStyle=hot?'#ffd166':'#ffffff'; OCTX.fill();
+    OCTX.lineWidth=1.6; OCTX.strokeStyle='rgba(10,14,20,.85)'; OCTX.stroke();
+  }
+  function paint(){
+    if(!size()) return;
+    var dpr=window.devicePixelRatio||1;
+    OCTX.clearRect(0,0,OV.width/dpr,OV.height/dpr);
+    var list=[];
+    try{ if(typeof drawn!=='undefined'&&drawn&&drawn.length) list=drawn; }catch(e){}
+    if(!list.length){ try{ if(typeof shapes!=='undefined'&&shapes) for(var i=0;i<shapes.length;i++){ var s=shapes[i]; if(s&&s.dr) list.push(s); } }catch(e){} }
+    for(var k=0;k<list.length;k++){
+      var sh=list[k]; if(!sh||sh.kind!=='line'||!sh.pts||sh.pts.length<2) continue;
+      var a=toScreen(sh.pts[0][0],sh.pts[0][1]), b=toScreen(sh.pts[sh.pts.length-1][0],sh.pts[sh.pts.length-1][1]);
+      dot(a[0],a[1],true); dot(b[0],b[1],false);
+    }
+    /* أثناء الرسم: أول نقطة + آخر مكان للصباع */
+    try{
+      if(typeof drawing!=='undefined' && drawing && drawing.tool==='line' && drawing.pts && drawing.pts.length){
+        var p0=toScreen(drawing.pts[0][0],drawing.pts[0][1]); dot(p0[0],p0[1],true);
+        var pk=(typeof pick!=='undefined'&&pick)?pick:null;
+        if(pk){ var p1=toScreen(pk[0],pk[1]); dot(p1[0],p1[1],false); }
+      }
+    }catch(e){}
+  }
+  function schedule(){ if(RAF) return; RAF=requestAnimationFrame(function(){ RAF=0; try{ paint(); }catch(e){} }); }
+  function hook(){
+    if(window.__lineDotsHooked) return; window.__lineDotsHooked=1;
+    try{
+      var d=window.draw;
+      if(typeof d==='function'){ window.draw=function(){ var r=d.apply(this,arguments); schedule(); return r; }; }
+    }catch(e){}
+    try{ window.addEventListener('resize',schedule); }catch(e){}
+    try{ var cv=cvEl(); if(cv){ ['pointermove','pointerup','touchmove','touchend','wheel'].forEach(function(t){ cv.addEventListener(t,schedule,{passive:true}); }); } }catch(e){}
+    schedule();
+  }
+  ensure(); hook();
+  window.__lineDotsPaint=schedule;
 })();
 </script>
 </body>
