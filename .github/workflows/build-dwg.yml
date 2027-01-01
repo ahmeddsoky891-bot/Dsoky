@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - uses: actions/checkout@v4
+
       - uses: mymindstorm/setup-emsdk@v14
         with:
           version: 3.1.74
@@ -246,16 +248,18 @@ jobs:
           sha256sum libredwg-write.js | tee -a $GITHUB_STEP_SUMMARY
           exit $rc
 
-      - name: Publish module to a release (build output only)
+      - name: Commit the module to the repo (build output only)
         if: success()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view dwg-writer >/dev/null 2>&1 \
-            || gh release create dwg-writer \
-                 --title "DWG writer (LibreDWG wasm)" \
-                 --notes "LibreDWG $VER built with --enable-write, DXF -> DWG r2000. Build output only; no drawing data."
-          gh release upload dwg-writer libredwg-write.js --clobber
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add libredwg-write.js
+          if git diff --cached --quiet; then
+            echo "module already up to date"
+          else
+            git commit -m "ci: add built DWG writer module (LibreDWG $VER, write support)"
+            git push
+          fi
 
       - uses: actions/upload-artifact@v4
         if: always()
