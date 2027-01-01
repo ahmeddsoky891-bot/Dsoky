@@ -6224,6 +6224,7 @@ cv.addEventListener('pointermove',e=>{
   }
   if(!dragging) return;
   if(window.__selMode) return;      /* التحديد بيسحب مستطيل، مش بيحرّك الرسمة */
+  if(window.__angleMeas && window.__angleMeas.on){ moved=true; return; }   /* الزاوية: السحب بيحرّك الصليب بس والشاشة ثابتة */
   if(pickFlowOn()){
     /* v532: في وضع الاختيار السحب بإصبع واحد بيحرّك العلامة بس — ممنوع يحرّك الرسمة تحتها.
        (كان السحب أكتر من ٢٢ بكسل يلغي الاختيار ويبدأ تحريك للرسمة، فالمستخدم لما يمسك العلامة بالسهم كانت الرسمة بتزحف معاه.)
@@ -7567,8 +7568,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=566;
-var APP_TAG='w186';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=567;
+var APP_TAG='w187';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -41274,7 +41275,11 @@ window.__intPanel=function(){
     try{ if(window.__angLogOn){ window.__angLog=window.__angLog||[]; window.__angLog.push({t:Math.round(performance.now()),src:'own:tap',stage:PTS.length,x:+w[0].toFixed(4),y:+w[1].toFixed(4),p1:PTS[1]?PTS[1].slice():null,p2:PTS[2]?PTS[2].slice():null,deg:angleDeg()}); } }catch(e){}
     schedule();
   }
-  function onTouchStart(e){ if(!ON) return; if(e.touches&&e.touches.length>1){ MULTI=true; return; } MULTI=false; }
+  function aim(cx,cy){
+    HOVER=toW(cx,cy); schedule();
+    try{ if(typeof showLoupe==='function') showLoupe(cx,cy,HOVER[0],HOVER[1]); }catch(e){}
+  }
+  function onTouchStart(e){ if(!ON) return; if(e.touches&&e.touches.length>1){ MULTI=true; try{ hideLoupe(); }catch(x){} return; } MULTI=false; if(e.touches&&e.touches[0]) aim(e.touches[0].clientX,e.touches[0].clientY); }
   function onTouchEnd(e){
     if(!ON) return;
     if(MULTI){ if(!e.touches||e.touches.length===0) MULTI=false; return; }
@@ -41285,7 +41290,7 @@ window.__intPanel=function(){
     if(!ON||MULTI) return;
     if(e.touches&&e.touches.length!==1) return;
     var t=e.touches&&e.touches[0]; if(!t) return;
-    HOVER=toW(t.clientX,t.clientY); schedule();
+    aim(t.clientX,t.clientY);
   }
   function onPtrDown(e){ if(!ON) return; if(e.isPrimary===false) MULTI=true; }
   function onPtrUp(e){
@@ -41327,7 +41332,7 @@ window.__intPanel=function(){
   window.__angleMeasStop=function(){
     if(!ON) return true;
     DONE=null; hideBar();
-    ON=false; PTS=[]; HOVER=null; LAST=null; MULTI=false; unbind();
+    ON=false; PTS=[]; HOVER=null; LAST=null; MULTI=false; unbind(); try{ hideLoupe(); }catch(e){}
     try{ window.__angleMeas={on:false}; }catch(e){}
     if(OCTX){ try{ OCTX.clearRect(0,0,OV.width,OV.height); }catch(e){} }
     if(OV) OV.style.display='none';
