@@ -24,6 +24,8 @@
    · w160 (v540): وضع Lite + التقاط تلقائي (نهاية/منتصف/مركز/تقاطع/عمودي).
    · w169 (v549): مسار الرسم اتقسم دفعات (الزووم بقى سريع على الرسمات الكبيرة) +
      نور الأداة رجع يفضل شغال في التطبيق الكامل، و«الرئيسية» فوق في Lite مكان ✕.
+   · w169b: كاش LIBS ثابت لمكتبة الـDWG (libredwg + الـwasm ١٠ ميجا) و kb.json —
+     مابيتشالش مع التحديث، والـwasm بقى يدخل الكاش (الحد اتوسّع من ٦ لـ٢٠ ميجا).
    --------------------------------------------------------------------------- */
 var TAG = 'w169';
 var VER = 549;   /* رقم نسخة الويب — الصفحات التانية بتقراه من هنا */
@@ -31,7 +33,8 @@ var SHELL = 'dsoky-shell-' + TAG;   /* الهيكل: صفحة التطبيق + �
 var RT    = 'dsoky-rt-' + TAG;      /* أي حاجة تانية بتتحمّل وقت الاستخدام */
 var SHELL_KEY = './__shell.html';   /* مفتاح ثابت لصفحة التطبيق */
 var OFF_KEY   = './__offline.html'; /* صفحة «مفيش إنترنت» */
-var MAX_BYTES = 6 * 1024 * 1024;    /* مش بنحفظ ملف أكبر من كده (wasm الـDWG 10 ميجا) */
+var LIBS = 'dsoky-libs-v1';   /* مكتبة الـDWG والمساعد: كاش ثابت مابيتمسحش مع التحديث */
+var MAX_BYTES = 20 * 1024 * 1024;    /* مش بنحفظ ملف أكبر من كده — الـwasm بتاع الـDWG ١٠ ميجا */
 
 var OFFLINE_HTML =
   '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
@@ -122,6 +125,17 @@ function warm(){
   return chain.then(function(){ return true; }).catch(function(){ return false; });
 }
 
+/* ملفات المكتبة والمساعد بتتحفظ في كاش ثابت لوحدها — التحديث مابيمسحهاش،
+   فمكتبة الـDWG مش بتتحمّل من الأول مع كل نسخة جديدة */
+function extras(){
+  return Promise.all(['./libredwg.js','./libredwg-wasm.js','./kb.json'].map(function(u){
+    return caches.match(abs(u),{cacheName:LIBS}).then(function(m){
+      if(m) return;
+      return fetch(abs(u),{cache:'no-cache'}).then(function(r){ if(ok(r)) return put(LIBS,u,r); });
+    }).catch(function(){});
+  }));
+}
+
 /* ننقل نسخة التطبيق من كاش قديم لو الكاش الجديد لسه فاضي (وقت التحديث) */
 function migrate(){
   return readDoc().then(function(have){
@@ -152,7 +166,7 @@ function purgeOld(){
     if(!have) return false;
     return caches.keys().then(function(keys){
       return Promise.all(keys.map(function(k){
-        if(k === SHELL || k === RT) return null;
+        if(k === SHELL || k === RT || k === LIBS) return null;
         return caches.delete(k).catch(function(){});
       }));
     }).then(function(){ return true; });
@@ -174,7 +188,9 @@ self.addEventListener('activate', function(e){
       .then(function(){ try{ return self.clients.claim(); }catch(_){ return null; } })
       .then(function(){ return migrate(); })
       .then(function(){ return purgeOld(); })
-      .then(function(){ return warm(); })
+      /* warm و extras من غير انتظار: لو استنينا التحميل هنا، التنشيط بيتأخر
+         وسفاري بيلغي الوركر — والصفحة بتطلب DSOKY_WARM بنفسها بعد الفتح */
+      .then(function(){ warm(); extras(); })
       .catch(function(){})
   );
 });
@@ -262,7 +278,7 @@ self.addEventListener('message', function(e){
   }
   if(d.type === 'DSOKY_WARM'){
     var p = readDoc().then(function(m){ return m || warm(); }).catch(function(){ return warm(); });
-    try{ if(e.waitUntil) e.waitUntil(p); }catch(_){}
+    try{ if(e.waitUntil) e.waitUntil(p.then(function(){ return extras(); })); }catch(_){}
     return;
   }
 });
