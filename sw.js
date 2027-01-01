@@ -26,9 +26,11 @@
      نور الأداة رجع يفضل شغال في التطبيق الكامل، و«الرئيسية» فوق في Lite مكان ✕.
    · w169b: كاش LIBS ثابت لمكتبة الـDWG (libredwg + الـwasm ١٠ ميجا) و kb.json —
      مابيتشالش مع التحديث، والـwasm بقى يدخل الكاش (الحد اتوسّع من ٦ لـ٢٠ ميجا).
+   · w170 (v550): العناصر اللي ليها سماكة/نوع خط بتتقصّ زي غيرها (الزووم بقى أسرع في
+     الرسمات الحقيقية)، وأداة الزاوية من غير سناب وبخط مطاطي و+ على كل نقطة.
    --------------------------------------------------------------------------- */
-var TAG = 'w169';
-var VER = 549;   /* رقم نسخة الويب — الصفحات التانية بتقراه من هنا */
+var TAG = 'w170';
+var VER = 550;   /* رقم نسخة الويب — الصفحات التانية بتقراه من هنا */
 var SHELL = 'dsoky-shell-' + TAG;   /* الهيكل: صفحة التطبيق + الملفات الصغيرة */
 var RT    = 'dsoky-rt-' + TAG;      /* أي حاجة تانية بتتحمّل وقت الاستخدام */
 var SHELL_KEY = './__shell.html';   /* مفتاح ثابت لصفحة التطبيق */
@@ -230,6 +232,25 @@ function handleNav(req, url){
 
   if(offline){
     return docP.then(function(m){ return m || offlineResponse(); }).catch(function(){ return offlineResponse(); });
+  }
+
+  /* v550: الفتحة الأولى كانت بتستنى النت ١.٥ ثانية (وأكتر على الشبكة الضعيفة) قبل ما تعرض
+     النسخة المحفوظة، فالشاشة تفضل فاضية. دلوقتي النسخة المحفوظة بتتعرض على طول،
+     والنت بيحدّثها في الخلفية للفتحة اللي بعدها. */
+  if(isAppDoc){
+    return docP.then(function(m){
+      if(m){
+        fetch(req).then(function(r){
+          if(ok(r)){ var cp=null; try{ cp=r.clone(); }catch(_c){}
+            if(cp) storeDoc(cp).catch(function(){}); }
+        }).catch(function(){});
+        return m;
+      }
+      return fetch(req).then(function(r){
+        if(ok(r)){ var c2=null; try{ c2=r.clone(); }catch(_c2){} if(c2) storeDoc(c2).catch(function(){}); }
+        return r;
+      }).catch(function(){ return offlineResponse(); });
+    }).catch(function(){ return offlineResponse(); });
   }
 
   var netP = fetch(req).then(function(r){

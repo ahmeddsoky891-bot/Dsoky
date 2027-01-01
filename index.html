@@ -2,6 +2,32 @@
 <!-- (c) 2026 م/ أحمد الدسوقي (Ahmed El-Dsoky) · Dsoky Surveyor · جميع الحقوق محفوظة · All rights reserved. -->
 <!-- Copyright (c) 2026 Ahmed El-Dsoky. Unauthorized copying, reuse or redistribution of this file or the app is prohibited. -->
 <html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<style>html{background:#0b0f13}</style>
+<div id="bootSplash" style="position:fixed;inset:0;z-index:99999;background:#0b0f13;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-family:system-ui,Tahoma,sans-serif;direction:rtl">
+<div style="font-size:23px;font-weight:800;color:#e8eef5;letter-spacing:.3px">Dsoky Surveyor</div>
+<div style="font-size:12.5px;color:#5f7183">بيحمّل التطبيق…</div>
+<div style="width:120px;height:3px;border-radius:2px;background:#1b2733;overflow:hidden"><div id="bootBar" style="width:30%;height:100%;background:#2f6fd0"></div></div>
+</div>
+<script>
+(function(){
+  /* v550: الشاشة البيضا وقت الفتح — الحاجات اللي فوق الملف بتاخد وقت على الشبكة الضعيفة،
+     فبنحط سبلاش صغير في أول الملف بيتشال أول ما الكانفس يجهز. */
+  var t0=Date.now();
+  var iv=setInterval(function(){
+    var c=document.getElementById('cv');
+    var s=document.getElementById('startOv');
+    var ready=(c&&c.clientWidth>10)||(s&&s.getBoundingClientRect().height>10);
+    var b=document.getElementById('bootBar');
+    if(b){ var p=Math.min(92,Math.round(8+(Date.now()-t0)/60)); b.style.width=p+'%'; }
+    if(ready || Date.now()-t0>25000){
+      clearInterval(iv);
+      var e=document.getElementById('bootSplash');
+      if(e && e.parentNode) e.parentNode.removeChild(e);
+    }
+  },120);
+})();
+</script>
 <head><script>
 /* Dsoky Surveyor — language layer (runtime). Inlined in every page.
    Arabic is the source language and a strict no-op: nothing is touched unless a
@@ -4155,7 +4181,15 @@ function draw(){
       if(hidden && !visible(s.layer)) continue;
       if(cull(s.b)) continue;
       const __k=s.kind;
-      if((s.lw||s.lt) && (__k==='line'||__k==='poly'||__k==='circle'||__k==='arc')){ __props.push(s); continue; }
+      if((s.lw||s.lt) && (__k==='line'||__k==='poly'||__k==='circle'||__k==='arc')){
+        /* v550: العنصر اللي ليه سماكة/نوع خط كان بيتخرج من المسار المشترك ويتعمله stroke
+           لوحده — من غير أي قصّ. في رسمة حقيقية نص العناصر كده، فكل فريم زووم كان
+           بيرسم آلاف الـstroke المنفصلة. بنقصّ زي أي عنصر تاني قبل ما نخرجه. */
+        const __pb=s.b;
+        const __mp=window.__fastDraw?Math.max(2.0,__minPx):__minPx;
+        if(__pb && Math.max(__pb[2]-__pb[0], __pb[3]-__pb[1])*__S < __mp) continue;
+        __props.push(s); continue;
+      }
       if(__k==='line'||__k==='poly'||__k==='circle'||__k==='arc'){
         const __b=s.b;
         if(__b && Math.max(__b[2]-__b[0], __b[3]-__b[1])*__S < __minPx) continue;
@@ -7472,8 +7506,8 @@ function exitTools(){
   document.getElementById('collectCount').textContent='0 نقطة';
   draw();
 }
-var APP_VER=549;
-var APP_TAG='w169';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=550;
+var APP_TAG='w170';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -13768,6 +13802,8 @@ function pickSnapCentre(x,y){
 }
 function applySnap(x,y){
   snapHit=null;
+  /* v550: السناب مقفول جوّه أداة الزاوية — النقطة بتتاخد مكان الصباع بالظبط */
+  try{ if(window.__angleMeas && window.__angleMeas.on){ window.__pickMark=null; return null; } }catch(_angSnap){}
   if(window.__faceOverride){
     var fo=window.__faceOverride, lr=window.__lastPickRaw;
     if(!lr || Math.hypot(x-lr[0],y-lr[1])>1e-9){
@@ -31439,7 +31475,7 @@ html.bw #cr a{color:#1b64a8!important}
     ensureCss();
     if(!elTop){
       elTop=el('div'); elTop.id='angTop';
-      elTop.innerHTML='<div class="t1"></div><div class="t2">دوس على النقطة — والسناب بيظبطها لوحدها</div><button class="q">?</button>';
+      elTop.innerHTML='<div class="t1"></div><div class="t2">السناب مقفول في الزاوية — دوس على النقطة زي ما هي</div><button class="q">?</button>';
       document.body.appendChild(elTop);
       elTop.querySelector('.q').onclick=function(e){ e.preventDefault(); e.stopPropagation();
         try{ note('١. دوس على رأس الزاوية  ٢. دوس على نهاية الضلع الأول  ٣. دوس على نهاية الضلع الثاني',4200); }catch(x){} };
@@ -31527,7 +31563,7 @@ html.bw #cr a{color:#1b64a8!important}
     ctx.beginPath(); ctx.moveTo(g.sv[0],g.sv[1]); ctx.lineTo(g.s2[0],g.s2[1]); ctx.stroke();
     function cross(q,sz){ ctx.beginPath(); ctx.moveTo(q[0]-sz,q[1]); ctx.lineTo(q[0]+sz,q[1]);
       ctx.moveTo(q[0],q[1]-sz); ctx.lineTo(q[0],q[1]+sz); ctx.stroke(); }
-    cross(g.s1,10); cross(g.s2,10);
+    cross(g.sv,8); cross(g.s1,10); cross(g.s2,10);   /* v550: كل نقطة من التلاتة عليها + صغير */
     ctx.beginPath(); ctx.arc(g.sv[0],g.sv[1],6.5,0,Math.PI*2); ctx.stroke();
     ctx.lineWidth=1.9; ctx.beginPath(); ctx.arc(g.sv[0],g.sv[1],R,g.a1,g.a1+g.sweep,false); ctx.stroke();
     var mid=g.a1+g.sweep/2, lx=g.sv[0]+Math.cos(mid)*(R+26), ly=g.sv[1]+Math.sin(mid)*(R+26);
@@ -31546,7 +31582,31 @@ html.bw #cr a{color:#1b64a8!important}
     try{
       var i;
       for(i=0;i<window.__angleSaved.length;i++) drawOne(ctx,window.__angleSaved[i],false);
-      if(ST.on && (ST.p1||ST.v)) drawOne(ctx,ST,true);
+      if(!ST.on) return;
+      if(ST.deg==null){
+        /* v550: وانت بتحدد — كل نقطة اتاخدت عليها + صغير، وخط مطاطي من آخر نقطة
+           للصباع وفي آخره + كمان، لحد ما النقطة التالتة تقفل الزاوية */
+        var pts=[]; if(ST.v) pts.push(ST.v); if(ST.p1) pts.push(ST.p1); if(ST.p2) pts.push(ST.p2);
+        function xr(q,sz){ ctx.beginPath(); ctx.moveTo(q[0]-sz,q[1]); ctx.lineTo(q[0]+sz,q[1]);
+          ctx.moveTo(q[0],q[1]-sz); ctx.lineTo(q[0],q[1]+sz); ctx.stroke(); }
+        ctx.save();
+        ctx.strokeStyle=MARK; ctx.lineWidth=2; ctx.lineCap='round';
+        if(ST.p1){ var v1=toScreenFn(ST.v[0],ST.v[1]), e1=toScreenFn(ST.p1[0],ST.p1[1]);
+          ctx.beginPath(); ctx.moveTo(v1[0],v1[1]); ctx.lineTo(e1[0],e1[1]); ctx.stroke(); }
+        if(ST.p2){ var v2=toScreenFn(ST.v[0],ST.v[1]), e2=toScreenFn(ST.p2[0],ST.p2[1]);
+          ctx.beginPath(); ctx.moveTo(v2[0],v2[1]); ctx.lineTo(e2[0],e2[1]); ctx.stroke(); }
+        for(i=0;i<pts.length;i++){ var q=toScreenFn(pts[i][0],pts[i][1]); xr(q,9); }
+        if(pts.length && ST.hover && isFinite(ST.hover[0]) && isFinite(ST.hover[1])){
+          var lp=pts[pts.length-1];
+          var s0=toScreenFn(lp[0],lp[1]), s1=toScreenFn(ST.hover[0],ST.hover[1]);
+          ctx.setLineDash([7,5]); ctx.lineWidth=1.7;
+          ctx.beginPath(); ctx.moveTo(s0[0],s0[1]); ctx.lineTo(s1[0],s1[1]); ctx.stroke();
+          ctx.setLineDash([]); ctx.lineWidth=2; xr(s1,10);
+        }
+        ctx.restore();
+        return;
+      }
+      drawOne(ctx,ST,true);
     }catch(e){}
   };
 
@@ -31620,9 +31680,23 @@ html.bw #cr a{color:#1b64a8!important}
     return false;
   };
 
+  /* v550: مكان الصباع لحظة بلحظة عشان الخط المطاطي يتحرك معاه */
+  try{
+    document.addEventListener('pointermove',function(e){
+      if(!ST.on) return;
+      try{
+        var r=cv.getBoundingClientRect();
+        var wp=toWorld(e.clientX-r.left, e.clientY-r.top);
+        if(!wp || !isFinite(wp[0]) || !isFinite(wp[1])) return;
+        ST.hover=[wp[0],wp[1]];
+        schedDraw();
+      }catch(_hv){}
+    },{passive:true});
+  }catch(_hv2){}
+
   window.__angleMeasStart=function(){
     build();
-    ST.on=true; ST.stage=0; ST.v=null; ST.p1=null; ST.p2=null; ST.deg=null;
+    ST.on=true; ST.stage=0; ST.v=null; ST.p1=null; ST.p2=null; ST.deg=null; ST.hover=null;
     /* v502: بنشغّل مسار الالتقاط المشترك عشان علامة الـ+ تمشي مع الصباع والسناب يشتغل —
        الدوسة لسه بتتاخد في __angleMeasTap اللي قبل مسار القياس، فمفيش تسجيل مزدوج. */
     try{ measuring=true; measurePts=[]; window.__measCancelled=false; }catch(e){}
@@ -31638,7 +31712,7 @@ html.bw #cr a{color:#1b64a8!important}
 
   window.__angleMeasStop=function(){
     if(!ST.on && !elTop) return;
-    ST.on=false; ST.stage=0; ST.v=null; ST.p1=null; ST.p2=null; ST.deg=null;
+    ST.on=false; ST.stage=0; ST.v=null; ST.p1=null; ST.p2=null; ST.deg=null; ST.hover=null;
     try{ measuring=false; measurePts=[]; pick=null; snapHit=null; window.__pickMark=null; window.__pickSticky=null; }catch(e){}
     try{ clearInterval(window.__angHideBar); window.__angHideBar=null; }catch(e){}
     try{ var pb=document.getElementById('pickbar'); if(pb) pb.style.display='none'; }catch(e){}
