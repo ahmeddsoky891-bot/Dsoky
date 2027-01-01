@@ -1,0 +1,207 @@
+name: Build DWG writer
+
+on:
+  workflow_dispatch:
+
+env:
+  VER: "0.15.9676"
+  SHA: "71b9a9faaa432641e98717c280d7f68c0c61305126d750687323421c1411a952"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.74
+
+      - name: Download LibreDWG (pinned, sha256 checked)
+        run: |
+          curl -fLO https://github.com/LibreDWG/libredwg/releases/download/$VER/libredwg-$VER.tar.xz
+          echo "$SHA  libredwg-$VER.tar.xz" | sha256sum -c -
+          tar xf libredwg-$VER.tar.xz
+
+      - name: Build library with DWG write support
+        run: |
+          cd libredwg-$VER
+          emconfigure ./configure --host=wasm32-unknown-emscripten \
+            --disable-shared --enable-static --disable-bindings \
+            --disable-python --disable-docs --disable-werror \
+            --enable-write CFLAGS="-O2"
+          # dwg_write_file only exists when the library itself is configured
+          # with write support. -DUSE_WRITE on the emcc line would only touch
+          # the small converter file, not the archive, so check the library.
+          grep -q 'USE_WRITE' src/config.h || { echo "FATAL: USE_WRITE missing from src/config.h"; exit 1; }
+          emmake make -C src -j$(nproc)
+          test -f src/.libs/libredwg.a || { echo "FATAL: libredwg.a was not built"; exit 1; }
+          if command -v llvm-nm >/dev/null 2>&1; then
+            llvm-nm --defined-only src/.libs/libredwg.a | grep -w 'dwg_write_file' \
+              || { echo "FATAL: dwg_write_file is not in libredwg.a"; exit 1; }
+          fi
+
+      - name: Build converter
+        run: |
+          cat > dxf2dwg.c <<'EOF'
+          #include <string.h>
+          #include <stdio.h>
+          #include <emscripten.h>
+          #include <dwg.h>
+
+          /* Convert in.dxf -> out.dwg as DWG r2000 (AC1015).
+             Returns 0 on success, -1 if the DXF could not be read,
+             otherwise the LibreDWG error bitmask from the write. */
+          EMSCRIPTEN_KEEPALIVE
+          int convert (void)
+          {
+            static Dwg_Data dwg;
+            int err;
+            memset (&dwg, 0, sizeof (Dwg_Data));
+            dwg.opts = 1;
+            dwg.header.version = R_2000;
+            err = dxf_read_file ("in.dxf", &dwg);
+            if (err >= DWG_ERR_CRITICAL)
+              {
+                dwg_free (&dwg);
+                return -1;
+              }
+            dwg.header.version = R_2000;
+            if (dwg.header.from_version == R_INVALID)
+              dwg.header.from_version = dwg.header.version;
+            remove ("out.dwg");
+            err = dwg_write_file ("out.dwg", &dwg);
+            dwg_free (&dwg);
+            return err;
+          }
+
+          /* Round trip: read out.dwg back with the same library.
+             Returns the object count (>=0) or -1 if the read failed. */
+          EMSCRIPTEN_KEEPALIVE
+          int verify (void)
+          {
+            static Dwg_Data chk;
+            int err, n;
+            memset (&chk, 0, sizeof (Dwg_Data));
+            err = dwg_read_file ("out.dwg", &chk);
+            if (err >= DWG_ERR_CRITICAL)
+              {
+                dwg_free (&chk);
+                return -1;
+              }
+            n = (int)chk.num_objects;
+            dwg_free (&chk);
+            return n;
+          }
+
+          /* Version word of the file on disk (e.g. 0x1015), or -1. */
+          EMSCRIPTEN_KEEPALIVE
+          int out_version (void)
+          {
+            static Dwg_Data chk;
+            int err, v;
+            memset (&chk, 0, sizeof (Dwg_Data));
+            err = dwg_read_file ("out.dwg", &chk);
+            if (err >= DWG_ERR_CRITICAL)
+              {
+                dwg_free (&chk);
+                return -1;
+              }
+            v = (int)chk.header.version;
+            dwg_free (&chk);
+            return v;
+          }
+          EOF
+          emcc -O2 dxf2dwg.c \
+            -I libredwg-$VER/include -I libredwg-$VER/src \
+            libredwg-$VER/src/.libs/libredwg.a -lm \
+            -o libredwg-write.js \
+            -sMODULARIZE=1 -sEXPORT_NAME=createDwgWriter -sSINGLE_FILE=1 \
+            -sENVIRONMENT=web,worker,node -sALLOW_MEMORY_GROWTH=1 \
+            -sSTACK_SIZE=5MB -sFORCE_FILESYSTEM=1 \
+            -sEXPORTED_FUNCTIONS=_convert,_verify,_out_version \
+            -sEXPORTED_RUNTIME_METHODS=FS
+
+      - name: Smoke test (required)
+        run: |
+          cat > test.js <<'EOF'
+          const fs = require('fs');
+          const create = require('./libredwg-write.js');
+
+          // 1. the tiny two-line drawing
+          const tiny = ['0','SECTION','2','ENTITIES',
+            '0','LINE','8','0','10','0','20','0','30','0','11','100','21','50','31','0',
+            '0','LINE','8','0','10','100','20','50','30','0','11','100','21','0','31','0',
+            '0','ENDSEC','0','EOF',''].join('\n');
+
+          // 2. a drawing in the shape the app exports: HEADER + TABLES
+          //    (LTYPE, LAYER) + empty BLOCKS + ENTITIES with LINE, CIRCLE,
+          //    LWPOLYLINE, ARC, POINT and TEXT.
+          const hdr = ['0','SECTION','2','HEADER','9','$ACADVER','1','AC1021',
+            '9','$INSUNITS','70','6','9','$MEASUREMENT','70','1','0','ENDSEC'];
+          const tables = ['0','SECTION','2','TABLES',
+            '0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0',
+            '3','Solid line','72','65','73','0','40','0.0','0','ENDTAB',
+            '0','TABLE','2','LAYER','70','3',
+            '0','LAYER','2','0','70','0','62','7','6','CONTINUOUS',
+            '0','LAYER','2','WALLS','70','0','62','1','6','CONTINUOUS',
+            '0','LAYER','2','TEXT','70','0','62','2','6','CONTINUOUS',
+            '0','ENDTAB','0','ENDSEC',
+            '0','SECTION','2','BLOCKS','0','ENDSEC','0','SECTION','2','ENTITIES'];
+          const body = [];
+          const f = v => v.toFixed(3);
+          for (let i = 0; i < 60; i++) {
+            body.push('0','LINE','8','WALLS',
+              '10',f(i),'20','0','30','0','11',f(i),'21','6','31','0');
+            body.push('0','LINE','8','WALLS',
+              '10','0','20',f(i/10),'30','0','11','6','21',f(i/10),'31','0');
+          }
+          body.push('0','CIRCLE','8','0','10','3','20','3','30','0','40','1.5');
+          body.push('0','ARC','8','0','10','3','20','3','30','0','40','2.5',
+            '50','0','51','90');
+          body.push('0','POINT','8','0','10','1','20','1','30','0');
+          body.push('0','LWPOLYLINE','8','WALLS','90','4','70','1',
+            '10','0','20','0','10','6','20','0','10','6','20','6','10','0','20','6');
+          body.push('0','TEXT','8','TEXT','10','0','20','7','30','0',
+            '40','0.4','1','DSOKY SURVEYOR');
+          const bigger = hdr.concat(tables, body,
+            ['0','ENDSEC','0','EOF','']).join('\n');
+
+          const cases = [['tiny 2-line', tiny], ['app-style drawing', bigger]];
+
+          (async () => {
+            const m = await create();
+            let bad = 0;
+            for (const [name, dxf] of cases) {
+              try { m.FS.unlink('out.dwg'); } catch (e) {}
+              m.FS.writeFile('in.dxf', dxf);
+              const rc = m._convert();
+              // 128 = DWG_ERR_CRITICAL; -1 = the DXF could not be read
+              if (rc === -1 || (rc & 128)) {
+                console.error(name + ': convert failed rc=' + rc);
+                bad++; continue;
+              }
+              if (rc) console.log(name + ': non-critical warning bits=' + rc);
+              const out = m.FS.readFile('out.dwg');
+              const magic = Buffer.from(out.slice(0, 6)).toString('latin1');
+              const okMagic = /^AC10\d\d$/.test(magic);
+              const objs = m._verify();
+              const ver = m._out_version();
+              console.log(name + ': bytes=' + out.length + ' magic=' + magic +
+                ' roundtrip_objects=' + objs + ' header_version=' + ver);
+              if (!okMagic) { console.error(name + ': bad DWG magic'); bad++; continue; }
+              if (objs < 0) { console.error(name + ': dwg_read_file could not read it back'); bad++; continue; }
+              fs.writeFileSync('test-' + (name === 'tiny 2-line' ? 'tiny' : 'entities') + '.dwg', out);
+            }
+            if (bad) { console.error('FAILED: ' + bad + ' case(s)'); process.exit(1); }
+            console.log('all cases OK');
+          })().catch(e => { console.error(e); process.exit(1); });
+          EOF
+          node test.js
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dwg-writer
+          path: |
+            libredwg-write.js
+            test-tiny.dwg
+            test-entities.dwg
