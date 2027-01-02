@@ -418,7 +418,56 @@ window.__pickListClear=function(){
 };
 try{ window.__pickListAdd=window.__pickListAdd; }catch(e6){}
 var EMOJI=/^[\u2000-\u27BF\u2900-\u2BFF\uFE0F\uD800-\uDBFF\uDC00-\uDFFF\u25A0-\u25FF\u2190-\u21FF]+\s*/;
-var RULES=[
+var RULES=[[/^اتضافت طبقة (.*)$/,
+   ["Layer added: $1","Calque ajouté : $1","Capa añadida: $1","Ebene hinzugefügt: $1","Livello aggiunto: $1","Camada adicionada: $1","Katman eklendi: $1","Слой добавлен: $1","已添加图层：$1","लेयर जोड़ी गई: $1","لیئر شامل کی گئی: $1","Layer added: $1"]],
+[/^لون الطبقة «(.*)$/,
+   ["Layer colour «$1","Couleur du calque «$1","Color de la capa «$1","Ebenenfarbe «$1","Colore del livello «$1","Cor da camada «$1","Katman rengi «$1","Цвет слоя «$1","图层颜色 «$1","लेयर रंग «$1","لیئر رنگ «$1","Layer colour «$1"]],
+[/^المحور: (.*)$/,
+   ["Axis: $1","Axe : $1","Eje: $1","Achse: $1","Asse: $1","Eixo: $1","Eksen: $1","Ось: $1","轴线：$1","अक्ष: $1","محور: $1","Axis: $1"]],
+[/^مفيش نقاط$/,
+   ["There are no points","Aucun point","No hay puntos","Keine Punkte","Nessun punto","Não há pontos","Nokta yok","Нет точек","没有点","कोई पॉइंट नहीं","کوئی پوائنٹ نہیں","There are no points"]],
+[/^اتنسخ$/,
+   ["Copied","Copié","Copiado","Kopiert","Copiato","Copiado","Kopyalandı","Скопировано","已复制","कॉपी हुआ","کاپی ہوا","Copied"]],
+[/^نقط التصميم: (.*)$/,
+   ["Design points: $1","Points de conception : $1","Puntos de diseño: $1","Designpunkte: $1","Punti di progetto: $1","Pontos de projeto: $1","Tasarım noktaları: $1","Проектные точки: $1","设计点：$1","डिज़ाइन पॉइंट: $1","ڈیزائن پوائنٹس: $1","Design points: $1"]],
+[/^احسب الأول$/,
+   ["Calculate first","Calculez d'abord","Calcula primero","Erst berechnen","Calcola prima","Calcule primeiro","Önce hesapla","Сначала посчитайте","请先计算","पहले गणना करें","پہلے حساب کریں","Calculate first"]],
+[/^الصورة اتربطت بالنقطة \((.*)$/,
+   ["The image was linked to the point ($1","L'image a été liée au point ($1","La imagen se vinculó al punto ($1","Das Bild wurde mit dem Punkt verknüpft ($1","L'immagine è stata collegata al punto ($1","A imagem foi ligada ao ponto ($1","Görüntü noktaya bağlandı ($1","Изображение привязано к точке ($1","图片已链接到点 ($1","इमेज पॉइंट से जुड़ी ($1","تصویر پوائنٹ سے منسلک ہوئی ($1","The image was linked to the point ($1"]],
+[/^الصورة اتمسحت$/,
+   ["The image was deleted","L'image a été supprimée","La imagen se borró","Das Bild wurde gelöscht","L'immagine è stata eliminata","A imagem foi apagada","Görüntü silindi","Изображение удалено","图片已删除","इमेज हटा दी गई","تصویر مٹا دی گئی","The image was deleted"]],
+[/^اتقسم لـ (.*)$/,
+   ["Split into $1","Coupé en $1","Dividido en $1","Geteilt in $1","Diviso in $1","Dividido em $1","$1 parçaya bölündü","Разделено на $1","已分成 $1","$1 में बाँटा गया","$1 میں تقسیم ہوا","Split into $1"]],
+[/^الشطف للخطوط$/,
+   ["Chamfer is for lines","Le chanfrein concerne les lignes","El chaflán es para líneas","Fasen gilt für Linien","Lo smusso è per le linee","O chanfro é para linhas","Pah çizgiler içindir","Фаска — для линий","倒角用于直线","चैम्फर लाइनों के लिए है","چیمفر لائنوں کے لیے ہے","Chamfer is for lines"]],
+[/^الخطين متوازيين$/,
+   ["The two lines are parallel","Les deux lignes sont parallèles","Las dos líneas son paralelas","Die zwei Linien sind parallel","Le due linee sono parallele","As duas linhas são paralelas","İki çizgi paralel","Две линии параллельны","两条线平行","दोनों लाइनें समानांतर हैं","دونوں لائنیں متوازی ہیں","The two lines are parallel"]],
+[/^اتعمل شطف (.*)$/,
+   ["Chamfer made: $1","Chanfrein créé : $1","Chaflán creado: $1","Fase erstellt: $1","Smusso creato: $1","Chanfro criado: $1","Pah oluşturuldu: $1","Фаска создана: $1","已创建倒角：$1","चैम्फर बनाया: $1","چیمفر بنایا: $1","Chamfer made: $1"]],
+[/^الثابتة: X= (.*)$/,
+   ["Fixed: X= $1","Fixe : X= $1","Fijo: X= $1","Fest: X= $1","Fisso: X= $1","Fixo: X= $1","Sabit: X= $1","Фиксировано: X= $1","固定：X= $1","स्थिर: X= $1","مستحکم: X= $1","Fixed: X= $1"]],
+[/^القيمة «(.*)$/,
+   ["Value «$1","Valeur «$1","Valor «$1","Wert «$1","Valore «$1","Valor «$1","Değer «$1","Значение «$1","数值 «$1","मान «$1","قدر «$1","Value «$1"]],
+[/^المسافة «(.*)$/,
+   ["Distance «$1","Distance «$1","Distancia «$1","Entfernung «$1","Distanza «$1","Distância «$1","Mesafe «$1","Расстояние «$1","距离 «$1","दूरी «$1","فاصلہ «$1","Distance «$1"]],
+[/^المقطع جاهز$/,
+   ["The section is ready","La coupe est prête","La sección está lista","Der Schnitt ist fertig","La sezione è pronta","A seção está pronta","Kesit hazır","Сечение готово","断面已就绪","सेक्शन तैयार है","سیکشن تیار ہے","The section is ready"]],
+[/^مفيش عنصر هنا$/,
+   ["There is no element here","Aucun élément ici","Aquí no hay ningún elemento","Hier ist kein Element","Qui non c'è un elemento","Aqui não há elemento","Burada öğe yok","Здесь нет элемента","这里没有对象","यहाँ कोई एलिमेंट नहीं","یہاں کوئی عنصر نہیں","There is no element here"]],
+[/^معامل غلط$/,
+   ["Invalid factor","Facteur invalide","Factor no válido","Ungültiger Faktor","Fattore non valido","Fator inválido","Geçersiz katsayı","Недопустимый коэффициент","系数无效","अमान्य गुणक","غلط عنصرِ ضرب","Invalid factor"]],
+[/^دوس على خط$/,
+   ["Tap a line","Touchez une ligne","Toca una línea","Tippe auf eine Linie","Tocca una linea","Toque uma linha","Bir çizgiye dokun","Нажмите на линию","点按一条直线","एक लाइन टैप करें","ایک لائن ٹیپ کریں","Tap a line"]],
+[/^نفس العنصر$/,
+   ["The same element","Le même élément","El mismo elemento","Dasselbe Element","Lo stesso elemento","O mesmo elemento","Aynı öğe","Тот же элемент","同一个对象","वही एलिमेंट","وہی عنصر","The same element"]],
+[/^نفس الخط$/,
+   ["The same line","La même ligne","La misma línea","Dieselbe Linie","La stessa linea","A mesma linha","Aynı çizgi","Та же линия","同一条直线","वही लाइन","وہی لائن","The same line"]],
+[/^ده بلوك \(«(.*)$/,
+   ["This is a block («$1","C'est un bloc («$1","Esto es un bloque («$1","Das ist ein Block («$1","Questo è un blocco («$1","Isto é um bloco («$1","Bu bir blok («$1","Это блок («$1","这是一个块 («$1","यह एक ब्लॉक है («$1","یہ ایک بلاک ہے («$1","This is a block («$1"]],
+[/^الخط قصير أوي$/,
+   ["The line is too short","La ligne est trop courte","La línea es demasiado corta","Die Linie ist zu kurz","La linea è troppo corta","A linha é curta demais","Çizgi çok kısa","Линия слишком коротка","直线太短","लाइन बहुत छोटी है","لائن بہت چھوٹی ہے","The line is too short"]],
+[/^نقطة غلط$/,
+   ["Invalid point","Point invalide","Punto no válido","Ungültiger Punkt","Punto non valido","Ponto inválido","Geçersiz nokta","Недопустимая точка","点无效","अमान्य पॉइंट","غلط پوائنٹ","Invalid point"]],
 [/^مثال: ([\d\u0660-\u0669]+) وحدة = ([\d.,]+) م\.$/,
    ["Example: $1 units = $2 m.","Exemple : $1 unités = $2 m.","Ejemplo: $1 unidades = $2 m.","Beispiel: $1 Einheiten = $2 m.","Esempio: $1 unità = $2 m.","Exemplo: $1 unidades = $2 m.","Örnek: $1 birim = $2 m.","Пример: $1 единиц = $2 м.","示例：$1 单位 = $2 m。","उदाहरण: $1 इकाई = $2 मी.","مثال: $1 یونٹ = $2 میٹر۔"]],
 [/^قيمة البعد هتظهر: ([\d.,]+) م$/,
@@ -8042,8 +8091,8 @@ function exitTools(){
   try{ if(typeof showPickBar==='function') showPickBar(false); }catch(ePb){}
   draw();
 }
-var APP_VER=672;
-var APP_TAG='w292';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=673;
+var APP_TAG='w293';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
