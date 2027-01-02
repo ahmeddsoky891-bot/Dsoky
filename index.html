@@ -3854,7 +3854,7 @@ function makeDxfParser(text){
       if (code === 10) { curBlock.base[0] = parseFloat(val) || 0; continue; }
       if (code === 20) { curBlock.base[1] = parseFloat(val) || 0; continue; }
     }
-    if (cur) { if (!cur.d[code]) cur.d[code] = []; cur.d[code].push(val); if (cur.type === 'HATCH') { (cur.raw || (cur.raw = [])).push(code, val); } }
+    if (cur) { if (code === 42 && cur.type === 'LWPOLYLINE' && cur.d[10]) { (cur.bul || (cur.bul = []))[cur.d[10].length - 1] = parseFloat(val) || 0; } if (!cur.d[code]) cur.d[code] = []; cur.d[code].push(val); if (cur.type === 'HATCH') { (cur.raw || (cur.raw = [])).push(code, val); } }
     }
     return __sp > __tn && i >= lines.length - 1;
   }
@@ -3890,6 +3890,45 @@ function aciHex(i){
   return hslHex((h*15)%360, p[1], p[0]);
 }
 
+/* bulge: نقط القوس بين رأسين (بدون تغيير نهايات الضلع) */
+function __bulgePts(a,b,bu){
+  const dx=b[0]-a[0], dy=b[1]-a[1];
+  if(!bu || !isFinite(bu) || !(dx||dy)) return [];
+  const th=4*Math.atan(bu), k=(1-bu*bu)/(4*bu);
+  const cx=(a[0]+b[0])/2-dy*k, cy=(a[1]+b[1])/2+dx*k;
+  const r=Math.hypot(a[0]-cx,a[1]-cy), a0=Math.atan2(a[1]-cy,a[0]-cx);
+  const n=Math.max(2,Math.min(96,Math.ceil(Math.abs(th)/(Math.PI/48)))), out=[];
+  for(let i=1;i<n;i++){ const t=a0+th*i/n; out.push([cx+r*Math.cos(t), cy+r*Math.sin(t)]); }
+  return out;
+}
+function __withBulges(v,bu,closed){
+  const out=[], n=v.length;
+  for(let i=0;i<n;i++){
+    out.push(v[i]);
+    if(bu[i] && (i<n-1 || closed)) for(const q of __bulgePts(v[i], v[(i+1)%n], bu[i])) out.push(q);
+  }
+  return out;
+}
+/* SPLINE: تقييم de Boor للمنحنى الحقيقي بدل وصل نقاط التحكم */
+function __splinePts(deg,kn,cp,w){
+  const n=cp.length;
+  if(!(deg>=1) || n<=deg || kn.length!==n+deg+1) return cp;
+  const out=[], t0=kn[deg], t1=kn[n], steps=Math.min(600, n*12);
+  let s=deg;
+  for(let i=0;i<=steps;i++){
+    const t=t0+(t1-t0)*i/steps;
+    while(s<n-1 && t>=kn[s+1]) s++;
+    const d=[];
+    for(let j=0;j<=deg;j++){ const q=s-deg+j, ww=(w&&w.length===n)?w[q]:1; d.push([cp[q][0]*ww, cp[q][1]*ww, ww]); }
+    for(let r=1;r<=deg;r++) for(let j=deg;j>=r;j--){
+      const l=s-deg+j, den=kn[l+deg-r+1]-kn[l], a=den?(t-kn[l])/den:0;
+      for(let c=0;c<3;c++) d[j][c]=(1-a)*d[j-1][c]+a*d[j][c];
+    }
+    out.push([d[deg][0]/d[deg][2], d[deg][1]/d[deg][2]]);
+  }
+  return out;
+}
+
 function* buildShapesGen(parsed, freeTop) {
   let __cnt = 0;
   const shapes = [], skipped = {}, fills = [], inserts = [], tables = [];
@@ -3923,10 +3962,21 @@ function* buildShapesGen(parsed, freeTop) {
     if (sh.kind === 'text') sh.h = (sh.h || 2.5) * sc(M);
     const k = sh.kind;
     if (k === "line" || k === "poly") sh.pts = sh.pts.map(p => ap(M, p[0], p[1]));
+    else if ((k === "circle" || k === "arc") && Math.abs(Math.hypot(M[0],M[1]) - Math.hypot(M[2],M[3])) > 1e-6*sc(M)) {
+      /* مقياس غير متساوي: الدايرة بتبقى قطع ناقص */
+      const a = k === "arc" ? sh.a1 : 0; let sw = k === "arc" ? sh.a2 - sh.a1 : Math.PI*2;
+      while (sw <= 0) sw += Math.PI*2;
+      const pts = [], n = Math.max(12, Math.ceil(sw/(Math.PI/36)));
+      for (let q = 0; q <= n; q++) { const t = a + sw*q/n; pts.push(ap(M, sh.c[0]+sh.r*Math.cos(t), sh.c[1]+sh.r*Math.sin(t))); }
+      sh.kind = "poly"; sh.pts = pts; sh.closed = k === "circle"; delete sh.c; delete sh.r; delete sh.a1; delete sh.a2;
+    }
     else if (k === "circle" || k === "arc") {
       sh.c = ap(M, sh.c[0], sh.c[1]);
       sh.r = sh.r * sc(M);
-      if (k === "arc") { const r0 = rotOf(M); sh.a1 = sh.a1 + r0; sh.a2 = sh.a2 + r0; }
+      if (k === "arc") {
+        if (M[0]*M[3] - M[1]*M[2] < 0) { const m = t => Math.atan2(M[1]*Math.cos(t)+M[3]*Math.sin(t), M[0]*Math.cos(t)+M[2]*Math.sin(t)); const n1 = m(sh.a2), n2 = m(sh.a1); sh.a1 = n1; sh.a2 = n2; }
+        else { const r0 = rotOf(M); sh.a1 = sh.a1 + r0; sh.a2 = sh.a2 + r0; }
+      }
     } else sh.p = ap(M, sh.p[0], sh.p[1]);
     shapes.push(sh);
     if (sh.fill) fills.push(sh);
@@ -3946,6 +3996,9 @@ function* buildShapesGen(parsed, freeTop) {
     if (d[60] && String(d[60][0]).trim() === '1') { skipped['invisible']=(skipped['invisible']||0)+1; continue; }
     const ciRaw = num(d[62],0);
     CUR_CI = (!isNaN(ciRaw) && ciRaw > 0 && ciRaw !== 256) ? ciRaw : null;
+    /* OCS: اتجاه بثق سالب = إحداثيات X معكوسة */
+    M = fr[1];
+    if (num(d[230],0) < 0 && /^(LWPOLYLINE|POLYLINE|CIRCLE|ARC|TEXT|ATTRIB|INSERT|SOLID|TRACE|HATCH)$/.test(e.type)) M = mul(M, [-1,0,0,1,0,0]);
     if (e.type === 'LINE') {
       const x1=num(d[10],0), y1=num(d[20],0), x2=num(d[11],0), y2=num(d[21],0);
       if (![x1,y1,x2,y2].some(isNaN)) emit({kind:'line',pts:[[x1,y1],[x2,y2]],layer});
@@ -3953,12 +4006,12 @@ function* buildShapesGen(parsed, freeTop) {
       const xs=d[10]||[], ys=d[20]||[], pts=[];
       for (let k=0;k<Math.min(xs.length,ys.length);k++) pts.push([parseFloat(xs[k]),parseFloat(ys[k])]);
       const closed=((parseInt((d[70]||['0'])[0],10)||0)&1)===1;
-      if (pts.length>1) emit({kind:'poly',pts,closed,layer});
+      if (pts.length>1) emit({kind:'poly',pts:e.bul?__withBulges(pts,e.bul,closed):pts,closed,layer});
     } else if (e.type === 'POLYLINE') {
-      const pts=[];
-      for (const v of e.verts) { const x=num(v.d[10],0), y=num(v.d[20],0); if (!isNaN(x)&&!isNaN(y)) pts.push([x,y]); }
+      const pts=[], bu=[];
+      for (const v of e.verts) { const x=num(v.d[10],0), y=num(v.d[20],0); if (!isNaN(x)&&!isNaN(y)) { bu[pts.length]=num(v.d[42],0)||0; pts.push([x,y]); } }
       const closed=((parseInt((d[70]||['0'])[0],10)||0)&1)===1;
-      if (pts.length>1) emit({kind:'poly',pts,closed,layer});
+      if (pts.length>1) emit({kind:'poly',pts:__withBulges(pts,bu,closed),closed,layer});
     } else if (e.type === 'CIRCLE') {
       const cx=num(d[10],0), cy=num(d[20],0), r=num(d[40],0);
       if (![cx,cy].some(isNaN) && r>0) emit({kind:'circle',c:[cx,cy],r,layer});
@@ -3983,7 +4036,8 @@ function* buildShapesGen(parsed, freeTop) {
       const xs=d[10]||[], ys=d[20]||[], pts=[];
       const n=Math.min(xs.length,ys.length);
       for (let q=0;q<n;q++) pts.push([parseFloat(xs[q]),parseFloat(ys[q])]);
-      if (pts.length>1) emit({kind:'poly',pts,closed:false,layer});
+      if (pts.length>1) emit({kind:'poly',pts:__splinePts(parseInt((d[71]||['3'])[0],10),(d[40]||[]).map(parseFloat),pts,(d[41]||[]).map(parseFloat)),closed:false,layer});
+      else { const fx=d[11]||[], fy=d[21]||[], fp=fx.map((v,q)=>[parseFloat(v),parseFloat(fy[q])]); if (fp.length>1) emit({kind:'poly',pts:fp,closed:false,layer}); }
     } else if (e.type === 'SOLID' || e.type === 'TRACE' || e.type === '3DFACE') {
       const p1=[num(d[10],0),num(d[20],0)], p2=[num(d[11],0),num(d[21],0)];
       const p3=[num(d[12],0),num(d[22],0)], p4=[num(d[13],0),num(d[23],0)];
@@ -4009,12 +4063,22 @@ function* buildShapesGen(parsed, freeTop) {
     } else if (e.type === 'HATCH') {
       try {
         const hi = __hatchInfo(e.raw || []);
-        const lim = Math.min(hi.paths.length, 80);
+        const lim = Math.min(hi.paths.length, 2000);
+        const loops = [];
+        const sf = sc(M), ra = p0 => { const o = ap(M,0,0), q = ap(M, Math.cos(p0), Math.sin(p0)); return Math.atan2(q[1]-o[1], q[0]-o[0]); };
         for (let q = 0; q < lim; q++) {
           const hp = hi.paths[q];
           if (hp.length < 3) continue;
-          emit({kind:'poly', pts:hp, closed:true, layer, fill:true,
-                pat: hi.solid ? null : {a: hi.ang, s: hi.sp, k: hi.kind}});
+          const sh = {kind:'poly', pts:hp, closed:true, layer, fill:true,
+                pat: hi.solid ? null : {a: ra(hi.ang), s: hi.sp*sf, k: hi.kind}};
+          const before = shapes.length; emit(sh); if (shapes.length > before) loops.push(sh);
+        }
+        if (loops.length > 1) {
+          const f0 = loops[0]; f0.holes = loops.slice(1).map(s => s.pts); f0.anchor = f0.pts[0].slice();
+          for (let q = 1; q < loops.length; q++) loops[q].ringChild = true;
+          let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+          for (const s of loops) for (const pt of s.pts) { if(pt[0]<x0)x0=pt[0]; if(pt[0]>x1)x1=pt[0]; if(pt[1]<y0)y0=pt[1]; if(pt[1]>y1)y1=pt[1]; }
+          f0.fb = [x0,y0,x1,y1];
         }
         if (!lim) skipped['HATCH']=(skipped['HATCH']||0)+1;
       } catch (err) { skipped['HATCH']=(skipped['HATCH']||0)+1; }
@@ -4125,9 +4189,10 @@ function __hatchInfo(raw){
   let sp=null;
   if(ldx!==null && ldy!==null){ const m=Math.hypot(ldx,ldy); if(isFinite(m)&&m>1e-6) sp=m; }
   const sc=(isFinite(scl)&&scl!==0)?Math.abs(scl):1;
-  if(sp!==null) sp=sp*sc; else sp=3.175*sc;
+  if(sp===null) sp=3.175*sc;
   const base=(isFinite(ang52)?ang52:45);
-  out.ang=((base+(la!==null?la:0))*Math.PI)/180;
+  out.ang=((la!==null?la:base)*Math.PI)/180;
+  if(la!==null && ldx!==null && ldy!==null){ const perp=Math.abs(ldy*Math.cos(out.ang)-ldx*Math.sin(out.ang)); if(perp>1e-6) sp=perp; }
   out.sp=Math.max(0.05,sp);
   const distinct={}; for(const a of angs) distinct[Math.round(a*10)]=1;
   const nm=(out.name||'').toUpperCase();
@@ -4142,7 +4207,7 @@ function __hatchInfo(raw){
     while(i<n && raw[i]!==92) i+=2;
     if(i>=n) break;
     const flags=parseInt(raw[i+1],10)||0; i+=2;
-    const pts=[];
+    const pts=[], bul=[];
     if(flags&2){
       let cnt=0;
       while(i<n && raw[i]!==93) i+=2;
@@ -4152,9 +4217,10 @@ function __hatchInfo(raw){
         const x=f(i); i+=2;
         if(i>=n || raw[i]!==20) break;
         const y=f(i); i+=2;
-        if(i<n && raw[i]===42) i+=2;
-        if(isFinite(x)&&isFinite(y)) pts.push([x,y]);
+        let bu=0; if(i<n && raw[i]===42){ bu=f(i); i+=2; }
+        if(isFinite(x)&&isFinite(y)){ bul[pts.length]=bu; pts.push([x,y]); }
       }
+      const full=__withBulges(pts,bul,true); pts.length=0; for(const q2 of full) pts.push(q2);
     } else {
       let cnt=0;
       while(i<n && raw[i]!==93) i+=2;
@@ -4173,25 +4239,25 @@ function __hatchInfo(raw){
           if(!pts.length && isFinite(x0)&&isFinite(y0)) pts.push([x0,y0]);
           if(isFinite(x1)&&isFinite(y1)) pts.push([x1,y1]);
         } else if(et===2){
-          let cx=NaN,cy=NaN,r=NaN,a1=0,a2=0;
+          let cx=NaN,cy=NaN,r=NaN,a1=0,a2=0,ccw=1;
           while(i<n && !stop(raw[i])){
             const c=raw[i];
             if(c===10)cx=f(i); else if(c===20)cy=f(i); else if(c===40)r=f(i);
-            else if(c===50)a1=f(i); else if(c===51)a2=f(i);
+            else if(c===50)a1=f(i); else if(c===51)a2=f(i); else if(c===73)ccw=parseInt(raw[i+1],10);
             i+=2;
           }
           if(isFinite(cx)&&isFinite(cy)&&isFinite(r)&&r>0){
             const A1=a1*Math.PI/180; let dA=(a2-a1)*Math.PI/180;
             while(dA<=0) dA+=Math.PI*2;
             const st=Math.max(4,Math.min(48,Math.ceil(dA/(Math.PI/16))));
-            for(let k=0;k<=st;k++){ const t=A1+dA*k/st; pts.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]); }
+            for(let k=0;k<=st;k++){ const t=(ccw===0?-1:1)*(A1+dA*k/st); pts.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]); }
           }
         } else if(et===3){
-          let cx=NaN,cy=NaN,mx=NaN,my=NaN,ra=1,a1=0,a2=0;
+          let cx=NaN,cy=NaN,mx=NaN,my=NaN,ra=1,a1=0,a2=0,ccw=1;
           while(i<n && !stop(raw[i])){
             const c=raw[i];
             if(c===10)cx=f(i); else if(c===20)cy=f(i); else if(c===11)mx=f(i); else if(c===21)my=f(i);
-            else if(c===40)ra=f(i)||1; else if(c===50)a1=f(i); else if(c===51)a2=f(i);
+            else if(c===40)ra=f(i)||1; else if(c===50)a1=f(i); else if(c===51)a2=f(i); else if(c===73)ccw=parseInt(raw[i+1],10);
             i+=2;
           }
           if(isFinite(cx)&&isFinite(mx)&&isFinite(my)){
@@ -4200,29 +4266,27 @@ function __hatchInfo(raw){
             while(dA<=0) dA+=Math.PI*2;
             const st=Math.max(4,Math.min(48,Math.ceil(dA/(Math.PI/16))));
             for(let k=0;k<=st;k++){
-              const t=A1+dA*k/st, ex=rr*Math.cos(t), ey=rr*ra*Math.sin(t);
+              const t=(ccw===0?-1:1)*(A1+dA*k/st), ex=rr*Math.cos(t), ey=rr*ra*Math.sin(t);
               pts.push([cx+ex*Math.cos(ag)-ey*Math.sin(ag), cy+ex*Math.sin(ag)+ey*Math.cos(ag)]);
             }
           }
         } else if(et===4){
-          let nc=0;
+          let deg=3, nk=0, nc=0; const kn=[], cp=[], w=[];
           while(i<n){
             const c=raw[i];
-            if(c===94){ i+=2; }
-            else if(c===95){ const kn=parseInt(raw[i+1],10)||0; i+=2+kn*2; }
-            else if(c===96){ nc=parseInt(raw[i+1],10)||0; i+=2; }
-            else if(c===97){ const fn=parseInt(raw[i+1],10)||0; i+=2+fn*4; }
-            else break;
+            if(c===94) deg=parseInt(raw[i+1],10);
+            else if(c===95) nk=parseInt(raw[i+1],10)||0;
+            else if(c===96) nc=parseInt(raw[i+1],10)||0;
+            else if(c===40) kn.push(f(i));
+            else if(c===42) w.push(f(i));
+            else if(c===10) cp.push([f(i),NaN]);
+            else if(c===20){ if(cp.length) cp[cp.length-1][1]=f(i); }
+            else if(c!==73 && c!==74) break;
+            i+=2;
           }
-          let got=0;
-          while(got<nc && i<n){
-            if(raw[i]!==10) break;
-            const x=f(i); i+=2;
-            if(i>=n || raw[i]!==20) break;
-            const y=f(i); i+=2;
-            if(isFinite(x)&&isFinite(y)) pts.push([x,y]);
-            got++;
-          }
+          /* fit data (97 + 11/21) بعد نقاط التحكم؛ 97 الأخيرة ممكن تكون عدد عناصر المصدر */
+          if(i<n && raw[i]===97 && raw[i+2]===11){ i+=2; while(i<n && (raw[i]===11||raw[i]===21||raw[i]===12||raw[i]===22||raw[i]===13||raw[i]===23)) i+=2; }
+          for(const q2 of __splinePts(deg,kn,cp,w)) pts.push(q2);
         } else break;
       }
     }
@@ -4907,22 +4971,30 @@ try{
 
 let buckets=null;
 const __NOFILL=[];
+/* الحد الخارجي + الفتحات. لو العنصر اتحرك بعد الفتح، الفتحات القديمة بتتلغى */
+function __ringPath(s){
+  const h=(s.holes && s.anchor && s.pts[0][0]===s.anchor[0] && s.pts[0][1]===s.anchor[1]) ? s.holes : [];
+  for(const r of [s.pts].concat(h)){
+    for(let k=0;k<r.length;k++){ const q=toScreen(r[k][0],r[k][1]); if(k) ctx.lineTo(q[0],q[1]); else ctx.moveTo(q[0],q[1]); }
+    ctx.closePath();
+  }
+}
 function __fillPat(s,col){
   /* v692: التهشير ما يتحولش لمسحة سادة شفافة لما يقرب — كانت على الخلفية الغامقة
      بتختفي تمامًا فالقايم يبان فاضي. بنثبّت أقل مسافة تبان بيها الخطوط. */
   const sp=Math.max(4.2,Math.min(30,(s.pat.s||3)*view.scale));
-  const __b0=s.b||[0,0,0,0];
+  const __b0=s.fb||s.b||[0,0,0,0];
   if(Math.max((__b0[2]-__b0[0])*view.scale,(__b0[3]-__b0[1])*view.scale) < 3){
     ctx.globalAlpha=0.55; ctx.fillStyle=col; ctx.fill(); ctx.globalAlpha=1; return;
   }
-  const b=s.b||[0,0,0,0];
+  const b=__b0;
   const p0=toScreen(b[0],b[1]), p1=toScreen(b[2],b[3]);
   const x0=Math.min(p0[0],p1[0])-2, y0=Math.min(p0[1],p1[1])-2;
   const x1=Math.max(p0[0],p1[0])+2, y1=Math.max(p0[1],p1[1])+2;
   const cx=(x0+x1)/2, cy=(y0+y1)/2;
   const R=Math.hypot(x1-x0,y1-y0)/2+3;
   ctx.save();
-  ctx.clip();
+  ctx.clip('evenodd');
   ctx.strokeStyle=col; ctx.lineWidth=1; ctx.globalAlpha=0.8;
   const angs=[s.pat.a||0];
   if(s.pat.k==='cross') angs.push((s.pat.a||0)+Math.PI/2);
@@ -5160,7 +5232,7 @@ function draw(){
     ctx.globalAlpha=0.38; ctx.fillStyle=col; ctx.beginPath();
     for(const s of (arr.fl||__NOFILL)){
       if(!s.fill || s.kind!=='poly') continue;
-      if(s.pat) continue;
+      if(s.pat || s.ringChild || s.holes) continue;
       if(window.__fastDraw) continue;
       { const bb0=s.b; if(bb0 && Math.max((bb0[2]-bb0[0])*__S,(bb0[3]-bb0[1])*__S) < 1) continue; }
       if(hidden && !visible(s.layer)) continue;
@@ -5170,16 +5242,19 @@ function draw(){
       ctx.closePath(); anyFill=true;
     }
     if(anyFill) ctx.fill();
+    /* تهشير سادة بفتحات: even-odd لكل عنصر لوحده */
+    if(!window.__fastDraw) for(const s of (arr.fl||__NOFILL)){
+      if(!s.holes || s.pat || !s.fill) continue;
+      if((hidden && !visible(s.layer)) || cull(s.fb)) continue;
+      ctx.beginPath(); __ringPath(s); ctx.fill('evenodd');
+    }
     ctx.globalAlpha=1;
     if(!window.__fastDraw && arr.fl){
       for(const s of arr.fl){
-        if(!s.pat || !s.fill) continue;
+        if(!s.pat || !s.fill || s.ringChild) continue;
         if(hidden && !visible(s.layer)) continue;
-        if(cull(s.b)) continue;
-        ctx.beginPath();
-        const q0=toScreen(s.pts[0][0],s.pts[0][1]); ctx.moveTo(q0[0],q0[1]);
-        for(let k=1;k<s.pts.length;k++){ const qp=toScreen(s.pts[k][0],s.pts[k][1]); ctx.lineTo(qp[0],qp[1]); }
-        ctx.closePath();
+        if(cull(s.fb||s.b)) continue;
+        ctx.beginPath(); __ringPath(s);
         __fillPat(s, col);
       }
     }
@@ -8729,8 +8804,8 @@ function exitTools(){
   try{ if(typeof showPickBar==='function') showPickBar(false); }catch(ePb){}
   draw();
 }
-var APP_VER=693;
-var APP_TAG='w313';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=694;
+var APP_TAG='w314';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
