@@ -419,6 +419,75 @@ window.__pickListClear=function(){
 try{ window.__pickListAdd=window.__pickListAdd; }catch(e6){}
 var EMOJI=/^[\u2000-\u27BF\u2900-\u2BFF\uFE0F\uD800-\uDBFF\uDC00-\uDFFF\u25A0-\u25FF\u2190-\u21FF]+\s*/;
 var RULES=[
+[/^Dsoky Surveyor — أدوات أوتوكاد على الموبايل · نسخة (.*)$/,
+   ["Dsoky Surveyor — AutoCAD tools on your phone · version $1", "Dsoky Surveyor — outils AutoCAD sur mobile · version $1", "Dsoky Surveyor — herramientas AutoCAD en el móvil · versión $1", "Dsoky Surveyor — AutoCAD-Werkzeuge fürs Handy · Version $1", "Dsoky Surveyor — strumenti AutoCAD sul telefono · versione $1", "Dsoky Surveyor — ferramentas AutoCAD no telemóvel · versão $1", "Dsoky Surveyor — telefonda AutoCAD araçları · sürüm $1", "Dsoky Surveyor — инструменты AutoCAD на телефоне · версия $1", "Dsoky Surveyor —— 手机上的 AutoCAD 工具 · 版本 $1", "Dsoky Surveyor — फ़ोन पर AutoCAD टूल · वर्ज़न $1", "Dsoky Surveyor — فون پر AutoCAD ٹولز · ورژن $1", "Dsoky Surveyor — AutoCAD tools on your phone · version $1"]],
+[/^المسافة: (.*) — الزاوية من الشمال: (.*)$/,
+   ["Distance: $1 — bearing from north: $2", "Distance : $1 — gisement depuis le nord : $2", "Distancia: $1 — rumbo desde el norte: $2", "Distanz: $1 — Winkel von Nord: $2", "Distanza: $1 — azimut dal nord: $2", "Distância: $1 — azimute do norte: $2", "Mesafe: $1 — kuzeyden açı: $2", "Расстояние: $1 — угол от севера: $2", "距离：$1 —— 从北方的方位角：$2", "दूरी: $1 — उत्तर से कोण: $2", "فاصلہ: $1 — شمال سے زاویہ: $2", "Distance: $1 — bearing from north: $2"]],
+[/^اتعمل جدول (.*) صف من الملف$/,
+   ["A table of $1 rows was made from the file", "Un tableau de $1 lignes a été créé depuis le fichier", "Se creó una tabla de $1 filas desde el archivo", "Eine Tabelle mit $1 Zeilen wurde aus der Datei erstellt", "Creata una tabella di $1 righe dal file", "Criada uma tabela de $1 linhas a partir do arquivo", "Dosyadan $1 satırlık tablo oluşturuldu", "Из файла создана таблица на $1 строк", "已从文件生成 $1 行的表格", "फ़ाइल से $1 पंक्तियों की तालिका बनी", "فائل سے $1 قطاروں کا جدول بنا", "A table of $1 rows was made from the file"]],
+[/^نقطة الأساس: (.*)$/,
+   ["Base point: $1", "Point de base : $1", "Punto base: $1", "Basispunkt: $1", "Punto base: $1", "Ponto base: $1", "Taban noktası: $1", "Базовая точка: $1", "基点：$1", "बेस पॉइंट: $1", "بیس پوائنٹ: $1", "Base point: $1"]],
+[/^التوزيع اترسم: (.*) نسخة على (.*) موضع · طول المسار (.*)$/,
+   ["Distribution drawn: $1 copies at $2 positions · path length $3", "Répartition tracée : $1 copies sur $2 positions · longueur du tracé $3", "Distribución dibujada: $1 copias en $2 posiciones · longitud del recorrido $3", "Verteilung gezeichnet: $1 Kopien an $2 Positionen · Pfadlänge $3", "Distribuzione tracciata: $1 copie in $2 posizioni · lunghezza percorso $3", "Distribuição desenhada: $1 cópias em $2 posições · comprimento do percurso $3", "Dağıtım çizildi: $2 konumda $1 kopya · yol uzunluğu $3", "Распределение нарисовано: копий $1 в $2 позициях · длина пути $3", "已绘制分布：$2 个位置共 $1 个副本 · 路径长度 $3", "वितरण खींचा: $2 जगह पर $1 कॉपी · पथ लंबाई $3", "تقسیم کھینچی: $2 جگہ پر $1 کاپی · راستہ لمبائی $3", "Distribution drawn: $1 copies at $2 positions · path length $3"]],
+[/^الحائط اترسم — (.*) نقطة · السماكة (.*)$/,
+   ["The wall was drawn — $1 points · thickness $2", "Le mur a été tracé — $1 points · épaisseur $2", "El muro se dibujó — $1 puntos · grosor $2", "Die Wand wurde gezeichnet — $1 Punkte · Dicke $2", "Il muro è stato tracciato — $1 punti · spessore $2", "A parede foi desenhada — $1 pontos · espessura $2", "Duvar çizildi — $1 nokta · kalınlık $2", "Стена нарисована — точек: $1 · толщина $2", "已绘制墙体 —— $1 点 · 厚度 $2", "दीवार खींची — $1 पॉइंट · मोटाई $2", "دیوار کھینچی — $1 پوائنٹ · موٹائی $2", "The wall was drawn — $1 points · thickness $2"]],
+[/^مدة الجلسة: (.*) دقيقة · عناصر (.*)$/,
+   ["Session time: $1 min · $2 elements", "Durée de session : $1 min · $2 éléments", "Tiempo de sesión: $1 min · $2 elementos", "Sitzungszeit: $1 Min. · $2 Elemente", "Tempo sessione: $1 min · $2 elementi", "Tempo de sessão: $1 min · $2 elementos", "Oturum süresi: $1 dk · $2 öğe", "Время сеанса: $1 мин · элементов $2", "会话时长：$1 分钟 · $2 个元素", "सेशन समय: $1 मिनट · $2 एलिमेंट", "سیشن وقت: $1 منٹ · $2 عنصر", "Session time: $1 min · $2 elements"]],
+[/^اتجاه العرض: (.*)$/,
+   ["View direction: $1", "Direction de vue : $1", "Dirección de vista: $1", "Ansichtsrichtung: $1", "Direzione vista: $1", "Direção da vista: $1", "Görünüm yönü: $1", "Направление взгляда: $1", "视图方向：$1", "व्यू दिशा: $1", "ویو سمت: $1", "View direction: $1"]],
+[/^خصائص الرسمة: (.*)$/,
+   ["Drawing properties: $1", "Propriétés du dessin : $1", "Propiedades del dibujo: $1", "Zeichnungseigenschaften: $1", "Proprietà disegno: $1", "Propriedades do desenho: $1", "Çizim özellikleri: $1", "Свойства чертежа: $1", "图纸属性：$1", "ड्रॉइंग गुण: $1", "ڈرائنگ خصوصیات: $1", "Drawing properties: $1"]],
+[/^حدود الرسمة: (.*)$/,
+   ["Drawing limits: $1", "Limites du dessin : $1", "Límites del dibujo: $1", "Zeichnungsgrenzen: $1", "Limiti disegno: $1", "Limites do desenho: $1", "Çizim sınırları: $1", "Границы чертежа: $1", "图纸界限：$1", "ड्रॉइंग सीमाएँ: $1", "ڈرائنگ حدود: $1", "Drawing limits: $1"]],
+[/^سماحية القيود: (.*)$/,
+   ["Constraint tolerance: $1", "Tolérance des contraintes : $1", "Tolerancia de restricciones: $1", "Zwangsbedingungs-Toleranz: $1", "Tolleranza vincoli: $1", "Tolerância de restrições: $1", "Kısıtlama toleransı: $1", "Допуск ограничений: $1", "约束公差：$1", "कंस्ट्रेंट सहनशीलता: $1", "کنسترینٹ رواداری: $1", "Constraint tolerance: $1"]],
+[/^تنسيق الخلية: (.*)$/,
+   ["Cell format: $1", "Format de cellule : $1", "Formato de celda: $1", "Zellenformat: $1", "Formato cella: $1", "Formato da célula: $1", "Hücre biçimi: $1", "Формат ячейки: $1", "单元格格式：$1", "सेल फ़ॉर्मैट: $1", "سیل فارمیٹ: $1", "Cell format: $1"]],
+[/^UCS اتلفّ (.*)°$/,
+   ["UCS rotated $1°", "SCU pivoté de $1°", "UCS girado $1°", "BKS um $1° gedreht", "UCS ruotato di $1°", "UCS girado $1°", "UCS $1° döndü", "ПСК повёрнута на $1°", "UCS 已旋转 $1°", "UCS $1° घुमाया", "UCS $1° گھما", "UCS rotated $1°"]],
+[/^مساحة العمل: (.*)$/,
+   ["Workspace: $1", "Espace de travail : $1", "Espacio de trabajo: $1", "Arbeitsbereich: $1", "Area di lavoro: $1", "Área de trabalho: $1", "Çalışma alanı: $1", "Рабочее пространство: $1", "工作空间：$1", "वर्कस्पेस: $1", "ورک اسپیس: $1", "Workspace: $1"]],
+[/^رسم حر: (.*) نقطة$/,
+   ["Freehand: $1 points", "Main levée : $1 points", "Mano alzada: $1 puntos", "Freihand: $1 Punkte", "Mano libera: $1 punti", "Mão livre: $1 pontos", "Serbest çizim: $1 nokta", "От руки: точек $1", "自由绘制：$1 点", "फ्रीहैंड: $1 पॉइंट", "فری ہینڈ: $1 پوائنٹ", "Freehand: $1 points"]],
+[/^التماس اتحل: بُعد المركز = نصف القطر \((.*)\)$/,
+   ["Tangency solved: centre offset = radius ($1)", "Tangence résolue : décalage du centre = rayon ($1)", "Tangencia resuelta: desplazamiento del centro = radio ($1)", "Tangente gelöst: Mittelpunktversatz = Radius ($1)", "Tangenza risolta: scostamento del centro = raggio ($1)", "Tangência resolvida: desvio do centro = raio ($1)", "Teğetlik çözüldü: merkez kayması = yarıçap ($1)", "Касание решено: смещение центра = радиус ($1)", "已解相切：圆心偏移 = 半径（$1）", "स्पर्श हल हुआ: केंद्र खिसकाव = त्रिज्या ($1)", "مماس حل ہوا: مرکز ہٹاؤ = رداس ($1)", "Tangency solved: centre offset = radius ($1)"]],
+[/^اتقص (.*) عنصر برّه الحد$/,
+   ["$1 elements trimmed outside the limit", "$1 éléments ajustés hors limite", "$1 elementos recortados fuera del límite", "$1 Elemente außerhalb der Grenze getrimmt", "$1 elementi tagliati fuori limite", "$1 elementos cortados fora do limite", "Sınır dışında $1 öğe kırpıldı", "Обрезано элементов за границей: $1", "已修剪界限外的 $1 个元素", "सीमा के बाहर $1 एलिमेंट ट्रिम हुए", "حد سے باہر $1 عنصر ٹرم ہوئے", "$1 elements trimmed outside the limit"]],
+[/^اتحط إطار PDF \((.*) صفحة\) — تحويل الخطوط لرسم محتاج محرّك PDF كامل مش متاح على الموبايل$/,
+   ["PDF frame added ($1 pages) — turning fonts into geometry needs a full PDF engine, which isn't available on mobile", "Cadre PDF ajouté ($1 pages) — convertir les polices en géométrie exige un moteur PDF complet, indisponible sur mobile", "Marco PDF añadido ($1 páginas) — convertir fuentes en geometría requiere un motor PDF completo, no disponible en móvil", "PDF-Rahmen hinzugefügt ($1 Seiten) — Schriften in Geometrie umzuwandeln braucht eine vollständige PDF-Engine, die es mobil nicht gibt", "Cornice PDF aggiunta ($1 pagine) — convertire i font in geometria richiede un motore PDF completo, non disponibile su mobile", "Moldura PDF adicionada ($1 páginas) — converter fontes em geometria exige um motor PDF completo, indisponível no telemóvel", "PDF çerçevesi eklendi ($1 sayfa) — yazı tiplerini geometriye çevirmek tam bir PDF motoru ister, mobilde yok", "Рамка PDF добавлена (страниц: $1) — перевод шрифтов в геометрию требует полноценного PDF-движка, недоступного на телефоне", "已添加 PDF 边框（$1 页）—— 把字体转成几何需要完整的 PDF 引擎，手机上没有", "PDF फ़्रेम जोड़ा ($1 पेज) — फ़ॉन्ट को ज्यामिति में बदलने के लिए पूरा PDF इंजन चाहिए, जो फ़ोन पर नहीं है", "PDF فریم شامل ($1 صفحے) — فونٹ کو جیومیٹری میں بدلنے کے لیے مکمل PDF انجن چاہیے، جو فون پر نہیں", "PDF frame added ($1 pages) — turning fonts into geometry needs a full PDF engine, which isn't available on mobile"]],
+[/^اتحدد (.*) من (.*)$/,
+   ["Selected $1 of $2", "$1 sur $2 sélectionnés", "$1 de $2 seleccionados", "$1 von $2 ausgewählt", "$1 di $2 selezionati", "$1 de $2 selecionados", "$2 öğeden $1 seçildi", "Выбрано $1 из $2", "已选择 $2 个中的 $1 个", "$2 में से $1 चुने", "$2 میں سے $1 منتخب", "Selected $1 of $2"]],
+[/^قيد (.*) = (.*)$/,
+   ["Constraint $1 = $2", "Contrainte $1 = $2", "Restricción $1 = $2", "Zwangsbedingung $1 = $2", "Vincolo $1 = $2", "Restrição $1 = $2", "Kısıtlama $1 = $2", "Ограничение $1 = $2", "约束 $1 = $2", "कंस्ट्रेंट $1 = $2", "کنسترینٹ $1 = $2", "Constraint $1 = $2"]],
+[/^اتنقلت الخصائص: طبقة (.*)$/,
+   ["Properties moved: layer $1", "Propriétés déplacées : calque $1", "Propiedades movidas: capa $1", "Eigenschaften verschoben: Layer $1", "Proprietà spostate: layer $1", "Propriedades movidas: camada $1", "Özellikler taşındı: katman $1", "Свойства перенесены: слой $1", "已移动特性：图层 $1", "गुण हिले: लेयर $1", "خصوصیات ہلیں: لیئر $1", "Properties moved: layer $1"]],
+[/^اتنقلت الخصائص لـ (.*) عنصر$/,
+   ["Properties moved to $1 elements", "Propriétés déplacées vers $1 éléments", "Propiedades movidas a $1 elementos", "Eigenschaften auf $1 Elemente verschoben", "Proprietà spostate su $1 elementi", "Propriedades movidas para $1 elementos", "Özellikler $1 öğeye taşındı", "Свойства перенесены на элементов: $1", "已把特性移到 $1 个元素", "गुण $1 एलिमेंट पर हिले", "خصوصیات $1 عنصر پر ہلیں", "Properties moved to $1 elements"]],
+[/^اتمسح (.*) عنصر$/,
+   ["$1 elements were deleted", "$1 éléments supprimés", "$1 elementos borrados", "$1 Elemente gelöscht", "$1 elementi eliminati", "$1 elementos apagados", "$1 öğe silindi", "Удалено элементов: $1", "已删除 $1 个元素", "$1 एलिमेंट हटाए", "$1 عنصر حذف ہوئے", "$1 elements were deleted"]],
+[/^اتعملت (.*) محطة كل (.*) م$/,
+   ["$1 stations made every $2 m", "$1 stations créées tous les $2 m", "$1 estaciones creadas cada $2 m", "$1 Stationen alle $2 m erstellt", "Create $1 stazioni ogni $2 m", "$1 estações criadas a cada $2 m", "Her $2 m'de $1 istasyon oluşturuldu", "Создано станций: $1 через каждые $2 м", "每 $2 米生成 $1 个桩号", "हर $2 मी पर $1 स्टेशन बने", "ہر $2 میٹر پر $1 اسٹیشن بنے", "$1 stations made every $2 m"]],
+[/^اتعمل خط الميل: فرق منسوب (.*) م$/,
+   ["Slope line made: level difference $1 m", "Ligne de pente créée : différence de niveau $1 m", "Línea de pendiente creada: desnivel $1 m", "Neigungslinie erstellt: Höhenunterschied $1 m", "Linea di pendenza creata: dislivello $1 m", "Linha de inclinação criada: desnível $1 m", "Eğim çizgisi oluşturuldu: kot farkı $1 m", "Линия уклона создана: перепад $1 м", "已生成坡度线：高差 $1 米", "ढलान लाइन बनी: स्तर अंतर $1 मी", "ڈھلان لائن بنی: سطح فرق $1 میٹر", "Slope line made: level difference $1 m"]],
+[/^اتعمل Corridor على (.*) مقطع$/,
+   ["Corridor made on $1 sections", "Corridor créé sur $1 sections", "Corredor creado en $1 secciones", "Korridor über $1 Querschnitte erstellt", "Corridoio creato su $1 sezioni", "Corredor criado em $1 seções", "$1 kesit üzerinde koridor oluşturuldu", "Коридор создан по сечениям: $1", "已在 $1 个断面上生成走廊", "$1 सेक्शन पर कॉरिडोर बना", "$1 سیکشن پر کوریڈور بنا", "Corridor made on $1 sections"]],
+[/^اتقرا (.*) · (.*) نقطة$/,
+   ["Read $1 · $2 points", "Lu $1 · $2 points", "Leído $1 · $2 puntos", "Gelesen: $1 · $2 Punkte", "Letto $1 · $2 punti", "Lido $1 · $2 pontos", "Okundu: $1 · $2 nokta", "Прочитано $1 · точек $2", "已读取 $1 · $2 点", "पढ़ा $1 · $2 पॉइंट", "پڑھا $1 · $2 پوائنٹ", "Read $1 · $2 points"]],
+[/^اتنسخ (.*) نقطة$/,
+   ["$1 points were copied", "$1 points copiés", "$1 puntos copiados", "$1 Punkte kopiert", "$1 punti copiati", "$1 pontos copiados", "$1 nokta kopyalandı", "Скопировано точек: $1", "已复制 $1 个点", "$1 पॉइंट कॉपी हुए", "$1 پوائنٹ کاپی ہوئے", "$1 points were copied"]],
+[/^اتحمّلت (.*) نقطة$/,
+   ["Loaded $1 points", "$1 points chargés", "$1 puntos cargados", "$1 Punkte geladen", "$1 punti caricati", "$1 pontos carregados", "$1 nokta yüklendi", "Загружено точек: $1", "已加载 $1 个点", "$1 पॉइंट लोड हुए", "$1 پوائنٹ لوڈ ہوئے", "Loaded $1 points"]],
+[/^اتصدّر (.*) نقطة$/,
+   ["Exported $1 points", "$1 points exportés", "$1 puntos exportados", "$1 Punkte exportiert", "$1 punti esportati", "$1 pontos exportados", "$1 nokta dışa aktarıldı", "Экспортировано точек: $1", "已导出 $1 个点", "$1 पॉइंट निर्यात हुए", "$1 پوائنٹ ایکسپورٹ ہوئے", "Exported $1 points"]],
+[/^اترسمت الأبعاد من (.*) قويم$/,
+   ["Dimensions drawn from $1 points", "Cotes tracées depuis $1 points", "Cotas dibujadas desde $1 puntos", "Bemaßung aus $1 Punkten gezeichnet", "Quote tracciate da $1 punti", "Cotas desenhadas a partir de $1 pontos", "$1 noktadan ölçü çizildi", "Размеры нарисованы по точкам: $1", "已按 $1 个点绘制标注", "$1 पॉइंट से डाइमेंशन खींचे", "$1 پوائنٹ سے ڈائمینشن کھنچے", "Dimensions drawn from $1 points"]],
+[/^اتعمل (.*) بُعد$/,
+   ["$1 dimensions made", "$1 cotes créées", "$1 cotas creadas", "$1 Bemaßungen erstellt", "$1 quote create", "$1 cotas criadas", "$1 ölçü oluşturuldu", "Создано размеров: $1", "已生成 $1 个标注", "$1 डाइमेंशन बने", "$1 ڈائمینشن بنے", "$1 dimensions made"]],
+[/^كل النصوص على ارتفاع واحد \((.*)\)$/,
+   ["All texts are at one height ($1)", "Tous les textes sont à la même hauteur ($1)", "Todos los textos están a una altura ($1)", "Alle Texte sind auf einer Höhe ($1)", "Tutti i testi sono a un'altezza ($1)", "Todos os textos estão na mesma altura ($1)", "Tüm metinler aynı yükseklikte ($1)", "Все тексты на одной высоте ($1)", "所有文字在同一高度（$1）", "सारे टेक्स्ट एक ऊँचाई पर ($1)", "سارے متن ایک اونچائی پر ($1)", "All texts are at one height ($1)"]],
+[/^اتظبط (.*) نص على مقياس 1:(.*)$/,
+   ["Scale 1:$2 set on $1 texts", "Échelle 1:$2 réglée sur $1 textes", "Escala 1:$2 ajustada en $1 textos", "Maßstab 1:$2 auf $1 Texte gesetzt", "Scala 1:$2 impostata su $1 testi", "Escala 1:$2 ajustada em $1 textos", "$1 metinde 1:$2 ölçeği ayarlandı", "Масштаб 1:$2 задан для текстов: $1", "已对 $1 个文字设定 1:$2 比例", "$1 टेक्स्ट पर 1:$2 स्केल सेट", "$1 متن پر 1:$2 پیمانہ سیٹ", "Scale 1:$2 set on $1 texts"]],
+
 [/^الالتقاط: مفتوح$/,
    ["Snap: on", "Accrochage : activé", "Enganche: activado", "Fang: ein", "Aggancio: attivo", "Encaixe: ligado", "Yakalama: açık", "Привязка: вкл.", "捕捉：开", "स्नैप: चालू", "اسنیپ: چالو", "Snap: on"]],
 [/^الالتقاط: مقفول$/,
@@ -8633,8 +8702,8 @@ function exitTools(){
   try{ if(typeof showPickBar==='function') showPickBar(false); }catch(ePb){}
   draw();
 }
-var APP_VER=681;
-var APP_TAG='w301';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=682;
+var APP_TAG='w302';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -35869,7 +35938,7 @@ enterCadTab=function(){ if(!inCad() && !before) take(); return _enter.apply(this
   F.STATUS=function(){ msg('عناصر '+shapes.length+' · طبقات '+((window.__layersN)||'-')+' · زوم '+view.scale.toFixed(2)+' · حدود '+((window.__limits)||'افتراضي')); };
   F.DBLIST=function(){ var out='النوع,الطبقة,س,ص\n'; shapes.forEach(function(s){ if(!s.b) return; out+=(s.kind||'')+','+(s.layer||'')+','+((s.b[0]+s.b[2])/2).toFixed(1)+','+((s.b[1]+s.b[3])/2).toFixed(1)+'\n'; });
     try{ downloadBlob('database-list.csv', new Blob([out],{type:'text/csv;charset=utf-8'})); }catch(e){} };
-  F.ABOUT=function(){ msg('Dsoky Surveyor — أدوات أوتوكاد على الموبايل · نسخة 473'); };
+  F.ABOUT=function(){ msg('Dsoky Surveyor — أدوات أوتوكاد على الموبايل · نسخة '+APP_VER); };
   F.CELTSCALE=function(){ var v=ask('مقياس نوع الخط للعناصر الجديدة','1'); window.__celtscale=window.dsNumN(v)||1; msg('مقياس الخط: '+window.__celtscale); };
   F.CELWEIGHT=function(){ var v=ask('سماكة العناصر الجديدة (mm)','0.25'); window.__celweight=window.dsNumN(v)||0.25; msg('السماكة: '+window.__celweight); };
   F.IMAGEFRAME=function(){ toggle('إطار الصور',function(on){ window.__frameOn=on; }); };
