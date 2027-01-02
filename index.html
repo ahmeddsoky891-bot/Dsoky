@@ -5980,7 +5980,7 @@ function draw(){
   /* v683: طقم علامات القايم كامل — المركز والحرفين — عشان تشوف كل النقط المتاحة قبل ما تدوس */
   try{
     var _cs=window.__colSet;
-    if(_cs && pickLive()){
+    if(_cs && (pickLive() || window.__hoverSnap)){
       var _pk2=window.__pickMark||{};
       var _act=_pk2.colKind||null;
       var C2=toScreen(_cs.cx,_cs.cy), L2=toScreen(_cs.lx,_cs.my), R2=toScreen(_cs.rx,_cs.my);
@@ -6097,7 +6097,7 @@ function draw(){
       }
     }
   }catch(eSeed){}
-  if(window.__pickMark && (pickFlowOn())){
+  if(window.__pickMark && (pickFlowOn() || window.__hoverSnap)){
     const pm=window.__pickMark;
     const q=toScreen(pm.x,pm.y);
     ctx.save();
@@ -7342,6 +7342,38 @@ function pickClientXY(e){
   return [e.clientX, y];
 }
 
+/* v695: فحص السناب من غير أداة — العلامات أساسية في الرسمة، مش حاجة أدوات */
+window.__hoverSnap=false;
+window.__hoverProbe=function(e){
+  try{
+    if(window.__dsElemTool && window.__dsElemTool()) return;
+    if(typeof drawing!=='undefined' && drawing && drawing.active){ window.__hoverSnap=false; return; }
+    if(typeof measuring!=='undefined' && measuring){ window.__hoverSnap=false; return; }
+    if(window.__tablePick || window.__idMode || window.__angleMeas || window.__selMode || window.__tableSel || window.__spPending) return;
+    if(typeof dragging!=='undefined' && dragging) return;
+    if(!e || !isFinite(e.clientX) || !isFinite(e.clientY)) return;
+    if(e.pointerType==='touch' && (window.__mtBlock || (typeof pinch!=='undefined' && pinch))) return;
+    var now=Date.now();
+    if(window.__hoverT && now-window.__hoverT<70) return;      /* تقليل الحساب على الرسمات الكبيرة */
+    window.__hoverT=now;
+    var r=cv.getBoundingClientRect();
+    var w=toWorld(e.clientX-r.left, e.clientY-r.top);
+    if(!w || !isFinite(w[0]) || !isFinite(w[1])) return;
+    if(!window.__osnapOn) window.__osnapOn=true;
+    var oldPx=window.__osnapPx;
+    window.__osnapPx=16;                                        /* مسافة صغيرة على الشاشة: من غير زحمة */
+    var best=null;
+    try{ best=window.osnapFind(w[0],w[1]); }catch(qs){ best=null; }
+    window.__osnapPx=oldPx;
+    if(best){
+      window.__hoverSnap=true;
+      window.__pickMark={x:best.x, y:best.y, label:best.label, glyph:best.glyph, colKind:(best.col?best.kind:null)};
+    } else {
+      window.__hoverSnap=false; window.__pickMark=null; window.__colSet=null;
+    }
+    try{ if(typeof schedDraw==='function') schedDraw(); else draw(); }catch(qd){}
+  }catch(q){}
+};
 /* v525: العلامة تتبع الصباع لحظة بلحظة (فوقه بـ٤٨ بكسل) أثناء أي اختيار نقطة */
 try{
   function __pickFollow(e){
@@ -7352,7 +7384,9 @@ try{
   function __pickFollowRun(e){
     try{
       if(window.__dsElemTool && window.__dsElemTool()) return;
-      if(!(pickFlowOn())) return;
+      /* v695: العلامات بقت أساسية في الرسمة — من غير أي أداة مفتوحة، بمجرد ما الصباع/المؤشر
+         يقرّب من نقطة مرشّحة، بتظهر علامتها (مركز/حرف/نهاية/منتصف/تقاطع/أقرب). */
+      if(!(pickFlowOn())){ try{ if(window.__hoverProbe) window.__hoverProbe(e); }catch(qh){} return; }
       /* أثناء السحب مسار واحد بس بيحرّك العلامة والعدسة (ده كان سبب التقطيع) */
       if(e.type==='pointermove' && dragging && !(window.__angleMeas&&window.__angleMeas.on)) return;
       var r=cv.getBoundingClientRect();
@@ -8114,7 +8148,10 @@ cv.addEventListener('pointercancel',()=>{
   }catch(e){}
   __measPid=null; window.__measCancelled=false; try{ __measHoldCancel(); }catch(e){}
 });
-cv.addEventListener('pointerleave',()=>{ try{ if(typeof pickFlowOn==='function' && pickFlowOn()) return; }catch(e){} loupeOn=false;hideLoupe();});
+cv.addEventListener('pointerleave',()=>{ try{ if(typeof pickFlowOn==='function' && pickFlowOn()) return; }catch(e){} loupeOn=false;hideLoupe();
+  /* v695: لو المؤشر خرج بره اللوحة، علامات المعاينة تتشال */
+  try{ if(window.__hoverSnap){ window.__hoverSnap=false; window.__pickMark=null; window.__colSet=null; if(typeof schedDraw==='function') schedDraw(); } }catch(q){}
+});
 
 function zoomAt(mx,my,f){
   if(!isFinite(f)||f<=0) return;
@@ -8804,8 +8841,8 @@ function exitTools(){
   try{ if(typeof showPickBar==='function') showPickBar(false); }catch(ePb){}
   draw();
 }
-var APP_VER=694;
-var APP_TAG='w314';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=695;
+var APP_TAG='w315';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
@@ -42098,7 +42135,8 @@ window.__intPanel=function(){
           if(dL<=lock && !_isCirc) add(bb[0],my,'colL','حرف القايم شمال','sq',-2,lock);
           else if(dL<=wide && (!window.__colHint||dL<window.__colHint.d)) window.__colHint={x:bb[0],y:my,kind:'colL',d:dL};
         }
-      }catch(eC){}
+        window.__colErr=null;
+      }catch(eC){ try{ window.__colErr=String((eC&&eC.stack)||eC).slice(0,240); }catch(q){} }
       /* ٣) التقاطعات */
       var segsAll=segsNear(wx,wy,R,80), segs=[];
       /* v553: segsNear بيرجّع كل اللي جوه ٣×نصف القطر؛ التقاطع والعمودي مالهم لازمة
