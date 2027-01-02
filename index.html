@@ -418,7 +418,66 @@ window.__pickListClear=function(){
 };
 try{ window.__pickListAdd=window.__pickListAdd; }catch(e6){}
 var EMOJI=/^[\u2000-\u27BF\u2900-\u2BFF\uFE0F\uD800-\uDBFF\uDC00-\uDFFF\u25A0-\u25FF\u2190-\u21FF]+\s*/;
-var RULES=[[/^اتضافت طبقة (.*)$/,
+var RULES=[[/^النقطة (.*)$/,
+   ["Point $1","Point $1","Punto $1","Punkt $1","Punto $1","Ponto $1","Nokta $1","Точка $1","点 $1","पॉइंट $1","پوائنٹ $1","Point $1"]],
+[/^اتحفظت النقطة (.*)$/,
+   ["Point saved: $1","Point enregistré : $1","Punto guardado: $1","Punkt gespeichert: $1","Punto salvato: $1","Ponto guardado: $1","Nokta kaydedildi: $1","Точка сохранена: $1","已保存点：$1","पॉइंट सहेजा: $1","پوائنٹ محفوظ ہوا: $1","Point saved: $1"]],
+[/^رجعت لرسمتك$/,
+   ["Back to your drawing","Retour à votre dessin","Vuelta a tu dibujo","Zurück zu deiner Zeichnung","Tornato al tuo disegno","De volta ao seu desenho","Çizimine dönüldü","Возврат к вашему чертежу","已回到你的图纸","आपकी ड्रॉइंग पर वापस","آپ کی ڈرائنگ پر واپس","Back to your drawing"]],
+[/^اتحدد (.*)$/,
+   ["Selected: $1","Sélectionné : $1","Seleccionado: $1","Ausgewählt: $1","Selezionato: $1","Selecionado: $1","Seçildi: $1","Выбрано: $1","已选择：$1","चुना गया: $1","منتخب ہوا: $1","Selected: $1"]],
+[/^اترسم خط على (.*)$/,
+   ["A line was drawn on $1","Une ligne a été tracée sur $1","Se dibujó una línea en $1","Eine Linie wurde gezeichnet auf $1","È stata disegnata una linea su $1","Uma linha foi desenhada em $1","$1 üzerine çizgi çizildi","Линия нарисована на $1","已在 $1 上绘制直线","$1 पर लाइन खींची गई","$1 پر لائن کھینچی گئی","A line was drawn on $1"]],
+[/^اتمسح رقم (.*)$/,
+   ["Number deleted: $1","Numéro supprimé : $1","Número borrado: $1","Nummer gelöscht: $1","Numero eliminato: $1","Número apagado: $1","Numara silindi: $1","Номер удалён: $1","已删除编号：$1","नंबर हटाया: $1","نمبر مٹایا: $1","Number deleted: $1"]],
+[/^اتمسح آخر خط$/,
+   ["The last line was deleted","La dernière ligne a été supprimée","Se borró la última línea","Die letzte Linie wurde gelöscht","L'ultima linea è stata eliminata","A última linha foi apagada","Son çizgi silindi","Последняя линия удалена","最后一条直线已删除","आखिरी लाइन हटाई गई","آخری لائن مٹا دی گئی","The last line was deleted"]],
+[/^اتمسح (.*)$/,
+   ["Deleted: $1","Supprimé : $1","Borrado: $1","Gelöscht: $1","Eliminato: $1","Apagado: $1","Silindi: $1","Удалено: $1","已删除：$1","हटाया गया: $1","مٹایا گیا: $1","Deleted: $1"]],
+[/^قفل التحديد$/,
+   ["Selection locked","Sélection verrouillée","Selección bloqueada","Auswahl gesperrt","Selezione bloccata","Seleção bloqueada","Seçim kilitlendi","Выбор заблокирован","选择已锁定","चयन लॉक हुआ","انتخاب مقفل ہوا","Selection locked"]],
+[/^مش عارف أصدّر$/,
+   ["I can't export","Je n'arrive pas à exporter","No puedo exportar","Ich kann nicht exportieren","Non riesco a esportare","Não consigo exportar","Dışa aktaramıyorum","Не удаётся экспортировать","无法导出","निर्यात नहीं कर सकता","ایکسپورٹ نہیں کر سکتا","I can't export"]],
+[/^اتضاف (.*)$/,
+   ["Added: $1","Ajouté : $1","Añadido: $1","Hinzugefügt: $1","Aggiunto: $1","Adicionado: $1","Eklendi: $1","Добавлено: $1","已添加：$1","जोड़ा गया: $1","شامل کیا گیا: $1","Added: $1"]],
+[/^اتغير$/,
+   ["Changed","Modifié","Cambiado","Geändert","Modificato","Alterado","Değiştirildi","Изменено","已更改","बदला गया","بدلا گیا","Changed"]],
+[/^اتعمل (.*)$/,
+   ["Made: $1","Créé : $1","Creado: $1","Erstellt: $1","Creato: $1","Criado: $1","Oluşturuldu: $1","Создано: $1","已创建：$1","बनाया गया: $1","بنایا گیا: $1","Made: $1"]],
+[/^اتخدت نسخة \((.*)$/,
+   ["A copy was taken ($1","Une copie a été prise ($1","Se tomó una copia ($1","Eine Kopie wurde erstellt ($1","È stata presa una copia ($1","Foi tirada uma cópia ($1","Kopya alındı ($1","Копия снята ($1","已复制一份 ($1","कॉपी ली गई ($1","کاپی لی گئی ($1","A copy was taken ($1"]],
+[/^فيه نسخة أحدث$/,
+   ["There is a newer version","Une version plus récente existe","Hay una versión más nueva","Es gibt eine neuere Version","C'è una versione più recente","Há uma versão mais recente","Daha yeni bir sürüm var","Есть более новая версия","有更新的版本","नया संस्करण उपलब्ध है","نیا ورژن موجود ہے","There is a newer version"]],
+[/^انت على أحدث نسخة \((.*)$/,
+   ["You're on the latest version ($1","Vous êtes sur la dernière version ($1","Estás en la última versión ($1","Du bist auf der neuesten Version ($1","Sei sull'ultima versione ($1","Está na versão mais recente ($1","En son sürümdesin ($1","У вас последняя версия ($1","你已是最新版本 ($1","आप नवीनतम संस्करण पर हैं ($1","آپ تازہ ترین ورژن پر ہیں ($1","You're on the latest version ($1"]],
+[/^مش قادر يحفظ$/,
+   ["Can't save","Impossible d'enregistrer","No se puede guardar","Speichern nicht möglich","Impossibile salvare","Não é possível guardar","Kaydedilemiyor","Не удаётся сохранить","无法保存","सहेजा नहीं जा सकता","محفوظ نہیں ہو سکتا","Can't save"]],
+[/^اتنسخ (.*)$/,
+   ["Copied: $1","Copié : $1","Copiado: $1","Kopiert: $1","Copiato: $1","Copiado: $1","Kopyalandı: $1","Скопировано: $1","已复制：$1","कॉपी हुआ: $1","کاپی ہوا: $1","Copied: $1"]],
+[/^اتحمّلت (.*)$/,
+   ["Loaded: $1","Chargé : $1","Cargado: $1","Geladen: $1","Caricato: $1","Carregado: $1","Yüklendi: $1","Загружено: $1","已加载：$1","लोड हुआ: $1","لوڈ ہوا: $1","Loaded: $1"]],
+[/^رقم غلط$/,
+   ["Invalid number","Numéro invalide","Número no válido","Ungültige Nummer","Numero non valido","Número inválido","Geçersiz numara","Недопустимый номер","编号无效","अमान्य नंबर","غلط نمبر","Invalid number"]],
+[/^مفيش أرقام$/,
+   ["There are no numbers","Aucun numéro","No hay números","Keine Nummern","Nessun numero","Não há números","Numara yok","Нет номеров","没有编号","कोई नंबर नहीं","کوئی نمبر نہیں","There are no numbers"]],
+[/^اتقرا (.*)$/,
+   ["Read: $1","Lu : $1","Leído: $1","Gelesen: $1","Letto: $1","Lido: $1","Okundu: $1","Прочитано: $1","已读取：$1","पढ़ा गया: $1","پڑھا گیا: $1","Read: $1"]],
+[/^فتحت (.*)$/,
+   ["Opened: $1","Ouvert : $1","Abierto: $1","Geöffnet: $1","Aperto: $1","Aberto: $1","Açıldı: $1","Открыто: $1","已打开：$1","खोला गया: $1","کھولا گیا: $1","Opened: $1"]],
+[/^مفيش مقطع$/,
+   ["There is no section","Aucune coupe","No hay sección","Kein Schnitt","Nessuna sezione","Não há seção","Kesit yok","Нет сечения","没有断面","कोई सेक्शन नहीं","کوئی سیکشن نہیں","There is no section"]],
+[/^مفيش جدول$/,
+   ["There is no table","Aucun tableau","No hay tabla","Keine Tabelle","Nessuna tabella","Não há tabela","Tablo yok","Нет таблицы","没有表格","कोई टेबल नहीं","کوئی ٹیبل نہیں","There is no table"]],
+[/^اتحمّل التقرير$/,
+   ["The report was loaded","Le rapport a été chargé","El informe se cargó","Der Bericht wurde geladen","Il rapporto è stato caricato","O relatório foi carregado","Rapor yüklendi","Отчёт загружен","报告已加载","रिपोर्ट लोड हुई","رپورٹ لوڈ ہوئی","The report was loaded"]],
+[/^اتصدّر (.*)$/,
+   ["Exported: $1","Exporté : $1","Exportado: $1","Exportiert: $1","Esportato: $1","Exportado: $1","Dışa aktarıldı: $1","Экспортировано: $1","已导出：$1","निर्यात हुआ: $1","ایکسپورٹ ہوا: $1","Exported: $1"]],
+[/^المسافة غلط$/,
+   ["The distance is wrong","La distance est fausse","La distancia es incorrecta","Die Entfernung ist falsch","La distanza è sbagliata","A distância está errada","Mesafe yanlış","Расстояние неверное","距离不对","दूरी गलत है","فاصلہ غلط ہے","The distance is wrong"]],
+[/^اتعملت (.*)$/,
+   ["Created: $1","Créé : $1","Creado: $1","Erstellt: $1","Creato: $1","Criado: $1","Oluşturuldu: $1","Создано: $1","已创建：$1","बनाया गया: $1","بنایا گیا: $1","Created: $1"]],
+[/^مفيش خط$/,
+   ["There is no line","Aucune ligne","No hay línea","Keine Linie","Nessuna linea","Não há linha","Çizgi yok","Нет линии","没有直线","कोई लाइन नहीं","کوئی لائن نہیں","There is no line"]],[/^اتضافت طبقة (.*)$/,
    ["Layer added: $1","Calque ajouté : $1","Capa añadida: $1","Ebene hinzugefügt: $1","Livello aggiunto: $1","Camada adicionada: $1","Katman eklendi: $1","Слой добавлен: $1","已添加图层：$1","लेयर जोड़ी गई: $1","لیئر شامل کی گئی: $1","Layer added: $1"]],
 [/^لون الطبقة «(.*)$/,
    ["Layer colour «$1","Couleur du calque «$1","Color de la capa «$1","Ebenenfarbe «$1","Colore del livello «$1","Cor da camada «$1","Katman rengi «$1","Цвет слоя «$1","图层颜色 «$1","लेयर रंग «$1","لیئر رنگ «$1","Layer colour «$1"]],
@@ -8091,8 +8150,8 @@ function exitTools(){
   try{ if(typeof showPickBar==='function') showPickBar(false); }catch(ePb){}
   draw();
 }
-var APP_VER=673;
-var APP_TAG='w293';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
+var APP_VER=674;
+var APP_TAG='w294';   /* لافتة نسخة الويب بس — الرقم 424 هو اللي بيتقارن مع version.js ومالوش علاقة بالتحديث */
 function appVerLabel(){ return 'v'+APP_VER+(APP_TAG?('·'+APP_TAG):''); }
 var UPD_URL='https://ahmeddsoky891-bot.github.io/Dsoky/';
 try{ document.addEventListener('DOMContentLoaded',function(){ var _cr=document.getElementById('cr'); if(_cr) _cr.insertAdjacentHTML('afterbegin', '<span id="verTap" style="cursor:default">'+appVerLabel()+'</span> · '); }); }catch(e){}
